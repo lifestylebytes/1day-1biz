@@ -13572,7 +13572,7 @@ function IdNameEdit() {
       if (!r || !r.ok) { setMsg("저장하지 못했어요. 잠시 뒤 다시 해주세요"); setBusy(false); return; }
       try {
         const raw = JSON.parse(localStorage.getItem("__OD_USER") || "null") || {};
-        raw.name = nm; raw.preferences = prefs; if (!raw.realName) raw.realName = prefs.real_name;
+        raw.name = nm; raw.preferences = Object.assign({}, raw.preferences || {}, prefs); if (!raw.realName) raw.realName = prefs.real_name;
         localStorage.setItem("__OD_USER", JSON.stringify(raw));
       } catch (e) {}
       try { gtag("event", "name_change"); } catch (e) {}
