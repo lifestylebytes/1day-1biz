@@ -13546,9 +13546,60 @@ ${row("교육 내용", "실무 상황(회의, 메신저, 이메일) 기반 비�
 <script>window.onload = function(){ setTimeout(function(){ window.print(); }, 400); };<\/script>
 </body></html>`;
 }
+// ★ 2026-11-28 사원증 이름 바꾸기 (라이브). 화면에 보이는 이름만 바꾼다. 결제/진도/이용 기간은 이메일 기준이라 영향 없음.
+//   처음 바꿀 때 원래 이름을 preferences.real_name 에 남겨 둔다 (수강확인서 성명 기본값, 운영 확인용).
+//   서버 저장이 성공해야만 내 기기에도 반영한다 (접속 때 서버 이름을 다시 받아오므로 어긋나지 않게).
+function IdNameEdit() {
+  const [on, setOn] = React.useState(false);
+  const [v, setV] = React.useState(USER.name || "");
+  const [busy, setBusy] = React.useState(false);
+  const [msg, setMsg] = React.useState("");
+  if (!USER.email || USER.email === "guest") return <span>{USER.name}</span>;
+  const save = async () => {
+    const nm = String(v || "").replace(/\s+/g, " ").trim();
+    if (!nm) { setMsg("이름을 적어주세요"); return; }
+    if (nm.length > 12) { setMsg("12자까지 쓸 수 있어요"); return; }
+    if (/[<>{}\[\]\\\/"'`]/.test(nm)) { setMsg("쓸 수 없는 글자가 들어 있어요"); return; }
+    if (nm === USER.name) { setOn(false); setMsg(""); return; }
+    if (!window.OD || !window.OD.updateProgress || !window.OD.fetchByEmail) { setMsg("지금은 바꿀 수 없어요. 잠시 뒤 다시 해주세요"); return; }
+    setBusy(true); setMsg("");
+    try {
+      const fr = await window.OD.fetchByEmail(USER.email);
+      if (!fr || !fr.ok || !fr.user) { setMsg("지금은 바꿀 수 없어요. 잠시 뒤 다시 해주세요"); setBusy(false); return; }
+      const prefs = Object.assign({}, fr.user.preferences || {});
+      if (!prefs.real_name) prefs.real_name = fr.user.name || USER.name;
+      const r = await window.OD.updateProgress(USER.email, { name: nm, preferences: prefs });
+      if (!r || !r.ok) { setMsg("저장하지 못했어요. 잠시 뒤 다시 해주세요"); setBusy(false); return; }
+      try {
+        const raw = JSON.parse(localStorage.getItem("__OD_USER") || "null") || {};
+        raw.name = nm; raw.preferences = prefs; if (!raw.realName) raw.realName = prefs.real_name;
+        localStorage.setItem("__OD_USER", JSON.stringify(raw));
+      } catch (e) {}
+      try { gtag("event", "name_change"); } catch (e) {}
+      location.reload();
+    } catch (e) { setMsg("저장하지 못했어요. 잠시 뒤 다시 해주세요"); setBusy(false); }
+  };
+  if (!on) return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+      {USER.name}
+      <button type="button" onClick={() => { setV(USER.name || ""); setOn(true); }} style={{ border: "1px solid var(--line)", background: "transparent", color: "var(--ink-soft)", borderRadius: 999, padding: "2px 9px", fontSize: 11, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>이름 바꾸기</button>
+    </span>
+  );
+  return (
+    <span style={{ display: "grid", gap: 6 }}>
+      <span style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+        <input value={v} onChange={(e) => setV(e.target.value)} maxLength={12} autoFocus disabled={busy} onKeyDown={(e) => { if (e.key === "Enter") save(); if (e.key === "Escape") { setOn(false); setMsg(""); } }}
+          style={{ flex: "1 1 120px", minWidth: 0, border: "1px solid var(--line)", borderRadius: 6, padding: "6px 9px", fontSize: 13, fontWeight: 700, fontFamily: "inherit", background: "#fff", color: "var(--ink)" }} />
+        <button type="button" onClick={save} disabled={busy || !String(v || "").trim()} style={{ border: "none", background: "var(--ink)", color: "var(--paper)", borderRadius: 6, padding: "6px 12px", fontSize: 12, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>{busy ? "저장 중" : "저장"}</button>
+        <button type="button" onClick={() => { setOn(false); setMsg(""); }} disabled={busy} style={{ border: "1px solid var(--line)", background: "transparent", color: "var(--ink-soft)", borderRadius: 6, padding: "6px 10px", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>취소</button>
+      </span>
+      <span style={{ fontSize: 11, fontWeight: 500, color: msg ? "var(--accent)" : "var(--ink-mute)", lineHeight: 1.5 }}>{msg || "앱에서 불리는 이름이에요. 12자까지 쓸 수 있고, 수강확인서의 성명은 발급할 때 따로 적어요."}</span>
+    </span>
+  );
+}
 function CertIssueRow() {
   const u = (() => { try { return JSON.parse(localStorage.getItem("__OD_USER") || "null") || {}; } catch (e) { return {}; } })();
-  const [name, setName] = React.useState(u.realName || u.name || "");
+  const [name, setName] = React.useState(u.realName || (u.preferences && u.preferences.real_name) || u.name || "");
   const [open, setOpen] = React.useState(false);
   const issue = () => {
     const nm = String(name || "").trim();
@@ -16722,7 +16773,7 @@ function MyPage({ setActive, setViewingDay }) {
         <div className="id-card-body">
           <div className="id-card-photo" style={_cardStripStyle}>{_cardIsFull ? "👔" : USER.name[0]}</div>
           <div className="id-card-fields" style={{ flex: 1 }}>
-            <div className="id-field"><span className="id-field-label">성명</span><span className="id-field-value">{USER.name}</span></div>
+            <div className="id-field"><span className="id-field-label">성명</span><span className="id-field-value"><IdNameEdit /></span></div>
             <div className="id-field"><span className="id-field-label">직급</span><span className="id-field-value">{card.ko} · {card.en}{!_cardEarned ? " (이전 직급)" : (_isDevNext() ? " · " + _tyHobong() + "호봉" : "")}</span></div>
             {USER.email && (
               <div className="id-field">
