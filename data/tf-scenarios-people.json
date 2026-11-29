@@ -14,7 +14,7 @@
     {
       "tfDay": 1, "word": "one-on-one", "pos": "n.", "meaning": "1:1 면담", "quizType": "reply",
       "scene": "09:30. 피플 TF 첫날. 김 팀장이 옆자리를 가리킨다. 신입 이수민, 오늘 입사. 그리고 멘토는 너다.",
-      "npc": "manager", "quote": "Meet Sumin, your first mentee. Set up a weekly one-on-one with her, starting today.",
+      "npc": "manager", "quote": "This is Sumin, and she'll be your first mentee. Could you set up a weekly one-on-one with her, starting today?",
       "quoteKo": "이수민이야, 네 첫 멘티. 주간 1:1부터 잡아줘. 오늘부터.",
       "task": { "promptKo": "수민에게 첫 1:1을 제안하는 메시지를 보내세요.", "koSentence": "환영해요 수민님. 매주 목요일에 30분씩 1:1 어때요?" },
       "sampleAnswers": ["Welcome, Sumin! How about a 30-minute one-on-one every Thursday?", "Welcome aboard! Let's set up a weekly one-on-one, Thursdays work for me."],
@@ -35,7 +35,7 @@
     {
       "tfDay": 2, "word": "constructive feedback", "pos": "n.", "meaning": "건설적 피드백", "quizType": "blank",
       "scene": "11:00. 차윤아가 커피를 건네며. 멘토 데뷔 소감을 묻더니 한마디 얹는다.",
-      "npc": "mentor", "quote": "One rule: never just say 'good job' or 'this is wrong'. Constructive feedback always points to the next step.",
+      "npc": "mentor", "quote": "Here's my one rule for you: never just say 'good job' or 'this is wrong'. Constructive feedback should always point her to the next step.",
       "quoteKo": "규칙 하나. '잘했어'나 '틀렸어'로 끝내지 마. 건설적 피드백은 항상 다음 걸음을 가리켜.",
       "task": { "promptKo": "빈칸 채우기: 수민의 초안에 대해 피드백 방식을 정하는 한 줄.", "koSentence": "초안에 대해 건설적 피드백을 줄게요, 고칠 방향과 함께요." },
       "sampleAnswers": ["I'll give you constructive feedback on the draft, with directions to fix it.", "Let me share some constructive feedback on your draft, including what to try next."],
@@ -43,9 +43,9 @@
       "mentorNuance": "피드백을 주기 전에 \"세우려고 하는 말이다\"를 먼저 밝힐 때 써. 평가서나 면담 안내 문장에서도 자주 나와.",
       "quizPrompt": "빈칸: 팀 회고 규칙 소개. \"우리 회고의 원칙은 비난 말고 ___ feedback입니다.\"",
       "mcOptions": [
-        { "text": "Our retro rule: no blame, only ___ feedback. → constructive", "kind": "correct", "note": "정답. 회고 문화의 표준 문구야." },
-        { "text": "→ positive", "kind": "weak", "note": "positive feedback은 칭찬만. 고칠 점을 담으려면 constructive." },
-        { "text": "→ soft", "kind": "weak", "note": "soft feedback은 뭉툭해서 도움이 안 돼. 부드러움과 건설은 달라." }
+        { "text": "Our retro rule: no blame, only constructive feedback.", "kind": "correct", "note": "정답. 회고 문화의 표준 문구야." },
+        { "text": "Our retro rule: no blame, only positive feedback.", "kind": "weak", "note": "positive feedback은 칭찬만. 고칠 점을 담으려면 constructive." },
+        { "text": "Our retro rule: no blame, only soft feedback.", "kind": "weak", "note": "soft feedback은 뭉툭해서 도움이 안 돼. 부드러움과 건설은 달라." }
       ],
       "buddyAnswers": {
         "nuance": "construct(짓다)에서 온 말.\n허물지 않고 지어 올리는 피드백. 반대는 destructive criticism.",
@@ -77,7 +77,7 @@
     {
       "tfDay": 4, "word": "shout-out", "pos": "n.", "meaning": "공개 칭찬", "quizType": "spot",
       "scene": "17:30. 수민이 어제 그 메일을 완벽하게 고쳐 보냈고, 고객이 칭찬 답장을 보냈다. 김 팀장이 슬쩍 묻는다.",
-      "npc": "manager", "quote": "Nice save yesterday. Are you going to give her a shout-out in the team channel, or should I?",
+      "npc": "manager", "quote": "That was a nice save by Sumin yesterday. Are you going to give her a shout-out in the team channel, or should I do it?",
       "quoteKo": "어제 잘 막았더라. 팀 채널에 공개 칭찬은 네가 할래, 내가 할까?",
       "task": { "promptKo": "팀 채널에 올릴 수민 공개 칭찬을 쓰세요.", "koSentence": "수민님께 공개 칭찬 하나. 첫 주에 고객 메일을 혼자 마무리했어요. 고객이 먼저 칭찬했습니다." },
       "sampleAnswers": ["Shout-out to Sumin: she handled a client email solo in her first week, and the client praised it first.", "Quick shout-out to Sumin, who nailed a tricky client email in week one. The client noticed too."],
@@ -98,7 +98,7 @@
     {
       "tfDay": 5, "word": "onboarding", "pos": "n.", "meaning": "신규 입사자 적응 과정", "quizType": "reply",
       "scene": "10:00. 인사팀에서 메시지. 수민의 온보딩 체크리스트 진행 상황을 묻는다.",
-      "npc": "hr", "quote": "Week one wrap-up: how is Sumin's onboarding going? Anything blocking her?",
+      "npc": "hr", "quote": "It's the end of week one, so I'm checking in. How is Sumin's onboarding going? Is anything blocking her?",
       "quoteKo": "첫 주 마감 점검이에요. 수민님 온보딩은 어때요? 막힌 것 있나요?",
       "task": { "promptKo": "온보딩 진행 상황을 한 줄로 보고하세요.", "koSentence": "온보딩은 순조로워요. 계정 권한 하나만 아직 안 나왔는데, 오늘 요청해뒀습니다." },
       "sampleAnswers": ["Onboarding is going smoothly. One system access is still pending, I've requested it today.", "Her onboarding is on track. The only blocker is one account permission, already requested."],
@@ -119,7 +119,7 @@
     {
       "tfDay": 6, "word": "handover", "pos": "n.", "meaning": "인수인계", "quizType": "blank",
       "scene": "14:00. 차윤아의 제안. 내 업무 중 주간 리포트를 수민에게 넘겨 실전 훈련을 시키자고 한다.",
-      "npc": "mentor", "quote": "Best way to train her? Give her something real. Do a proper handover of the weekly report.",
+      "npc": "mentor", "quote": "Do you know the best way to train her? Give her something real. I think you should do a proper handover of the weekly report.",
       "quoteKo": "제일 좋은 훈련? 진짜 일을 주는 거야. 주간 리포트, 제대로 인수인계해.",
       "task": { "promptKo": "빈칸 채우기: 다음 주부터 리포트를 넘기겠다고 수민에게 말하세요.", "koSentence": "다음 주부터 주간 리포트를 인수인계할게요. 문서로 정리해뒀어요." },
       "sampleAnswers": ["I'll do a handover of the weekly report starting next week. I've documented everything.", "Let's start the handover of the weekly report next week, the doc is ready."],
@@ -127,9 +127,9 @@
       "mentorNuance": "업무를 넘기거나 받을 때 문서 제목과 회의 이름에 써. \"인수인계 문서 만들어둘게\"가 이 단어로 나가.",
       "quizPrompt": "빈칸: 휴가 전 준비. \"휴가 가기 전에 ___ 문서부터 써야 해.\"",
       "mcOptions": [
-        { "text": "Before my vacation, I need to write the ___ doc. → handover", "kind": "correct", "note": "정답. 휴가철 필수 문서, handover doc." },
-        { "text": "→ handout", "kind": "weak", "note": "handout은 유인물. 인수인계는 handover." },
-        { "text": "→ overhand", "kind": "weak", "note": "overhand는 야구 투구폼이야. 순서 조심." }
+        { "text": "Before my vacation, I need to write the handover doc.", "kind": "correct", "note": "정답. 휴가철 필수 문서, handover doc." },
+        { "text": "Before my vacation, I need to write the handout doc.", "kind": "weak", "note": "handout은 유인물. 인수인계는 handover." },
+        { "text": "Before my vacation, I need to write the overhand doc.", "kind": "weak", "note": "overhand는 야구 투구폼이야. 순서 조심." }
       ],
       "buddyAnswers": {
         "nuance": "손(hand)에서 손으로 넘기는(over) 것.\n업무, 교대, 프로젝트 전부. 동사는 hand over 띄어 써.",
@@ -140,7 +140,7 @@
     {
       "tfDay": 7, "word": "micromanage", "pos": "v.", "meaning": "시시콜콜 간섭하다", "quizType": "tone",
       "scene": "16:30. 수민의 리포트 초안에 코멘트를 17개 달다가 멈칫. 차윤아가 화면을 흘끗 보더니 웃는다.",
-      "npc": "mentor", "quote": "Seventeen comments on a first draft? Careful. There's a thin line between coaching and micromanaging.",
+      "npc": "mentor", "quote": "You left seventeen comments on her first draft? Be careful, there's a thin line between coaching and micromanaging.",
       "quoteKo": "초안에 코멘트 17개? 조심해. 코칭과 마이크로매니징은 종이 한 장 차이야.",
       "task": { "promptKo": "코멘트를 3개로 줄이겠다고, 자기 반성을 담아 답하세요.", "koSentence": "맞네요. 마이크로매니징 직전이었어요. 중요한 3개만 남길게요." },
       "sampleAnswers": ["You're right, I was about to micromanage her. I'll cut it down to the three comments that matter.", "Fair point. That was borderline micromanaging. Keeping only the top three."],
@@ -161,7 +161,7 @@
     {
       "tfDay": 8, "word": "hands-on", "pos": "adj.", "meaning": "직접 챙기는", "quizType": "spot",
       "scene": "10:30. 김 팀장이 지나가다 한마디. 수민의 첫 고객 미팅이 이번 주다.",
-      "npc": "manager", "quote": "For her first client meeting, be hands-on. Sit in, take notes, debrief after. Next time, step back.",
+      "npc": "manager", "quote": "For her first client meeting, I want you to be hands-on. Sit in with her, take notes, and debrief afterwards. Next time, you can step back.",
       "quoteKo": "첫 고객 미팅은 직접 챙겨. 들어가고, 기록하고, 끝나고 복기해줘. 다음부턴 물러서고.",
       "task": { "promptKo": "첫 미팅은 직접 챙기겠다고 답하세요.", "koSentence": "첫 미팅은 제가 직접 챙기겠습니다. 그다음부터는 혼자 하게 둘게요." },
       "sampleAnswers": ["I'll be hands-on for her first meeting, then let her run the next ones solo.", "Planning to stay hands-on for meeting one, and hands-off from meeting two."],
@@ -182,8 +182,8 @@
     {
       "tfDay": 9, "word": "hands-off", "pos": "adj.", "meaning": "맡기고 안 건드리는", "quizType": "reply",
       "scene": "17:00. 수민의 첫 고객 미팅이 무사히 끝났다. Daniel이 런던에서 짧은 DM.",
-      "npc": "daniel", "quote": "Heard the rookie did well. When do you plan to go hands-off? Don't hold on too long.",
-      "quoteKo": "신입이 잘했다며. 언제부터 손 뗄 계획이야? 너무 오래 붙잡고 있지 마.",
+      "npc": "daniel", "quote": "I heard the rookie did well in her client meeting. When do you plan to go hands-off? Try not to hold on for too long.",
+      "quoteKo": "신입이 고객 미팅에서 잘했다고 들었어. 언제부터 손 뗄 계획이야? 너무 오래 붙잡고 있지는 마.",
       "task": { "promptKo": "다음 미팅부터 맡기겠다는 계획을 답하세요.", "koSentence": "다음 미팅부터는 맡기려고요. 저는 뒤에서 지켜보다가 요청할 때만 돕겠습니다." },
       "sampleAnswers": ["Going hands-off from her next meeting. I'll watch from the back and step in only if she asks.", "Next meeting she runs solo. I'm switching to hands-off, available on request."],
       "mentorTip": "hands-off가 무관심이 되면 방치야. 공식은 '손은 떼되 눈은 두기'. 지켜보고 있다는 것만 알아도 후배는 안전하게 도전해.",
@@ -211,9 +211,9 @@
       "mentorNuance": "팀원 상태를 팀장에게 조심스럽게 알릴 때 써. 본인에게는 \"쉬어도 된다\"는 말과 같이 꺼내.",
       "quizPrompt": "빈칸: 조직문화 기사 헤드라인. \"주 4일제 실험, 직원 ___율을 절반으로.\"",
       "mcOptions": [
-        { "text": "The 4-day week trial cut employee ___ in half. → burnout", "kind": "correct", "note": "정답. HR 기사 단골 조합, employee burnout." },
-        { "text": "→ burndown", "kind": "weak", "note": "burndown은 스프린트 차트야. 소진은 burnout." },
-        { "text": "→ fire-out", "kind": "weak", "note": "fire-out은 없는 말. 다 타버린 건 burn."
+        { "text": "The 4-day week trial cut employee burnout in half.", "kind": "correct", "note": "정답. HR 기사 단골 조합, employee burnout." },
+        { "text": "The 4-day week trial cut employee burndown in half.", "kind": "weak", "note": "burndown은 스프린트 차트야. 소진은 burnout." },
+        { "text": "The 4-day week trial cut employee fire-out in half.", "kind": "weak", "note": "fire-out은 없는 말. 다 타버린 건 burn."
         }
       ],
       "buddyAnswers": {
@@ -225,8 +225,8 @@
     {
       "tfDay": 11, "word": "morale", "pos": "n.", "meaning": "팀 사기", "quizType": "tone",
       "scene": "14:00. 분기 목표 미달 소식에 팀 공기가 가라앉았다. 김 팀장이 조용히 부른다.",
-      "npc": "manager", "quote": "Numbers are numbers, we'll recover. What worries me is team morale. Ideas?",
-      "quoteKo": "숫자는 숫자고, 회복하면 돼. 걱정은 팀 사기야. 아이디어 있어?",
+      "npc": "manager", "quote": "We'll recover, no worries, numbers are numbers. Honestly, what worries me is team morale. Do you have any ideas?",
+      "quoteKo": "숫자는 숫자일 뿐이고, 걱정 마, 회복할 거야. 솔직히 내가 걱정하는 건 팀 사기야. 좋은 아이디어 있어?",
       "task": { "promptKo": "사기 회복 아이디어를 하나 제안하세요.", "koSentence": "작은 승리를 공개적으로 축하하는 것부터 시작하시죠. 이번 주 금요일에 잘된 것 세 가지만 공유해도 사기가 달라집니다." },
       "sampleAnswers": ["Let's start small: celebrate quick wins publicly. Even three good things this Friday would lift morale.", "One idea: a Friday wins-roundup. Small public celebrations do more for morale than big speeches."],
       "mentorTip": "사기는 연설로 안 올라가. 작은 승리의 목격으로 올라가. 그래서 shout-out(4일차)이 사기 관리 도구인 거야.",
@@ -246,7 +246,7 @@
     {
       "tfDay": 12, "word": "team player", "pos": "n.", "meaning": "팀워크 좋은 사람", "quizType": "spot",
       "scene": "16:00. 수민이 옆 팀 급한 번역을 자청해서 도왔다는 얘기가 들린다. 김 팀장이 흐뭇해한다.",
-      "npc": "manager", "quote": "Heard she volunteered for the localization crunch. She's turning into a real team player.",
+      "npc": "manager", "quote": "I heard she volunteered for the localization crunch. She's turning into a real team player, isn't she?",
       "quoteKo": "로컬라이징 급한 불에 자원했다며. 진짜 팀 플레이어가 돼가는데.",
       "task": { "promptKo": "수민의 성장을 인정하는 답을 하세요.", "koSentence": "그러니까요. 자기 일 끝내고 남 도울 여유까지 생겼어요. 팀 플레이어 다 됐죠." },
       "sampleAnswers": ["Right? She finishes her own work and still helps others. A team player through and through.", "She really is. Owning her tasks and still showing up for others, that's a team player."],
@@ -267,8 +267,8 @@
     {
       "tfDay": 13, "word": "pull one's weight", "pos": "phr.", "meaning": "제 몫을 하다", "quizType": "reply",
       "scene": "11:00. 월간 리뷰. 김 팀장이 수민의 첫 달 성과를 묻는다.",
-      "npc": "manager", "quote": "One month in. Honest read: is she pulling her weight yet?",
-      "quoteKo": "한 달 됐네. 솔직한 평가로, 이제 제 몫을 하고 있나?",
+      "npc": "manager", "quote": "It's been a month since Sumin joined. Give me your honest take: is she pulling her weight yet?",
+      "quoteKo": "수민 씨가 온 지 한 달 됐네. 솔직하게 말해줘. 이제 제 몫을 하고 있어?",
       "task": { "promptKo": "구체적 근거와 함께 긍정 평가를 보고하세요.", "koSentence": "네, 제 몫을 하고 있습니다. 주간 리포트를 혼자 끝내고, 고객 문의 두 건도 직접 처리했어요." },
       "sampleAnswers": ["Yes, she's pulling her weight. She runs the weekly report solo and closed two client inquiries on her own.", "She is. The weekly report is fully hers now, plus two client tickets handled solo."],
       "mentorTip": "'제 몫을 한다'는 평가엔 반드시 증거를 붙여. 근거 없는 옹호는 수민을 지키는 게 아니라 네 신용을 깎는 거야.",
@@ -296,9 +296,9 @@
       "mentorNuance": "팀원이 실수했을 때 상황 보고에서 써. 주어를 we로 두면 후배를 지키는 문장이 돼.",
       "quizPrompt": "빈칸: 프로젝트 회고 문장. \"홍보 타이밍에서 우리가 공을 ___.\"",
       "mcOptions": [
-        { "text": "We ___ the ball on the launch timing. → dropped", "kind": "correct", "note": "정답. 미식축구에서 공 놓치는 그림 그대로." },
-        { "text": "→ threw", "kind": "weak", "note": "threw the ball은 그냥 던진 거야. 실수는 drop." },
-        { "text": "→ lost", "kind": "weak", "note": "lost the ball은 뺏긴 것. 스스로 놓친 건 drop." }
+        { "text": "We dropped the ball on the launch timing.", "kind": "correct", "note": "정답. 미식축구에서 공 놓치는 그림 그대로." },
+        { "text": "We threw the ball on the launch timing.", "kind": "weak", "note": "threw the ball은 그냥 던진 거야. 실수는 drop." },
+        { "text": "We lost the ball on the launch timing.", "kind": "weak", "note": "lost the ball은 뺏긴 것. 스스로 놓친 건 drop." }
       ],
       "buddyAnswers": {
         "nuance": "미식축구에서 공을 떨어뜨리는 실책.\n비난 수위가 낮은 편이라 실수 인정 표현으로 안전해.",
@@ -309,7 +309,7 @@
     {
       "tfDay": 15, "word": "pick up the slack", "pos": "phr.", "meaning": "공백을 메우다", "quizType": "tone",
       "scene": "09:30. 어제의 사고 수습 날. 차윤아가 먼저 손을 든다. 고객 응대는 본인이 맡겠다고.",
-      "npc": "mentor", "quote": "I'll pick up the slack on the client side today. You two focus on the report and the apology.",
+      "npc": "mentor", "quote": "I'll pick up the slack on the client side today, so you two can focus on the report and the apology.",
       "quoteKo": "오늘 고객 쪽 공백은 내가 메울게. 너희 둘은 리포트랑 사과에 집중해.",
       "task": { "promptKo": "고마움을 표하고 역할 분담을 확정하는 답을 하세요.", "koSentence": "고마워요. 그럼 고객 응대는 부탁하고, 저희는 오늘 안에 리포트와 사과 메일을 마무리할게요." },
       "sampleAnswers": ["Thank you for picking up the slack. We'll finish the report and the apology email today.", "Appreciate it. With you covering the client, we'll close out the report and apology by EOD."],
@@ -351,7 +351,7 @@
     {
       "tfDay": 17, "word": "back someone up", "pos": "phr.", "meaning": "뒤를 받쳐주다", "quizType": "reply",
       "scene": "14:30. 부서 회의. 수민이 낸 개선안에 옆 팀 리드가 회의적이다. 수민이 흔들린다. 지금이 그 순간이다.",
-      "npc": "manager", "quote": "Interesting pushback from the platform team. Anyone want to weigh in on Sumin's proposal?",
+      "npc": "manager", "quote": "That's interesting pushback from the platform team. Does anyone want to weigh in on Sumin's proposal?",
       "quoteKo": "플랫폼 팀 반박이 흥미롭네. 수민 제안에 의견 낼 사람?",
       "task": { "promptKo": "데이터를 들어 수민의 제안을 지지하는 발언을 하세요.", "koSentence": "저는 수민님 제안을 지지합니다. 지난달 문의의 40%가 정확히 이 문제였어요. 시도할 가치가 충분합니다." },
       "sampleAnswers": ["I'd like to back Sumin up here. Forty percent of last month's tickets were exactly this issue. It's worth trying.", "Backing Sumin up on this: the data says 40 percent of recent tickets match this problem."],
@@ -372,7 +372,7 @@
     {
       "tfDay": 18, "word": "give credit", "pos": "phr.", "meaning": "공을 인정하다", "quizType": "blank",
       "scene": "10:00. 어제 회의의 개선안이 채택됐고, Daniel이 런던에서 결과 요약을 요청했다. 보고서 주인공을 정할 시간.",
-      "npc": "daniel", "quote": "Nice initiative from your team. Send me a summary, and make sure credit goes where it's due.",
+      "npc": "daniel", "quote": "That was a nice initiative from your team. Could you send me a summary? And please make sure credit goes where it's due.",
       "quoteKo": "좋은 시도였어. 요약 보내줘. 그리고 공은 마땅한 곳으로 가게 해.",
       "task": { "promptKo": "빈칸 채우기: 요약 첫 줄에서 수민에게 공을 돌리세요.", "koSentence": "이 개선안의 공은 이수민에게 있습니다. 제안부터 검증까지 수민이 주도했습니다." },
       "sampleAnswers": ["Full credit goes to Sumin Lee, she drove this from proposal to validation.", "I want to give credit to Sumin: the idea, the pushback handling, and the validation were all hers."],
@@ -380,9 +380,9 @@
       "mentorNuance": "보고서나 발표에서 \"이건 누구 공이다\"를 밝힐 때 써. 결과 요약 메일 마지막 줄에 넣기 좋아.",
       "quizPrompt": "빈칸: 시상 소감. \"이 상의 ___은 밤새운 디자인 팀에게 돌립니다.\"",
       "mcOptions": [
-        { "text": "The ___ for this award goes to the design team. → credit", "kind": "correct", "note": "정답. credit goes to, 시상식 표준 문형." },
-        { "text": "→ price", "kind": "weak", "note": "price는 가격. 공로는 credit." },
-        { "text": "→ praise-point", "kind": "weak", "note": "praise-point는 없는 말. 만들어 쓰지 마." }
+        { "text": "The credit for this award goes to the design team.", "kind": "correct", "note": "정답. credit goes to, 시상식 표준 문형." },
+        { "text": "The price for this award goes to the design team.", "kind": "weak", "note": "price는 가격. 공로는 credit." },
+        { "text": "The praise-point for this award goes to the design team.", "kind": "weak", "note": "praise-point는 없는 말. 만들어 쓰지 마." }
       ],
       "buddyAnswers": {
         "nuance": "credit = 신용, 공로.\ngive/take/share credit 조합. take credit for others' work가 최악의 조합.",
@@ -393,7 +393,7 @@
     {
       "tfDay": 19, "word": "throw under the bus", "pos": "phr.", "meaning": "(남에게) 책임을 뒤집어씌우다", "quizType": "tone",
       "scene": "16:00. 타 부서 장애 보고서에 '신입 실수로 지연'이라는 문구가 있다. 수민 얘기다. 사실과 다르다. 김 팀장이 보고서를 던지듯 내민다.",
-      "npc": "manager", "quote": "They're throwing our rookie under the bus for their own delay. I want a correction. Draft it, factual and calm.",
+      "npc": "manager", "quote": "They're throwing our rookie under the bus for their own delay, and I want a correction. Can you draft it? Keep it factual and calm.",
       "quoteKo": "자기들 지연을 우리 신입한테 뒤집어씌우고 있어. 정정 요청한다. 초안 잡아줘. 사실만, 침착하게.",
       "task": { "promptKo": "감정 없이 사실관계로 정정을 요청하는 문장을 쓰세요.", "koSentence": "타임라인 정정을 요청합니다. 지연의 원인은 8월 2일 서버 마이그레이션이며, 관련 로그를 첨부합니다." },
       "sampleAnswers": ["We'd like to request a correction to the timeline. The delay traces to the Aug 2 server migration, logs attached.", "Requesting a factual correction: the root cause was the Aug 2 migration, not the report handling. Logs attached."],
@@ -414,7 +414,7 @@
     {
       "tfDay": 20, "word": "coach someone through", "pos": "phr.", "meaning": "옆에서 코칭해 통과시키다", "quizType": "spot",
       "scene": "11:00. 정정 요청은 받아들여졌다. 그리고 새 소식: 수민이 다음 주 부서 전체 앞에서 첫 단독 발표를 한다. 차윤아가 씩 웃는다.",
-      "npc": "mentor", "quote": "Her first solo presentation. Your job now: coach her through it, don't do it for her.",
+      "npc": "mentor", "quote": "This is her first solo presentation. Your job now is to coach her through it, not to do it for her.",
       "quoteKo": "첫 단독 발표네. 이제 네 일은 옆에서 코칭해서 통과시키는 것. 대신 해주는 게 아니라.",
       "task": { "promptKo": "리허설 계획을 수민에게 제안하세요.", "koSentence": "발표까지 리허설 두 번 해요. 제가 옆에서 코칭할게요. 대본은 수민님이 쓰는 겁니다." },
       "sampleAnswers": ["Let's do two rehearsals before the day. I'll coach you through it, but the script is yours.", "I'll coach you through two dry runs. You own the content, I'll sharpen the delivery."],
@@ -456,7 +456,7 @@
     {
       "tfDay": 22, "word": "course-correct", "pos": "v.", "meaning": "방향을 바로잡다", "quizType": "blank",
       "scene": "10:30. 첫 리허설. 수민의 발표가 기능 나열에 15분을 쓴다. 청중이 원하는 건 결과인데. 차윤아가 메모를 슬쩍 민다.",
-      "npc": "mentor", "quote": "Good energy, wrong order. Help her course-correct before the real thing: outcomes first, features later.",
+      "npc": "mentor", "quote": "She has good energy, but the order is wrong. Can you help her course-correct before the real thing? Outcomes should come first, and features later.",
       "quoteKo": "에너지는 좋은데 순서가 틀렸어. 본방 전에 방향 잡아줘. 결과 먼저, 기능은 나중.",
       "task": { "promptKo": "빈칸 채우기: 발표 구조를 바로잡자고 수민에게 제안하세요.", "koSentence": "본방 전에 방향을 바로잡아요. 결과 슬라이드를 맨 앞으로 옮깁시다." },
       "sampleAnswers": ["Let's course-correct before the real one: move the outcome slide to the front.", "Small course-correction: lead with outcomes, then show how."],
@@ -464,9 +464,9 @@
       "mentorNuance": "리허설 후 방향을 바꿔야 할 때 피드백 문장에 써. \"본방 전에 바로잡자\"는 뜻으로 팀에도 써.",
       "quizPrompt": "빈칸: 분기 회고 문장. \"지표가 꺾인 걸 보고 우리는 빠르게 ___했다.\"",
       "mcOptions": [
-        { "text": "Seeing the dip, we quickly ___ed. → course-correct", "kind": "correct", "note": "정답. 지표 보고 방향 트는 것, 그게 course-correct." },
-        { "text": "→ course-change", "kind": "weak", "note": "course-change는 동사로 안 써. correct가 관용형이야." },
-        { "text": "→ direction-fix", "kind": "weak", "note": "direction-fix는 조립한 말. 원어민 귀에 없는 단어야." }
+        { "text": "Seeing the dip, we quickly course-corrected.", "kind": "correct", "note": "정답. 지표 보고 방향 트는 것, 그게 course-correct." },
+        { "text": "Seeing the dip, we quickly course-changed.", "kind": "weak", "note": "course-change는 동사로 안 써. correct가 관용형이야." },
+        { "text": "Seeing the dip, we quickly direction-fixed.", "kind": "weak", "note": "direction-fix는 조립한 말. 원어민 귀에 없는 단어야." }
       ],
       "buddyAnswers": {
         "nuance": "항해·항공 용어에서. 항로(course)를 수정(correct)하다.\n크게 틀기 전에 자주 조금씩 트는 게 포인트.",
@@ -477,7 +477,7 @@
     {
       "tfDay": 23, "word": "performance review", "pos": "n.", "meaning": "인사 평가", "quizType": "tone",
       "scene": "14:00. 인사팀 메일. 수민의 수습 평가 시즌이다. 멘토 의견서를 제출해야 한다.",
-      "npc": "hr", "quote": "Probation review time: please submit your mentor input for Sumin's performance review by Friday.",
+      "npc": "hr", "quote": "It's probation review time. Could you please submit your mentor input for Sumin's performance review by Friday?",
       "quoteKo": "수습 평가 기간입니다. 금요일까지 수민님 인사 평가에 멘토 의견을 제출해주세요.",
       "task": { "promptKo": "강점과 성장 포인트를 균형 있게 담은 평가 첫 문장을 쓰세요.", "koSentence": "수민은 한 달 만에 주간 리포트를 완전히 자기 것으로 만들었습니다. 다음 단계는 발표에서의 우선순위 감각입니다." },
       "sampleAnswers": ["In one month, Sumin took full ownership of the weekly report. Her next growth edge is prioritization in presentations.", "Sumin owns the weekly report end to end after just a month. The area to grow next: leading with outcomes when presenting."],
@@ -498,7 +498,7 @@
     {
       "tfDay": 24, "word": "upskill", "pos": "v.", "meaning": "역량을 키우다", "quizType": "spot",
       "scene": "11:30. Daniel의 팀 공지. 하반기 교육 예산이 배정됐다.",
-      "npc": "daniel", "quote": "L&D budget is in. Nominate one course each to upskill your mentees this half.",
+      "npc": "daniel", "quote": "The L&D budget just came in. Could each of you nominate one course to upskill your mentees this half?",
       "quoteKo": "교육 예산 나왔어. 하반기에 멘티 역량을 키울 과정을 하나씩 추천해줘.",
       "task": { "promptKo": "수민에게 맞는 교육을 근거와 함께 추천하세요.", "koSentence": "수민에게는 데이터 시각화 과정을 추천합니다. 리포트 역량에 바로 얹을 수 있는 스킬입니다." },
       "sampleAnswers": ["I'd nominate the data visualization course to upskill Sumin, it builds directly on her reporting work.", "For Sumin: the data viz course. It upskills exactly where her current work already lives."],
@@ -519,7 +519,7 @@
     {
       "tfDay": 25, "word": "hand off", "pos": "phr.", "meaning": "넘겨주다, 이관하다", "quizType": "reply",
       "scene": "15:00. 김 팀장의 결정. 주간 리포트를 이제 공식적으로 수민의 업무로 이관한다.",
-      "npc": "manager", "quote": "She's ready. Hand off the weekly report officially, it's hers now. Update the ownership doc.",
+      "npc": "manager", "quote": "I think she's ready. Go ahead and hand off the weekly report officially, it's hers now. And please update the ownership doc.",
       "quoteKo": "준비됐어. 주간 리포트 공식적으로 넘겨. 이제 수민 거야. 담당 문서도 갱신하고.",
       "task": { "promptKo": "이관을 공식화하는 팀 공지 문장을 쓰세요.", "koSentence": "이번 주부터 주간 리포트 담당은 이수민입니다. 이관은 완료됐고, 관련 문의는 수민에게 부탁드립니다." },
       "sampleAnswers": ["Starting this week, the weekly report is officially handed off to Sumin. Please direct related questions to her.", "The weekly report hand-off is complete: Sumin owns it from this week. Questions go to her directly."],
@@ -540,7 +540,7 @@
     {
       "tfDay": 26, "word": "open-door policy", "pos": "n.", "meaning": "언제든 찾아와도 되는 문화", "quizType": "blank",
       "scene": "10:00. 수민이 묻는다. 팀장님이 무섭진 않은데, 언제 말 걸어도 되는 건지 모르겠다고.",
-      "npc": "manager", "quote": "Tell her I run an open-door policy. No appointment needed for a five-minute question.",
+      "npc": "manager", "quote": "Please tell her I run an open-door policy. She doesn't need an appointment for a five-minute question.",
       "quoteKo": "나 오픈도어 정책이라고 전해줘. 5분짜리 질문에 예약은 필요 없어.",
       "task": { "promptKo": "빈칸 채우기: 팀장의 문화를 수민에게 전달하세요.", "koSentence": "팀장님은 오픈도어 정책이에요. 궁금한 게 있으면 그냥 가서 물어봐도 돼요." },
       "sampleAnswers": ["He has an open-door policy, just walk up and ask whenever you're stuck.", "The manager runs an open-door policy: no booking needed for quick questions."],
@@ -548,9 +548,9 @@
       "mentorNuance": "팀장이나 내가 \"언제든 와도 된다\"는 문화를 설명할 때 써. 신입 안내 문서에도 자주 들어가.",
       "quizPrompt": "빈칸: 신임 임원 취임사. \"제 사무실은 ___입니다. 예약 없이 오세요.\"",
       "mcOptions": [
-        { "text": "My office runs on an ___-___ policy. → open-door", "kind": "correct", "note": "정답. 취임사 단골 선언." },
-        { "text": "→ free-door", "kind": "weak", "note": "free-door는 없는 말. 열린 건 open." },
-        { "text": "→ no-door", "kind": "weak", "note": "문이 없다는 게 아니라 열려 있다는 거야." }
+        { "text": "My office runs on an open-door policy.", "kind": "correct", "note": "정답. 취임사 단골 선언." },
+        { "text": "My office runs on a free-door policy.", "kind": "weak", "note": "free-door는 없는 말. 열린 건 open." },
+        { "text": "My office runs on a no-door policy.", "kind": "weak", "note": "문이 없다는 게 아니라 열려 있다는 거야." }
       ],
       "buddyAnswers": {
         "nuance": "사무실 문을 항상 열어둔다는 경영 관용구.\n정책(policy)이라고 부르지만 실은 문화 선언.",
@@ -561,7 +561,7 @@
     {
       "tfDay": 27, "word": "town hall", "pos": "n.", "meaning": "전사 공유 미팅", "quizType": "tone",
       "scene": "16:00. 분기 타운홀 안내가 떴다. 이번 주제 중 하나: 멘토링 프로그램 사례 발표. 발표자 후보에 네 이름이 있다.",
-      "npc": "daniel", "quote": "We want a mentoring story at the town hall. Yours with Sumin is the obvious pick. Two minutes, keep it human.",
+      "npc": "daniel", "quote": "We'd like to share a mentoring story at the town hall, and yours with Sumin is the obvious pick. You'll have two minutes, so keep it human.",
       "quoteKo": "타운홀에서 멘토링 사례를 하나 다루려고 해. 너와 수민 얘기가 적임이야. 2분, 사람 냄새 나게.",
       "task": { "promptKo": "수락하되 수민과 함께 발표하겠다고 제안하세요.", "koSentence": "좋습니다. 대신 수민과 같이 무대에 서고 싶어요. 멘토링 이야기는 두 사람이 해야 완성되니까요." },
       "sampleAnswers": ["Happy to. One ask: I'd like Sumin on stage with me. A mentoring story needs both voices.", "I'll do it, if Sumin co-presents. The story only works with both of us telling it."],
@@ -603,7 +603,7 @@
     {
       "tfDay": 29, "word": "hold accountable", "pos": "phr.", "meaning": "책임을 지게 하다", "quizType": "reply",
       "scene": "14:30. 김 팀장과 멘토링 마무리 면담. 마지막 질문이 날아온다.",
-      "npc": "manager", "quote": "Last mentoring question: what's the difference between blaming someone and holding them accountable?",
+      "npc": "manager", "quote": "Here's my last mentoring question for you: what's the difference between blaming someone and holding them accountable?",
       "quoteKo": "멘토링 마지막 질문. 누굴 탓하는 것과 책임지게 하는 것의 차이가 뭐야?",
       "task": { "promptKo": "너의 언어로 그 차이를 답하세요.", "koSentence": "탓하기는 과거를 겨누고, 책임지게 하기는 다음 행동을 겨눕니다. 기준을 미리 합의했을 때만 후자가 가능합니다." },
       "sampleAnswers": ["Blame points at the past. Holding someone accountable points at the next action, and it only works when expectations were agreed upfront.", "Blame asks 'whose fault'. Accountability asks 'what happens next', and it requires standards set in advance."],
@@ -624,7 +624,7 @@
     {
       "tfDay": 30, "word": "give the benefit of the doubt", "pos": "phr.", "meaning": "일단 믿어주다", "quizType": "tone",
       "scene": "17:00. 수민의 첫 단독 발표가 끝났다. 성공적이었다. 차윤아가 다가와 조용히 묻는다. 30일의 마지막 질문.",
-      "npc": "mentor", "quote": "Thirty days of People TF. One last question: what will you give every new person, before they prove anything?",
+      "npc": "mentor", "quote": "That's thirty days of People TF. I have one last question: what will you give every new person, before they've proven anything?",
       "quoteKo": "피플 TF 30일. 마지막 질문이야. 아무것도 증명하기 전의 새 사람에게, 너는 뭘 먼저 줄 거야?",
       "task": { "promptKo": "이 트랙에서 배운 답을 한 문장으로 쓰세요.", "koSentence": "증명하기 전에 먼저 믿음을 주겠습니다. 사람은 의심 속에서가 아니라 신뢰 속에서 자라니까요." },
       "sampleAnswers": ["I'll give them the benefit of the doubt first. People grow inside trust, not under suspicion.", "The benefit of the doubt, before any proof. That's the soil people actually grow in."],

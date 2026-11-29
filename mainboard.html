@@ -21279,7 +21279,8 @@ function _qzCollocations(s) {
   ex.split("\n").forEach(line => {
     const m = line.match(/^\s*[•·\-]\s*(.+?)\s*[\(（]([^)）]+)[\)）]\s*$/);
     if (!m) return;
-    const en = (m[1] || "").trim(), ko = (m[2] || "").trim();
+    // 2026-11-29: 예문 줄은 따옴표째 들어 있어서 정답 보기에만 " "가 붙어 보였다. 겉 따옴표는 벗긴다.
+    const en = (m[1] || "").trim().replace(/^["“”']+|["“”']+$/g, "").trim(), ko = (m[2] || "").trim();
     if (!/[A-Za-z]{2,}/.test(en) || en.indexOf(" + ") >= 0) return;   // "A + B | 대비" 같은 묶음은 제외
     if (/[가-힣]/.test(en) || /[\[\]]/.test(en)) return;              // "park = 잠시 옆에 두다", "sign off on [무엇]" 같은 줄은 보기로 못 쓴다
     if (!/[가-힣]/.test(ko) || BAD_KO.test(ko)) return;               // 한국어 뜻이 아닌 줄 제외
@@ -21455,7 +21456,10 @@ function _qzMakeAll(s, pool, rd) {
   const cols = _qzCollocations(s);
   const colPool = pool.flatMap(x => _qzCollocations(x)).filter(c => !cols.some(k => k.en === c.en));
   cols.forEach((c, i) => {
-    const others = _shuf(colPool).slice(0, 3);
+    // 2026-11-29: 정답이 문장이면 오답도 문장, 짧은 표현이면 오답도 짧은 표현으로 맞춘다 (모양만 봐도 답이 보이던 문제).
+    const _isSent = x => /[.?!]$/.test(x.en) || x.en.split(/\s+/).length >= 6;
+    const _same = colPool.filter(o => _isSent(o) === _isSent(c));
+    const others = (_same.length >= 3 ? _shuf(_same) : _shuf(_same).concat(_shuf(colPool.filter(o => _isSent(o) !== _isSent(c))))).slice(0, 3);
     if (others.length < 2) return;
     qs.push({ id: tag("colloc", i), type: "colloc", day: s.day, word: s.word, colloc: c.en, prompt: `'${c.ko}' 에 해당하는 표현은?`, sub: `${s.word} 와 자주 같이 쓰는 표현`, options: _shuf([{ t: c.en, ok: true, why: "" }, ...others.map(o => ({ t: o.en, ok: false, why: o.en + " 은(는) '" + o.ko + "' 이에요." }))]), explain: s.word + " 와 자주 같이 쓰는 표현이에요: " + cols.map(k => k.en).join(" · ") });
   });
