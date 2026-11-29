@@ -12602,7 +12602,7 @@ body{background:#E8DFCB;font-family:var(--f);color:var(--ink);padding:24px max(1
 .kn b small{display:inline;font-family:var(--f);font-size:min(12px * var(--fs, 1), 12px + var(--fsk, 0px));color:var(--ink2)}
 .cal .c.multi{background:#FFDCC6;box-shadow:inset 0 0 0 2px var(--or)}
 .cal .c.multi .n{color:var(--or);font-weight:800}
-.cal .x{position:absolute;right:24px;top:4px;background:var(--ink);color:#fff;border-radius:999px;font-size:min(10px * var(--fs, 1), 10px + var(--fsk, 0px));font-weight:700;padding:0 6px;line-height:16px}
+.cal .x{display:inline-block;margin-left:6px;vertical-align:2px;background:var(--ink);color:#fff;border-radius:999px;font-size:min(10px * var(--fs, 1), 10px + var(--fsk, 0px));font-weight:700;padding:0 6px;line-height:16px}
 
 .cm2{display:grid;grid-template-columns:30px 1fr;gap:8px;align-items:start;background:#FDE3D3;border-radius:12px;padding:9px 11px;margin-top:8px;box-shadow:inset 0 0 0 1.5px rgba(216,90,42,.38);color:#2A1F14;font-weight:500;font-size:min(13.5px * var(--fs, 1), 13.5px + var(--fsk, 0px));line-height:1.6;text-align:left}
 .cm2 .av{width:30px;height:30px;border-radius:50%;background:#D85A2A;color:#fff;font-weight:800;font-size:min(12.5px * var(--fs, 1), 12.5px + var(--fsk, 0px));display:grid;place-items:center}
@@ -12784,7 +12784,7 @@ function _agHTML(r, D, ai, X) {
         const iso = _agAdd(s, k), ds = D.byDate[iso] || [], out = iso < first || iso > last;
         if (ds.length) any = true;
         const dn = Number(iso.slice(8, 10)), mo = (firstCell || dn === 1) ? ' <small>' + Number(iso.slice(5, 7)) + '월</small>' : '';
-        html += '<div class="c' + (out ? " out" : "") + (ds.length > 1 ? " multi" : "") + '"><span class="n">' + dn + mo + '</span>' + ds.slice(0, 3).map(d => '<span class="t">Day ' + d + '</span>').join("") + (ds.length > 3 ? '<span class="t">+' + (ds.length - 3) + '</span>' : '') + (ds.length > 1 ? '<span class="x">×' + ds.length + '</span>' : '') + (pinAt[iso] ? '<span class="m">' + pinAt[iso] + '</span>' : '') + '</div>';
+        html += '<div class="c' + (out ? " out" : "") + (ds.length > 1 ? " multi" : "") + '"><span class="n">' + dn + mo + (ds.length > 1 ? '<span class="x">×' + ds.length + '</span>' : '') + '</span>' + ds.slice(0, 3).map(d => '<span class="t">Day ' + d + '</span>').join("") + (ds.length > 3 ? '<span class="t">+' + (ds.length - 3) + '</span>' : '') + (pinAt[iso] ? '<span class="m">' + pinAt[iso] + '</span>' : '') + '</div>';
         firstCell = false;
       }
       if (any) { flush(); cal += html; } else empty.push({ start: s, html });
@@ -12859,7 +12859,10 @@ function _agEnsureAI(r, D, onDone, X) {
     .finally(() => { _agAsking[r.id] = false; });
 }
 function RetPromoSheetAG({ r, preview }) {
-  const D = React.useMemo(() => _agData(r), [r && r.id, r && r.at]);
+  // 2026-11-29: TF 표현 데이터가 늦게 불러와지면 '모은 표현' 칩이 빈 칸으로 그려졌다. 불러오면 다시 그린다.
+  const [tfTick, setTfTick] = React.useState(0);
+  React.useEffect(() => { const on = () => setTfTick(n => n + 1); window.addEventListener("tf-scn-loaded", on); return () => window.removeEventListener("tf-scn-loaded", on); }, []);
+  const D = React.useMemo(() => _agData(r), [r && r.id, r && r.at, tfTick]);
   const [ai, setAi] = React.useState(() => r.ai || (preview ? (() => { try { return JSON.parse(localStorage.getItem("__OD_PROMO_AI_PREVIEW_" + _retEmail()) || "null"); } catch (e) { return null; } })() : null));
   const [X, setX] = React.useState(() => window.__OD_PROMO_EXTRA || null);
   React.useEffect(() => {
