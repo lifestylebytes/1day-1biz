@@ -12144,7 +12144,7 @@ function QuarterEvalDev({ setActive }) {
   }, [email, evalDay, pracIds.join(",")]);
   const tfName = T.tfName || "";
   // 2026-11-29: 평가 페이지(iframe)는 하드 리프레시로도 옛 파일이 남는 경우가 있어 주소에 버전을 붙인다. promo/ 를 고치면 _PROMO_V 를 올린다.
-  const _PROMO_V = "20261129f";
+  const _PROMO_V = "20261129g";
   const src = state === "test" ? ("promo/test.html?v=" + _PROMO_V + "&" + qs((frozen.current && frozen.current.ids) || mainIds))
     : ("promo/quarter-eval.html?v=" + _PROMO_V + "&dleft=" + Math.max(0, evalDay - rd) + "&span=" + (T.to - T.from + 1) + "&have=" + (have ? 1 : 0) + (T.kind === "p90" ? "&r=senior" : T.kind === "tf" ? "&r=tf&tfn=" + encodeURIComponent(tfName) + (T.tf ? "" : "&notr=1") : "")
       + "&pq=" + encodeURIComponent(qs(pracIds)) + "#" + state);
