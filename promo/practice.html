@@ -119,6 +119,7 @@ h1,h2,h3{margin:0;text-wrap:balance} p{margin:0} button{font-family:inherit}
 .mine::before{content:"나";display:block;font-size:10.5px;font-weight:900;color:var(--ink-2)}
 .scene .stage .mine{position:relative!important;right:auto!important;bottom:auto!important;left:auto!important;top:auto!important;margin:8px 3% 8px auto!important;width:fit-content;max-width:72%!important}
 .lw[title],.sy[title],.lw[data-tt],.sy[data-tt]{cursor:pointer}
+button:disabled .lw,button:disabled .sy{pointer-events:auto}
 .wtip{position:fixed;z-index:99999;max-width:260px;background:#241B13;color:#fff;font-size:12.5px;font-weight:700;line-height:1.45;padding:7px 10px;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.28);pointer-events:none}
 .trait{display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px 0}
 .trait span{font-size:12px;font-weight:700;background:#fff;border:1.5px solid var(--ink);border-radius:999px;padding:1px 9px}
@@ -1401,9 +1402,14 @@ var LW=[{"w": "stakeholder", "d": 1, "m": "이해관계자"}, {"w": "deadline", 
   });
   document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.matches('.gf input')){var b=e.target.closest('.gf').querySelector('[data-gchk]');if(b)b.click();}});
 })();</script>
-<script>(function(){var tip=null,tm=null;function hide(){if(tip){tip.remove();tip=null;}clearTimeout(tm);}
-document.addEventListener('click',function(e){var el=e.target&&e.target.closest?e.target.closest('.lw[title],.sy[title],.lw[data-tt],.sy[data-tt]'):null;hide();if(!el)return;
-var t=el.getAttribute('title')||el.getAttribute('data-tt');if(!t)return;el.setAttribute('data-tt',t);el.removeAttribute('title');
+<script>(function(){var tip=null,tm=null,cur=null,SEL='.lw[title],.sy[title],.lw[data-tt],.sy[data-tt]';
+function hide(){if(tip){tip.remove();tip=null;}cur=null;clearTimeout(tm);}
+function pick(e){return e.target&&e.target.closest?e.target.closest(SEL):null;}
+function show(el,ms){var t=el.getAttribute('title')||el.getAttribute('data-tt');if(!t)return;el.setAttribute('data-tt',t);el.removeAttribute('title');if(cur===el&&tip){clearTimeout(tm);tm=setTimeout(hide,ms);return;}hide();cur=el;
 var r=el.getBoundingClientRect();tip=document.createElement('div');tip.className='wtip';tip.textContent=t;document.body.appendChild(tip);
-var w=tip.offsetWidth,h=tip.offsetHeight,x=Math.max(8,Math.min(window.innerWidth-w-8,r.left+r.width/2-w/2)),y=r.top-h-8;if(y<8)y=r.bottom+8;tip.style.left=x+'px';tip.style.top=y+'px';tm=setTimeout(hide,3500);},true);
+var w=tip.offsetWidth,h=tip.offsetHeight,x=Math.max(8,Math.min(window.innerWidth-w-8,r.left+r.width/2-w/2)),y=r.top-h-8;if(y<8)y=r.bottom+8;tip.style.left=x+'px';tip.style.top=y+'px';tm=setTimeout(hide,ms);}
+// 밑줄 단어를 누르면 뜻만 보여주고, 그 보기가 답으로 선택되지는 않게 막는다. 답이 나온 뒤(버튼 잠김)에도 뜨도록 누르기/올리기 둘 다 받는다.
+window.addEventListener('pointerdown',function(e){var el=pick(e);if(el)show(el,4000);else hide();},true);
+window.addEventListener('mouseover',function(e){var el=pick(e);if(el)show(el,4000);},true);
+window.addEventListener('click',function(e){var el=pick(e);if(!el)return;show(el,4000);if(el.closest('button,.opt,[data-gpick]')){e.stopImmediatePropagation();e.preventDefault();}},true);
 window.addEventListener('scroll',hide,true);})();</script>
