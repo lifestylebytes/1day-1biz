@@ -1281,6 +1281,7 @@ var LW=[{"w": "stakeholder", "d": 1, "m": "이해관계자"}, {"w": "deadline", 
     // ★ 2026-10-17: 다 풀면 바로 마무리 대신, 첫 풀이에서 틀린 문제(메신저 · 빈칸)를 '틀린 문제 다시 풀기'로 한 번 더. 맞힐 때까지 다시 고를 수 있다.
     //   점수는 첫 풀이 그대로. 첫 풀이 결과는 다 풀자마자 저장(stage first), 다시 풀기까지 끝나면 다시 맞힌 표현을 더해 한 번 더(stage final).
     var rq=null,retried=false,fixed={},postedFirst=false,LIM=PS<0?N:PS;
+    var SK='__OD_PROMO_SAVE_';try{var em='';try{em=String((JSON.parse(parent.localStorage.getItem('__OD_USER')||'{}')||{}).email||'');}catch(e){}SK+=em+'|'+D.set+'|'+mode+'|'+(D.ids||[]).join(',');}catch(e){}
     function wrongs(){var w=[];for(var q=0;q<N;q++){if(ans[q]!==false)continue;if(q<LIM){if(D.items[q]&&(D.items[q].kind==='msg'||D.items[q].kind==='card'))w.push(q);}else if(!passed[q-PS])w.push(q);}return w;}
     function panelDoneNow(){return !!(fixed[cur]&&pRoot.querySelector('.endc'));}
     function total(){return mode==='t'?N+1:N;}
@@ -1315,6 +1316,7 @@ var LW=[{"w": "stakeholder", "d": 1, "m": "이해관계자"}, {"w": "deadline", 
       var ok=0,no=0,miss=[];for(var q=0;q<total();q++){var a=ans[q];if(a!=null){a?ok++:(no++,miss.push(D.words[q]));}}
       if(allDone()&&!postedFirst&&wrongs().length){postedFirst=true;post('first');}
       if(done&&!posted){posted=true;post('final');}
+      try{if(done)localStorage.removeItem(SK);else if(Object.keys(ans).length)localStorage.setItem(SK,JSON.stringify({ans:ans,fixed:fixed,postedFirst:postedFirst,at:Date.now()}));}catch(e){}
       if(done){res.hidden=false;res.innerHTML='<div class="pres-in"><small>'+(D.set==='main'?'평가 끝 · '+window.PTITLE:'연습 끝 · '+(mode==='t'?'TF 연습':window.PTITLE.replace(' 진급 평가','')+' 연습'))+'</small><b>'+ok+' / '+total()+' 맞힘</b><p>'+(miss.length?'헷갈린 표현 · '+miss.map(esc).join(' · '):'헷갈린 표현이 없어요.')+'</p>'+(Object.keys(fixed).length?'<p>틀린 '+Object.keys(fixed).length+'문제는 다시 풀어서 모두 맞혔어요.</p>':'')+'<p class="sv">'+(D.set==='main'?'첫 시도 점수와 문항별 답이 저장되고 진급 리포트로 이어져요.':'점수와 틀린 문항은 저장돼요. 본 평가 날 같은 표현이 나와도 다른 유형으로 나와요.')+'</p>'+(D.set==='main'?'':'<button class="btn ghost" data-again>처음부터 다시</button>')+'</div>';}
       else idxRoot(cur).hidden=false;
       var ty=cur===TFI?'G':D.types[cur];var tg=document.getElementById('ptag');tg.textContent=done?(D.set==='main'?'평가 결과':'연습 결과'):(rq?'다시 풀기 · ':'')+ty+' · '+(cur===TFI?'TF 수료 롤플레이':D.tn[cur]);tg.style.background=done?'#241B13':D.col[ty];
@@ -1367,6 +1369,13 @@ var LW=[{"w": "stakeholder", "d": 1, "m": "이해관계자"}, {"w": "deadline", 
           od.getMentorAiFeedback({sentence:typed,word:String(it.word||'').trim(),meaning:'',scene:npcT,sampleAnswer:it.fixed,koSentence:'',promptKo:'',mentorName:'사수',prevCorrected:''}).then(function(r){var fb=r&&r.ok&&r.fb;if(fb&&fb.corrected)show(fb.corrected,[fb.praise,fb.grammar].filter(Boolean).join(' ')||fb.nuance||it.why,'내 문장 기준 첨삭');else fall();}).catch(fall);return;}
         show(it.fixed,it.why,typed?'연습 · 예시 첨삭':'비워둬서 예시 답으로 보여줘요');}});
     document.addEventListener('gfdone',function(e){var q=+e.detail.q;if(ans[q]==null)ans[q]=e.detail.ok;draw();var nx=e.target.querySelector('.gres .nx');if(nx)nx.innerHTML='<button class="btn" data-padv>'+window.PNEXT()+'</button>';});
+    // 2026-11-29 중간 저장: 나갔다 들어와도 푼 데까지 이어서. 같은 문제 세트(ids)일 때만, 7일 안에만 되살린다.
+    try{var sv=JSON.parse(localStorage.getItem(SK)||'null');if(sv&&sv.ans&&Date.now()-(sv.at||0)<7*864e5){
+      Object.keys(sv.ans).forEach(function(k){if(+k<total()&&sv.ans[k]!=null)ans[+k]=sv.ans[k];});postedFirst=!!sv.postedFirst;
+      if(allDone()){var w0=wrongs().filter(function(q){return !(sv.fixed&&sv.fixed[q]);});Object.keys(sv.fixed||{}).forEach(function(k){fixed[+k]=true;});retried=true;
+        if(w0.length){rq=w0;cur=rq[0];remount(cur);}else done=true;}
+      else{var q0=nextUnanswered(total()-1);cur=q0<0?0:q0;}
+    }}catch(e){}
     draw();setInterval(function(){try{parent.postMessage({ph:document.documentElement.scrollHeight},'*');}catch(e){}},800);
   })();}
 })();
