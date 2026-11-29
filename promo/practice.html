@@ -734,7 +734,9 @@ var LW=[{"w": "stakeholder", "d": 1, "m": "이해관계자"}, {"w": "deadline", 
   function pat(w){return w.split(/\s+/).map(function(t,i,arr){var e=t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');return (i===arr.length-1||i===0)?e+"(?:s|es|ed|d|ing)?":e;}).join("\\s+");}
   var RX=new RegExp("(^|[^A-Za-z])("+list.map(function(x){return pat(x.w);}).join("|")+")(?![A-Za-z])","gi");
   var cache={};function find(m){var low=m.toLowerCase();if(cache[low]!==undefined)return cache[low];for(var i=0;i<list.length;i++){if(new RegExp("^"+pat(list[i].w)+"$","i").test(low))return cache[low]=list[i];}return cache[low]=null;}
-  function hl(t){return esc(t).replace(RX,function(all,pre,m){var f=find(m);if(!f)return all;var lab=f.syn?f.m:((typeof f.d==='number'?'Day '+f.d:f.d)+' · '+f.w+' · '+f.m);return pre+'<span class="'+(f.syn?'sy':'lw')+'" title="'+esc(lab)+'">'+m+'</span>';});}
+  // 2026-11-29: 뜻이 여러 개인 흔한 한 단어 유의어(back, push 등)는 문맥 없이 걸려서 엉뚱한 뜻이 뜬다(step back 에 champion 유의어). 밑줄에서 뺀다.
+  var AMB={back:1,park:1,range:1,push:1,drive:1,cycle:1,support:1,output:1,enable:1,assign:1,retire:1};
+  function hl(t){return esc(t).replace(RX,function(all,pre,m){var f=find(m);if(!f)return all;if(f.syn&&AMB[f.w.toLowerCase()])return all;var lab=f.syn?f.m:((typeof f.d==='number'?'Day '+f.d:f.d)+' · '+f.w+' · '+f.m);return pre+'<span class="'+(f.syn?'sy':'lw')+'" title="'+esc(lab)+'">'+m+'</span>';});}
   document.querySelectorAll('[data-lw]').forEach(function(el){el.innerHTML=hl(el.textContent);});
 
   // ── 인물 일러스트 (성격이 보이게) ──
