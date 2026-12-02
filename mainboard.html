@@ -12886,8 +12886,11 @@ function RetPromoSheetAG({ r, preview }) {
   return (
     <div ref={boxRef} className="ag-box">
       {zoom < 1 && <div className="ag-hint">📄 리포트는 PC 화면 그대로 보여줘요 · 두 손가락으로 벌려 확대해요</div>}
-      <div className="ag-sheet" style={zoom < 1 ? { width: 1000, zoom } : null}>
-        <iframe ref={frRef} title="진급 리포트" srcDoc={html} scrolling="no" onLoad={() => { size(); setTimeout(size, 700); }} style={{ height: h }} />
+      {/* 2026-12-01: 아이폰에서는 CSS zoom 을 쓰면 안쪽 리포트가 폭 370px 로 좁게 그려진 채 또 축소됐다(왼쪽 1/3 에만 보임). transform 축소로 바꿔서 안쪽은 항상 1000px 로 그린다. */}
+      <div className="ag-sheet" style={zoom < 1 ? { height: Math.ceil(h * zoom) + 2 } : null}>
+        <div style={zoom < 1 ? { width: 1000, transform: "scale(" + zoom + ")", transformOrigin: "0 0" } : null}>
+          <iframe ref={frRef} title="진급 리포트" srcDoc={html} scrolling="no" onLoad={() => { size(); setTimeout(size, 700); }} style={{ height: h }} />
+        </div>
       </div>
       {preview && <div className="ag-note">개발 뷰 미리보기 · 지금까지 내 기록(Day {D.from}~{D.to})으로 그렸어요{ai && !ai.fallback ? " · 사수 글은 AI가 썼어요" : " · 사수 글은 아직 기본 문장이에요 (AI 편지는 mentor-feedback 배포 후)"}</div>}
     </div>
