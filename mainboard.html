@@ -7836,7 +7836,7 @@ function UnlockChip({ k, rd }) {
 const _POP_ORDER = {
   // 🚪 접속하자마자
   // ★ 2026-10-17 (개발 뷰): 투어(첫 출근 · 정직원 모드 가이드)와 진급 결과 흐름도 같은 줄에 선다. 예전엔 줄 밖이라 EXP 팝업과 같이 떴다.
-  "tour": 5, "retire-d7": 10, "notice-personal": 20, "promo-flow": 25, "promo-ceremony": 30, "senior": 40, "tf-select": 50, "absence": 60, "first-week": 70,
+  "tour": 5, "retire-d7": 10, "notice-personal": 20, "promo-flow": 25, "promo-ceremony": 30, "senior": 40, "promo-eval-wait": 45, "tf-select": 50, "absence": 60, "first-week": 70,
   // ✅ 오늘 일정 끝낸 뒤
   "exp": 110,
   // ★ 2026-10-24 (개발 뷰): 👋 첫 주 웰컴 (Day 1~5)도 오늘 일정 끝낸 뒤로 (사용자 요청). EXP 바로 다음, 출근 환경 세팅(120) 앞.
@@ -18526,10 +18526,25 @@ function _placementOn() {
   return true;
 }
 function _placementRecord() { try { return JSON.parse(localStorage.getItem("__OD_PLACEMENT") || "null"); } catch (e) { return null; } }
+// ★ 2026-12-03: 입사 테스트를 두세 번 제출하는 회원이 9명 나왔다. 기록이 이 기기(localStorage)에만 있어서, 사파리로 보고 홈 화면 앱으로 다시 열거나
+//   다른 기기로 들어가면 또 떴다. 이제 계정(users.preferences.placement_at)에도 적고, 띄우기 전에 계정 기록을 먼저 본다.
+function _plServerDone() { try { const u = JSON.parse(localStorage.getItem("__OD_USER") || "null") || {}; const p = u.preferences || {}; return !!(p.placement_at || p.placement_skipped_at); } catch (e) { return false; } }
+async function _plMarkServer(email, patch) {
+  try {
+    if (!email || !window.OD || !window.OD.fetchByEmail || !window.OD.updateProgress) return;
+    const r = await window.OD.fetchByEmail(email); const row = r && r.ok && r.user;
+    if (!row || !row.email) return;   // 계정 행을 못 읽었으면 쓰지 않는다 (preferences 를 통째로 덮어쓰면 다른 값이 날아간다)
+    const prefs = Object.assign({}, row.preferences || {}, patch);
+    const res = await window.OD.updateProgress(email, { preferences: prefs });
+    if (res && res.ok === false) return;
+    try { const raw = JSON.parse(localStorage.getItem("__OD_USER") || "null"); if (raw) { raw.preferences = Object.assign({}, raw.preferences || {}, patch); localStorage.setItem("__OD_USER", JSON.stringify(raw)); } } catch (e) {}
+  } catch (e) {}
+}
 function _placementNeeded(user) {
   if (!_placementOn()) return false;
   if (!user || user.isViewingPast) return false;
   if (_placementRecord()) return false;
+  if (_plServerDone()) { try { localStorage.setItem("__OD_PLACEMENT", JSON.stringify({ fromAccount: true, at: new Date().toISOString() })); } catch (e) {} return false; }
   const d = Number(user.realCurrentDay || user.currentDay || 1);
   if (d > 1) return false;
   try { if (Object.keys(JSON.parse(localStorage.getItem("__OD_TASKS_DAY_1") || "{}")).some(k => k.charAt(0) !== "_")) return false; } catch (e) {}
@@ -18684,12 +18699,28 @@ function PlacementTestModal({ user, onDone }) {
   const [startAt] = useState(() => Date.now());
   const [saving, setSaving] = useState(false);
   const inputRef = React.useRef(null);
+  const finishedRef = React.useRef(false);   // ★ 2026-12-03: 마지막 문제에서 두 번 눌러도 한 번만 저장 (같은 결과가 1초 차이로 두 줄 들어간 기록이 있었다)
+  // ★ 2026-12-03: 다른 기기 · 홈 화면 앱에서 이미 본 사람이면 계정 기록을 확인하고 조용히 닫는다
+  React.useEffect(() => {
+    let alive = true;
+    (async () => { try {
+      if (!(user && user.email && window.OD && window.OD.fetchByEmail)) return;
+      const r = await window.OD.fetchByEmail(user.email); const row = (r && (r.user || r.data)) || r || {}; const p = row.preferences || {};
+      if (alive && !finishedRef.current && (p.placement_at || p.placement_skipped_at)) {
+        try { localStorage.setItem("__OD_PLACEMENT", JSON.stringify({ fromAccount: true, at: p.placement_at || p.placement_skipped_at })); } catch (e) {}
+        try { const raw = JSON.parse(localStorage.getItem("__OD_USER") || "null"); if (raw) { raw.preferences = Object.assign({}, raw.preferences || {}, { placement_at: p.placement_at, placement_skipped_at: p.placement_skipped_at }); localStorage.setItem("__OD_USER", JSON.stringify(raw)); } } catch (e) {}
+        finishedRef.current = true; onDone && onDone(null);
+      }
+    } catch (e) {} })();
+    return () => { alive = false; };
+  }, []);
   const q = qs[idx];
   const total = qs.length;
 
   useEffect(() => { if (stage === "run" && q && q.type === "blank" && !checked) setTimeout(() => { try { inputRef.current && inputRef.current.focus(); } catch (e) {} }, 60); }, [stage, idx, checked]);
 
   const finish = async (list) => {
+    if (finishedRef.current) return; finishedRef.current = true;
     const score = list.filter(a => a.ok).length;
     const lv = _plLevel(score);
     const firstWrong = list.find(a => !a.ok);
@@ -18705,11 +18736,15 @@ function PlacementTestModal({ user, onDone }) {
     try { localStorage.setItem("__OD_PLACEMENT", JSON.stringify(rec)); } catch (e) {}
     setSaving(true);
     try { if (user && user.email && window.OD && window.OD.saveSurveyResponse) await window.OD.saveSurveyResponse(user.email, "placement_test", rec); } catch (e) {}
+    try { if (user && user.email) await _plMarkServer(user.email, { placement_at: rec.at, placement_score: score }); } catch (e) {}
     setSaving(false);
     setStage("result");
   };
   const skip = () => {
-    try { localStorage.setItem("__OD_PLACEMENT", JSON.stringify({ skipped: true, at: new Date().toISOString() })); } catch (e) {}
+    if (finishedRef.current) return; finishedRef.current = true;
+    const at = new Date().toISOString();
+    try { localStorage.setItem("__OD_PLACEMENT", JSON.stringify({ skipped: true, at })); } catch (e) {}
+    try { if (user && user.email) _plMarkServer(user.email, { placement_skipped_at: at }); } catch (e) {}
     onDone && onDone(null);
   };
   const check = (val) => {
@@ -23155,6 +23190,7 @@ function _pgCatalog2(email) {
       { label: "TF 신청서 · 첫 TF", sub: "줄 50 · 접속하자마자", render: (c) => <PPTfPick done={[]} onClose={c} /> }] },
     { day: 120, name: "🤝 TF 수료 흐름 (인포그래픽)", when: "TF 마지막 날(120 · 150 · 180 · 210) → 다음 날 신청서", cond: "그날 일정을 끝내면 수료 평가가 떠요. 평가(15문항 + 롤플레이) → 수료 → 수료 리포트. 다음 날(121 · 151 · 181) 다음 TF 신청서.", queue: "135 · 50", tm: "수료 평가는 일정 끝낸 뒤 · 다음 TF 신청서는 접속하자마자", v: [
       { label: "TF Day 30 · 수료 평가", sub: "줄 135", render: (c) => <PPEvalIntro T={TTF} onGo={c} onReview={c} onClose={c} /> },
+      { label: "평가 날 다음 접속 · 안 넘어감", sub: "줄 45 · 접속하자마자 · 평가 날 일정을 어제 이전에 끝냈는데 안 봤을 때 · 볼 때까지 접속마다", render: (c) => <PPEvalIntro T={Object.assign({}, TTF, { wait: true })} onGo={c} onReview={c} onClose={c} /> },
       { label: "수료", render: (c) => <PPTfDone tf="nego" ok={14} total={16} doneList={[]} onNext={c} onClose={c} /> },
       { label: "TF 수료 리포트", render: (c) => <PPReportIssued kind="tf" from={91} to={120} ok={14} total={16} tfName="협상 TF" onOpen={c} onClose={c} /> },
       { label: "다음 TF 신청서 (2 / 4)", sub: "Day 121 · 줄 50", render: (c) => <PPTfPick done={["nego"]} onClose={c} /> },
@@ -23528,7 +23564,7 @@ function PPEvalIntro({ T, onGo, onReview, onClose }) {
     return (
       <PPShell onClose={onClose}>
         <PpIll svg={svg} />
-        <div className="hd" style={{ paddingTop: 12 }}><span className="eb">{T.late ? "밀린 평가 · " : ""}DAY 30 · 사원 진급 면담</span><h2>수습 30일,<br/><em>끝났어요.</em></h2><p className="lede">사수랑 15분. 다섯 단계를 지나면 사원증이 나와요.</p></div>
+        <div className="hd" style={{ paddingTop: 12 }}><span className="eb">{T.late ? "밀린 평가 · " : T.wait ? "DAY " + (T.evalDay + 1) + " 열기 전 · " : ""}DAY 30 · 사원 진급 면담</span><h2>수습 30일,<br/><em>끝났어요.</em></h2><p className="lede">사수랑 15분. 다섯 단계를 지나면 사원증이 나와요.</p></div>
         <div className="bd">
           <div className="steps"><b>1 회고</b>→<span>2 진급 테스트</span>→<span>3 한마디</span>→<span>4 발령</span>→<span>5 진급 리포트</span></div>
           <button className="btn t" onClick={onGo}>면담 시작</button>
@@ -23543,7 +23579,7 @@ function PPEvalIntro({ T, onGo, onReview, onClose }) {
     return (
       <PPShell onClose={onClose}>
         <PpIll svg={svg} />
-        <div className="hd" style={{ paddingTop: 12 }}><span className="eb">{T.late ? "밀린 평가 · " : ""}DAY 90 · 대리 진급 심사</span><h2>심사위원 셋,<br/><em>도장 셋.</em></h2><p className="lede">한 명씩 직접 질문해요. 통과하면 명패에 PASS 도장.</p></div>
+        <div className="hd" style={{ paddingTop: 12 }}><span className="eb">{T.late ? "밀린 평가 · " : T.wait ? "DAY " + (T.evalDay + 1) + " 열기 전 · " : ""}DAY 90 · 대리 진급 심사</span><h2>심사위원 셋,<br/><em>도장 셋.</em></h2><p className="lede">한 명씩 직접 질문해요. 통과하면 명패에 PASS 도장.</p></div>
         <div className="bd">
           <div className="steps"><b>1 심사</b>→<span>2 한마디</span>→<span>3 발령</span>→<span>4 진급 리포트</span></div>
           <button className="btn t" onClick={onGo}>심사실 들어가기</button>
@@ -23558,12 +23594,12 @@ function PPEvalIntro({ T, onGo, onReview, onClose }) {
   return (
     <PPShell onClose={onClose}>
       <PpIll svg={svg} />
-      <div className="hd" style={{ paddingTop: 12 }}><span className="eb">TF DAY 30 · {name} 수료 평가</span><h2>{name} 30일,<br/><em>마지막 날이에요.</em></h2><p className="lede">15문항에 상대역과 롤플레이 8턴. 통과하면 TF 수료 리포트가 나와요.</p></div>
+      <div className="hd" style={{ paddingTop: 12 }}><span className="eb">{T.wait ? "DAY " + (T.evalDay + 1) + " 열기 전 · " : "TF DAY 30 · "}{name} 수료 평가</span>{T.wait ? <h2>Day {T.evalDay + 1}까지<br/><em>평가 하나 남았어요.</em></h2> : <h2>{name} 30일,<br/><em>마지막 날이에요.</em></h2>}<p className="lede">15문항에 상대역과 롤플레이 8턴. 통과하면 TF 수료 리포트가 나와요.</p></div>
       <div className="bd">
         <div className="steps"><b>1 평가</b>→<span>2 롤플레이</span>→<span>3 수료</span>→<span>4 리포트</span></div>
         <button className="btn t" onClick={onGo}>수료 평가 보러 가기</button>
         {onReview && <div className="lnk"><button onClick={onReview}>업무 노트 복습 먼저</button><button onClick={onClose}>나중에</button></div>}
-        <div className="sub">평가를 봐야 다음 TF 가 열려요</div>
+        <div className="sub">{T.wait ? "Day " + T.evalDay + "까지 다 끝냈어요. 수료 평가를 마무리까지 내면 다음 TF 를 고르고 Day " + (T.evalDay + 1) + "이 열려요" : "평가를 봐야 다음 TF 가 열려요"}</div>
       </div>
     </PPShell>
   );
@@ -25349,7 +25385,12 @@ function App() {
   const _closePr = () => { try { sessionStorage.setItem(_PR_KEY, "1"); } catch (e) {} _setPrClosed(true); };
   const _slPromoRetro = usePopSlot("promo-retro", !!_pbR && !_prClosed);
   // 밀린 평가(줄 134) · 평가 당일(줄 135) 모두 그날 일정 끝낸 뒤
-  const _slPromoEval = usePopSlot(_peT && _peT.late ? "promo-eval-late" : "promo-eval", !!_peT && !_peClosed);
+  // ★ 2026-12-03: 평가 날 일정을 어제 이전에 끝냈는데 아직 평가를 안 본 사람은 다음 Day 가 막혀 있다. 이때는 '오늘 일정 끝낸 뒤'가 아니라
+  //   접속하자마자(줄 45) 띄운다. 다음 Day 가 안 열린다는 문의(박은실님 Day 121)가 와서. 볼 때까지 접속마다, 닫으면 그 접속 동안만 안 뜬다.
+  const _peWait = (() => { try { if (!_peT || _peT.late) return false; const ts = localStorage.getItem("__OD_TASKS_DAY_" + _peT.evalDay + "_ts"); if (!ts) return false;
+    const kd = (t) => new Date(t + 9 * 3600000).toISOString().slice(0, 10); return kd(Date.parse(ts)) < kd(Date.now()); } catch (e) { return false; } })();
+  const _peShow = _peT ? Object.assign({}, _peT, _peWait ? { wait: true } : null) : null;
+  const _slPromoEval = usePopSlot(_peWait ? "promo-eval-wait" : _peT && _peT.late ? "promo-eval-late" : "promo-eval", !!_peT && !_peClosed);
   const _slD7 = usePopSlot("retire-d7", !!_showD7Popup);
   const _slCeremony = usePopSlot("promo-ceremony", !!_showCeremony);
   const _slSenior = usePopSlot("senior", !!_showS3Checkpoint);
@@ -25741,7 +25782,7 @@ function App() {
       {_pbR && !_prClosed && _slPromoRetro && <PPRetroIntro T={_pbR} onGo={() => { _closePr(); try { sessionStorage.setItem("__OD_QE_AUTOSTART", "1"); } catch (e) {} setActive("test"); }} onReview={() => { _closePr(); setActive("library"); }} onClose={_closePr} />}
       {_peT && !_peClosed && _slPromoEval && (_peStep === "review"
         ? (() => { const R = _ppReviewData(_peT.from, _peT.to); return <PPReview30 D={R.D} extra={R.ex} onGo={() => { _closePe(); try { sessionStorage.setItem("__OD_QE_AUTOSTART", "1"); } catch (e) {} setActive("test"); }} onClose={_closePe} />; })()
-        : <PPEvalIntro T={_peT} onGo={() => { if (_peT.kind === "p30") { _setPeStep("review"); return; } _closePe(); try { sessionStorage.setItem("__OD_QE_AUTOSTART", "1"); } catch (e) {} setActive("test"); }} onReview={() => { _closePe(); setActive("library"); }} onClose={_closePe} />)}
+        : <PPEvalIntro T={_peShow} onGo={() => { if (_peT.kind === "p30") { _setPeStep("review"); return; } _closePe(); try { sessionStorage.setItem("__OD_QE_AUTOSTART", "1"); } catch (e) {} setActive("test"); }} onReview={() => { _closePe(); setActive("library"); }} onClose={_closePe} />)}
       {_isPromoNext() && <PromoFlowHost setActive={setActive} />}
       {_showD1Popup && _slD1 && (_isPromoNext() ? <PPEve kind="p30" onClose={_dismissD1} /> : <PromotionD1Popup onClose={_dismissD1} />)}
       {_showCeremony && _slCeremony && <PromotionCeremony realDay={_realDay} />}
