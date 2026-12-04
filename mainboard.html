@@ -6969,7 +6969,7 @@ function getScheduleForDay(day) {
   // ★ 2026-10-30: TF 기간(Day 91+)도 미니 퀴즈. 예전엔 Day 90까지만이라 TF 회원은 5단계 콤보만 풀고 퀴즈 기록(복습 일정 · 틀린 단어 · 운영자 퀴즈 통계)이 하나도 안 남았다.
   //   미니 퀴즈 문제 유형(뜻 · 스펠링 · 조립 · 빈칸)이 콤보와 같고, 어제 단어 · 틀린 단어까지 이어서 나온다. id 는 그대로 "mission" 이라 완료 기록 호환.
   const slot3 = (typeof _isQuizLive === "function" && _isQuizLive())
-    ? { id: variantItem.id, time: "14:00", type: "mini_quiz", title: "미니 퀴즈, 오늘 표현 10문제", note: "뜻·스펠링·문장 조립 + 어제 단어", context: variantItem.context }
+    ? { id: variantItem.id, time: "14:00", type: "mini_quiz", title: "미니 퀴즈, 오늘 표현 10문제", note: _isDevNext() ? "" : "뜻·스펠링·문장 조립 + 어제 단어", context: variantItem.context }
     : variantItem;
   // 4개 고정 슬롯, 출근+단어 / 시추에이션 / Day별 변동 / 일지+퇴근
   return [
@@ -8536,11 +8536,23 @@ function MilestoneCard() {
               }}>수습 기간</span>
               <b style={{ fontSize: _fs(14.5), color: "var(--ink)" }}>30일 채우면 사원으로 승진해요 🎓</b>
             </div>
+            {/* ★ 2026-12-04 (개발 뷰, 회원 피드백 '글씨 줄이기'): 설명 문단은 '더 알아보기'로 접고, 마우스 올리거나 누르면 보이게 */}
+            {_isDevNext() ? (
+              <details className="ms-more" style={{ marginBottom: 12 }}>
+                <summary title="수습 30일을 완주하면 정직원 전환, 사원(Associate) 발령이에요. 그날 학습을 마쳐야 다음 Day가 열려요." style={{ display: "inline-block", cursor: "pointer", listStyle: "none", fontSize: _fs(11), fontWeight: 700, color: "var(--ink-mute)", border: "1px solid var(--line)", borderRadius: 999, padding: "2px 10px" }}>ⓘ 더 알아보기</summary>
+                <div style={{ fontSize: _fs(12), color: "var(--ink-soft)", lineHeight: 1.65, marginTop: 8 }}>
+              수습 30일을 완주하면 <b style={{ color: "var(--ink)" }}>정직원 전환</b>, 사원(Associate) 발령이에요.
+              네이비 새 사원증과 {_isPromoNext() ? <b style={{ color: "var(--ink)" }}>📑 사원 진급 리포트</b> : <b style={{ color: "var(--ink)" }}>📒 나만의 노트 인쇄·PDF 내보내기</b>}{_isPromoNext() ? "가 성장 리포트 탭에 발행돼요." : "가 보상으로 열려요."}
+              단, <b style={{ color: "var(--ink)" }}>그날 학습을 마쳐야 다음 Day가 열려요.</b> 하루 하나씩 채우는 게 규칙이에요.
+            </div>
+              </details>
+            ) : (
             <div style={{ fontSize: _fs(12), color: "var(--ink-soft)", lineHeight: 1.65, marginBottom: 12 }}>
               수습 30일을 완주하면 <b style={{ color: "var(--ink)" }}>정직원 전환</b>, 사원(Associate) 발령이에요.
               네이비 새 사원증과 {_isPromoNext() ? <b style={{ color: "var(--ink)" }}>📑 사원 진급 리포트</b> : <b style={{ color: "var(--ink)" }}>📒 나만의 노트 인쇄·PDF 내보내기</b>}{_isPromoNext() ? "가 성장 리포트 탭에 발행돼요." : "가 보상으로 열려요."}
               단, <b style={{ color: "var(--ink)" }}>그날 학습을 마쳐야 다음 Day가 열려요.</b> 하루 하나씩 채우는 게 규칙이에요.
             </div>
+            )}
             <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6, marginBottom: 12 }}>
               {MILESTONES.map(m => {
                 const passed = _rd >= m.d;
@@ -10167,6 +10179,7 @@ function HomePage({ setActive, openScene, openMemo, setViewingDay }) {
               <div
                 key={row.id}
                 className={"schedule-row " + row.computed}
+                title={_isDevNext() && row.note ? row.note : undefined}
                 onClick={() => row.computed !== "locked" && handleScheduleClick(row, i)}
                 style={{
                   cursor: row.computed === "locked" ? "not-allowed" : "pointer",
@@ -10177,7 +10190,8 @@ function HomePage({ setActive, openScene, openMemo, setViewingDay }) {
                 <span className="schedule-time">{row.time}</span>
                 <span>
                   <span className="schedule-title" style={{ textDecoration: row.computed === "done" ? "line-through" : "none" }}>{row.title}</span>{RET_EXP_BY_SLOT[i] ? <RetExpTag exp={RET_EXP_BY_SLOT[i]} done={row.computed === "done"} bonus={(i === 2 && _retQzBonusOn()) ? RET_QZ_BONUS.perfect : 0} /> : null}
-                  {row.note ? <div className="schedule-note">{row.note}</div> : null}
+                  {/* ★ 2026-12-04 (개발 뷰, 회원 피드백 '글씨 줄이기'): 일정 설명 줄은 숨기고 마우스 올리면 보이게 */}
+                  {row.note && !_isDevNext() ? <div className="schedule-note">{row.note}</div> : null}
                 </span>
                 <span className={"schedule-status " + row.computed}>
                   {row.computed === "done" ? "✓ 완료" : row.computed === "now" ? "👉 지금" : "🔒 잠금"}
@@ -10192,7 +10206,7 @@ function HomePage({ setActive, openScene, openMemo, setViewingDay }) {
                 ? <OvertimeCard key={"ot-" + USER.currentDay} today={today} tomorrow={SCENARIOS.find(x => x.day === today.day + 1)} email={USER.email} catchUp={_catchUp} />
                 : <div className="ot-card ot-inrow ot-card-locked"><div className="ot-head" style={{ cursor: "default" }}>
                     <span className="schedule-time">퇴근 후</span>
-                    <span><span className="schedule-title">🌙 퇴근 후 SIDE PROJECT</span><div className="schedule-note" style={{ color: "var(--ink-mute)" }}>퇴근까지 끝내면 열려요 · 복습 퀴즈 +{RET_EXP.rev5}~{RET_EXP.rev20} EXP · 내일 문장 +{RET_EXP.pre} EXP · 완료 시 복지 +{RET_WP.ot}P</div></span>
+                    <span title={_isDevNext() ? "퇴근까지 끝내면 열려요" : undefined}><span className="schedule-title">🌙 퇴근 후 SIDE PROJECT</span><div className="schedule-note" style={{ color: "var(--ink-mute)", display: _isDevNext() ? "none" : undefined }}>퇴근까지 끝내면 열려요 · 복습 퀴즈 +{RET_EXP.rev5}~{RET_EXP.rev20} EXP · 내일 문장 +{RET_EXP.pre} EXP · 완료 시 복지 +{RET_WP.ot}P</div></span>
                     <b className="schedule-status">🔒 잠금</b></div></div>
             )}
           </div>
@@ -14071,7 +14085,7 @@ function SceneCard({ scenario, npc, onOpen, checkinDone, onStartDay, done, scena
             : <div className="scs-word">{scenario.word}</div>}
           {(!_isQuizLive() || !needCheckin)
             ? <div className="scs-mean">{scenario.meaning}</div>
-            : <div className="scs-mean scs-mean-hidden">뜻은 출근하고 맞혀봐요 · 틀려도 바로 알려드려요</div>}
+            : (_isDevNext() ? null : <div className="scs-mean scs-mean-hidden">뜻은 출근하고 맞혀봐요 · 틀려도 바로 알려드려요</div>)}
           {!needCheckin && !done && !scenarioDone && (
             <button className="scs-msg" onClick={onOpen} title="탭해서 답하기">
               <span className="scs-msg-avatar" style={{ background: npc.color }}>{npc.avatar}<i className="scs-msg-dot" /></span>
@@ -14086,7 +14100,7 @@ function SceneCard({ scenario, npc, onOpen, checkinDone, onStartDay, done, scena
             {needCheckin ? (
               <>
                 <button className="btn btn-primary" onClick={onStartDay}>☀️ 오늘 일정 시작하기 →</button>
-                <span style={{ fontSize: _fs(11), color: "var(--ink-mute)" }}>출근 도장 + 오늘의 단어부터 받아요</span>
+                {!_isDevNext() && <span style={{ fontSize: _fs(11), color: "var(--ink-mute)" }}>출근 도장 + 오늘의 단어부터 받아요</span>}
               </>
             ) : done ? (
               <button className="btn btn-ghost" onClick={onOpen}>✓ 오늘 문장 제출 완료 · 다시 보기</button>
@@ -14133,7 +14147,7 @@ function SceneCard({ scenario, npc, onOpen, checkinDone, onStartDay, done, scena
             {needCheckin ? (
               <>
                 <button className="btn btn-primary" onClick={onStartDay}>☀️ 오늘 일정 시작하기 →</button>
-                <span style={{ fontSize: _fs(11), color: "var(--ink-mute)" }}>출근 도장 + 오늘의 단어부터 받아요</span>
+                {!_isDevNext() && <span style={{ fontSize: _fs(11), color: "var(--ink-mute)" }}>출근 도장 + 오늘의 단어부터 받아요</span>}
               </>
             ) : (
               <>
