@@ -8705,7 +8705,7 @@ function MilestoneCard() {
               }}>{_s3 ? "대리 승진 트랙" : "인사 발령"}</span>
               <b style={{ fontSize: _fs(14.5), color: "var(--ink)" }}>{_s3 ? "시즌 3, 대리 승진 트랙 🎖️" : "정직원 전환, 사원(Associate) 발령 🎉"}</b>
             </div>
-            <div style={{ fontSize: _fs(12), color: "var(--ink-soft)", lineHeight: 1.65, marginBottom: 12 }}>
+            <div style={{ fontSize: _fs(12), color: "var(--ink-soft)", lineHeight: 1.65, marginBottom: 12, display: _isDevNext() ? "none" : undefined }}>
               {_s3 ? (
                 <>이제 <b style={{ color: "var(--ink)" }}>주도하는 사람의 언어</b>예요. 협상, 설득, 이해관계자 관리, 갈등 중재.
                 Day 90을 완주하면 <b style={{ color: "var(--ink)" }}>대리(Senior Associate)</b>로 승진해요.</>
@@ -8888,7 +8888,7 @@ function AttendCalMini({ onOpenBig, setViewingDay, todayDone }) {
   const _rdNow = USER.realCurrentDay || USER.currentDay || 1;
   const head = (M) => (
     <div className="acx-head">
-      <div><span className="acx-eb">출근부<i>›</i></span><b className="acx-t">출근 달력</b></div>
+      <div>{!_isDevNext() && <span className="acx-eb">출근부<i>›</i></span>}<b className="acx-t">출근 달력</b></div>
       {M && <AcxNav ym={ym} setYm={setYm} M={M} />}
     </div>
   );
@@ -8962,7 +8962,7 @@ function AttendCalBig({ onGoDay }) {
     const io = new IntersectionObserver((ents) => { if (ents.some(x => x.isIntersecting)) { try { _tyErrandProof("calbig"); } catch (e) {} io.disconnect(); } }, { threshold: 0.4 });
     io.observe(el); return () => io.disconnect();
   }, [!!st]);
-  if (!st) return <div className="acx acx-big" id="acx-big"><div className="acx-head"><div><span className="acx-eb">출근부<i>›</i></span><b className="acx-t">출근 달력</b></div></div><div className="acx-load" /></div>;
+  if (!st) return <div className="acx acx-big" id="acx-big"><div className="acx-head"><div>{!_isDevNext() && <span className="acx-eb">출근부<i>›</i></span>}<b className="acx-t">출근 달력</b></div></div><div className="acx-load" /></div>;
   const data = st.data;
   const wp = _acxWp(USER.email);
   const M = _acxMonth(data, ym, wp);
@@ -8990,7 +8990,7 @@ function AttendCalBig({ onGoDay }) {
   return (
     <div className="acx acx-big" id="acx-big">
       <div className="acx-head">
-        <div><span className="acx-eb">출근부<i>›</i></span><b className="acx-t">출근 달력</b></div>
+        <div>{!_isDevNext() && <span className="acx-eb">출근부<i>›</i></span>}<b className="acx-t">출근 달력</b></div>
         <AcxNav ym={ym} setYm={setYm} M={M} />
       </div>
       <div className="acx-tok">
@@ -10332,9 +10332,10 @@ function HomePage({ setActive, openScene, openMemo, setViewingDay }) {
                 })}
               </div>
 
-              <button className="btn btn-ink" style={{ width: "100%", justifyContent: "center" }} onClick={() => setActive("test")}>
+              {/* ★ 2026-12-04 (개발 뷰): 분기 평가 응시하기 버튼 숨김 */}
+              {!_isDevNext() && <button className="btn btn-ink" style={{ width: "100%", justifyContent: "center" }} onClick={() => setActive("test")}>
                 ✍️ 분기 평가 응시하기 (Day 30 예정) →
-              </button>
+              </button>}
             </>
           )}
         </div>
@@ -13382,7 +13383,7 @@ function ErrandsCard({ setActive, toast }) {
   };
   return (
     <div className="ty-errand">
-      <div className="ty-errand-head">🧺 오늘의 심부름 <small>{_RET_ON() ? "보너스 · 하나에 +" + RET_EXP.errand + " EXP · 안 해도 불이익 없어요" : "보너스 · 안 해도 불이익 없어요, 도장 맛으로만"}</small></div>
+      <div className="ty-errand-head">🧺 오늘의 심부름 {!_isDevNext() && <small>{_RET_ON() ? "보너스 · 하나에 +" + RET_EXP.errand + " EXP · 안 해도 불이익 없어요" : "보너스 · 안 해도 불이익 없어요, 도장 맛으로만"}</small>}</div>
       {picked.map(er => (
         <div key={er.id} className={"ty-errand-row" + (done[er.id] ? " done" : "")} onClick={() => stamp(er)}>
           <span>{er.icon}</span>
@@ -13950,13 +13951,13 @@ function SkillGrid({ user, onGoDay }) {
       </button>
 
       {sgOpen && (<>
-      <div className="skillgrid-lead">
+      {!_isDevNext() && <div className="skillgrid-lead">
         {isTf
           ? <>지금까지 <b>{clearedAreas}개 TF</b>를 수료했어요. 4개를 다 마치면 과장 승진 심사가 열려요.</>
           : gotAll === 0
             ? <>오늘 학습을 마치면 첫 표현이 여기 쌓여요.</>
             : <>표현 <b>{gotAll}개</b>를 모았어요{savedCount > 0 ? <>, 그중 <b>{savedCount}개</b>는 노트에 따로 담아뒀고요</> : null}. 5개 영역 중 <b>{rows.filter(r => r.got > 0).length}개</b>를 열었어요.</>}
-      </div>
+      </div>}
 
       <div className="skillgrid-cells">
         {rows.map(r => (
@@ -13979,14 +13980,14 @@ function SkillGrid({ user, onGoDay }) {
             <span className="skill-emoji">🔒</span>
             <span className="skill-name">{isTf ? "과장 승진 종합 리포트" : "수습·사원 성장 리포트"}</span>
           </div>
-          <div className="skill-count"><em>{isTf ? "TF 4개 전부 수료하면 해제" : "5개 영역을 다 열면 해제"}</em></div>
-          <div className="skill-desc">{isTf
+          {!_isDevNext() && <div className="skill-count"><em>{isTf ? "TF 4개 전부 수료하면 해제" : "5개 영역을 다 열면 해제"}</em></div>}
+          {!_isDevNext() && <div className="skill-desc">{isTf
             ? "4개 TF에서 쓴 표현과 문장을 한 번에 정리해줘요."
-            : "내가 모은 표현이 실제로 살아남았는지 정리해서 보여줘요."}</div>
+            : "내가 모은 표현이 실제로 살아남았는지 정리해서 보여줘요."}</div>}
         </div>
       </div>
 
-      {nextArea && (
+      {nextArea && !_isDevNext() && (
         <button
           type="button"
           className="skill-next"
@@ -14211,7 +14212,7 @@ function BuddyCard({ buddy, day, scn }) {
         <div className="buddy-avatar">{buddy.avatar}</div>
         <div className="buddy-meta">
           <div className="buddy-name">{buddy.name} <span className="buddy-online">● online</span></div>
-          <div className="buddy-role">{buddy.role}</div>
+          {!_isDevNext() && <div className="buddy-role">{buddy.role}</div>}
         </div>
       </div>
       <div className="buddy-bubble" style={tip ? { whiteSpace: "pre-line" } : undefined}>
@@ -14221,7 +14222,7 @@ function BuddyCard({ buddy, day, scn }) {
       {showNudgeToo && (
         <div className="buddy-bubble" style={{ marginTop: 6 }}>{nudge.text}</div>
       )}
-      <div className="buddy-time">{tip ? "방금 · 쉽게 외우는 법" : "방금 · 오늘 한 마디"}</div>
+      {!_isDevNext() && <div className="buddy-time">{tip ? "방금 · 쉽게 외우는 법" : "방금 · 오늘 한 마디"}</div>}
     </div>
   );
 }
@@ -21715,7 +21716,7 @@ function QuizRunner({ questions, title, eyebrow, rd, onFinish, onClose, footerNo
         {questions.map((x, i) => <i key={i} style={{ flex: 1, height: 4, borderRadius: 2, background: i < idx ? (results[i] && results[i].ok ? "var(--green)" : "var(--stamp-red)") : i === idx ? "var(--ink-soft)" : "var(--line)" }} />)}
       </div>
       <QzQuestion key={q.id + ":" + idx} q={q} rd={rd} onAnswer={record} onNext={next} isLast={idx === total - 1} />
-      {footerNote ? <div style={{ marginTop: 14, fontSize: _fs(11.5), color: "var(--ink-mute)", lineHeight: 1.5 }}>{footerNote}</div> : null}
+      {footerNote && !_isDevNext() ? <div style={{ marginTop: 14, fontSize: _fs(11.5), color: "var(--ink-mute)", lineHeight: 1.5 }}>{footerNote}</div> : null}
     </ActivityShell>
   );
 }
