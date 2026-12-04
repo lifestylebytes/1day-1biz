@@ -22169,7 +22169,7 @@ function ReviewQuizModal({ today, email, attemptNo, onClose, onFinished, afterAb
         {/* ★ 2026-12-04 (개발 뷰): 설명 문구 교체 · 복습 예정 수 크게 · 보상 안내 박스와 하단 안내 빼고 '쉿' 예습 문구 */}
         {_isDevNext() ? (
         <div style={{ marginTop: 12 }}>
-          <div style={{ fontSize: _fs(18), fontWeight: 900, color: "var(--ink)", lineHeight: 1.55, letterSpacing: "-0.01em" }}>무작위로 내는 퀴즈가 아니에요.<br/><span style={{ background: "var(--highlight)", padding: "0 4px" }}>망각곡선에 맞춰</span> 나에게 가장 최적의 타이밍에 복습해줘요.</div>
+          <div style={{ fontSize: _fs(18), fontWeight: 700, color: "var(--ink)", lineHeight: 1.55, letterSpacing: "-0.01em" }}>무작위로 내는 퀴즈가 아니에요.<br/><span style={{ background: "var(--highlight)", padding: "0 4px" }}>망각곡선에 맞춰</span> 가장 최적의 타이밍에 복습해줘요.</div>
           <div style={{ marginTop: 12, fontSize: _fs(14), fontWeight: 700, color: "var(--ink-soft)" }}>오늘 복습 예정 표현 <b style={{ color: "var(--orange)", fontSize: _fs(16) }}>{dueCount}개</b>{attemptNo > 1 ? <span style={{ fontSize: _fs(13), fontWeight: 700, color: "var(--ink-mute)" }}>{` · 오늘 ${attemptNo}번째 응시`}</span> : null}</div>
         </div>
         ) : (
