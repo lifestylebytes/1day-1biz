@@ -22169,8 +22169,8 @@ function ReviewQuizModal({ today, email, attemptNo, onClose, onFinished, afterAb
         {/* ★ 2026-12-04 (개발 뷰): 설명 문구 교체 · 복습 예정 수 크게 · 보상 안내 박스와 하단 안내 빼고 '쉿' 예습 문구 */}
         {_isDevNext() ? (
         <div style={{ marginTop: 12 }}>
-          <div style={{ fontSize: _fs(13.5), color: "var(--ink-soft)", lineHeight: 1.7 }}>무작위로 내는 퀴즈가 아니에요. 망각곡선에 맞춰 나에게 가장 최적의 타이밍에 복습해줘요.</div>
-          <div style={{ marginTop: 12, fontSize: _fs(17), fontWeight: 800, color: "var(--ink)" }}>오늘 복습 예정 표현 <b style={{ color: "var(--orange)", fontSize: _fs(24) }}>{dueCount}개</b>{attemptNo > 1 ? <span style={{ fontSize: _fs(13), fontWeight: 700, color: "var(--ink-mute)" }}>{` · 오늘 ${attemptNo}번째 응시`}</span> : null}</div>
+          <div style={{ fontSize: _fs(18), fontWeight: 900, color: "var(--ink)", lineHeight: 1.55, letterSpacing: "-0.01em" }}>무작위로 내는 퀴즈가 아니에요.<br/><span style={{ background: "var(--highlight)", padding: "0 4px" }}>망각곡선에 맞춰</span> 나에게 가장 최적의 타이밍에 복습해줘요.</div>
+          <div style={{ marginTop: 12, fontSize: _fs(14), fontWeight: 700, color: "var(--ink-soft)" }}>오늘 복습 예정 표현 <b style={{ color: "var(--orange)", fontSize: _fs(16) }}>{dueCount}개</b>{attemptNo > 1 ? <span style={{ fontSize: _fs(13), fontWeight: 700, color: "var(--ink-mute)" }}>{` · 오늘 ${attemptNo}번째 응시`}</span> : null}</div>
         </div>
         ) : (
         <div style={{ marginTop: 12, fontSize: _fs(13.5), color: "var(--ink-soft)", lineHeight: 1.7 }}>
@@ -22199,7 +22199,7 @@ function ReviewQuizModal({ today, email, attemptNo, onClose, onFinished, afterAb
           </div>
         )}
         {_isDevNext()
-          ? <div style={{ marginTop: 14, padding: "10px 14px", background: "var(--highlight)", borderRadius: 8, fontSize: _fs(13), fontWeight: 700, color: "var(--ink)", lineHeight: 1.55, transform: "rotate(-0.6deg)", boxShadow: "2px 2px 0 rgba(58,40,18,0.10)" }}>🤫 쉿, 여기서만 알려드려요. 중간에 <b>내일 단어</b>가 몰래 한 문제 숨어 있어요. 점수엔 안 들어가니 편하게 찍어봐요.</div>
+          ? <div style={{ marginTop: 14, padding: "8px 12px", background: "var(--paper-warm)", borderRadius: 8, fontSize: _fs(12), fontWeight: 500, color: "var(--ink-mute)", lineHeight: 1.55 }}>🤫 쉿, 여기서만 알려드려요. 중간에 <b>내일 단어</b>가 몰래 한 문제 숨어 있어요. 점수엔 안 들어가니 편하게 찍어봐요.</div>
           : <div style={{ marginTop: 12, fontSize: _fs(11.5), color: "var(--ink-mute)", lineHeight: 1.5 }}>마지막 문제는 오늘 단어, 중간에 내일 단어가 예습으로 한 번 나와요 (점수 제외). 아직 안 배운 표현은 나오지 않아요.</div>}
       </ActivityShell>
     );
