@@ -12207,6 +12207,7 @@ function RetPerkShopPage({ setActive }) {
   const wp = _retWpBalance(email); const inv = _retInv(email);
   const l = _retWpLedger(email);
   const [msg, _setMsg] = React.useState("");
+  const [showHist, setShowHist] = React.useState(false);   // ★ 2026-12-04 개발 뷰: 복지포인트 내역은 버튼 눌러 펼치기
   const _msgT = React.useRef(null);
   const setMsg = (m) => { _setMsg(m); if (_msgT.current) clearTimeout(_msgT.current); if (m) _msgT.current = setTimeout(() => _setMsg(""), 2600); };
   const buy = (it) => {
@@ -12295,6 +12296,26 @@ function RetPerkShopPage({ setActive }) {
           <div className="ret-shop-foot"><b>?P</b><span className="ret-shop-lock">🚧 준비 중</span></div>
         </div>
       </div>
+      {/* ★ 2026-12-04 (개발 뷰): 사내 게시판 EXP 안내처럼 '접는 안내 + 내역 보기 버튼'으로 */}
+      {_isDevNext() ? (
+      <div className="ret-shop-how">
+        <details className="ret-exp-how" style={{ marginTop: 0 }}>
+          <summary>🪙 복지포인트는 어디서 얻나요?</summary>
+          <div style={{ padding: "4px 14px 12px" }}>
+        <ul className="ret-shop-ways">
+              <li>진급할 때 <b>+1,000P</b></li>
+              <li>🎯 내 목표 달성 시 <b>+500 ~ 8,000P</b> (7·14·30·60일) <a onClick={() => go("home", ".ret-goal")}>목표 설정하러 가기 →</a></li>
+              <li>퇴근 후 사이드 프로젝트 완료 <b>+25P</b> (하루 한 번) <a onClick={() => go("home", ".ot-card")}>오늘 사이드 프로젝트 →</a></li>
+              <li>카톡 출근 알림 켜기 <b>+100P</b> <small>(최초 1회)</small> <a onClick={() => go("mypage", "[data-errand='kakao']", "od-open-settings")}>켜러 가기 →</a></li>
+              <li>푸시 알림 켜기 <b>+50P</b> <small>(최초 1회)</small> <a onClick={() => go("mypage", "[data-errand='push']", "od-open-settings")}>켜러 가기 →</a></li>
+              <li>1일1비 공지방 입장 <b>+50P</b> <small>(최초 1회)</small> <a onClick={() => go("mypage", "[data-errand='notice']")}>입장하러 가기 →</a></li>
+            </ul>
+          </div>
+        </details>
+        <button className="btn btn-ghost btn-mini" style={{ marginTop: 10 }} onClick={() => setShowHist(!showHist)}>{showHist ? "내 포인트 내역 접기" : "내 최근 포인트 내역 보기 (" + history.length + "건)"}</button>
+        {showHist && <div style={{ marginTop: 8 }}>{history.length ? history.map((h, i) => <div key={i} className="ret-shop-hist"><span>{String(h.at).slice(0, 10)}</span><span>{h.label}</span><b className={h.t[0] === "-" ? "neg" : ""}>{h.t}</b></div>) : <div className="ret-shop-hist muted">아직 내역이 없어요</div>}</div>}
+      </div>
+      ) : (
       <div className="ret-shop-how">
         <div className="ret-shop-how-head">복지포인트는 이렇게 쌓여요</div>
         <ul className="ret-shop-ways">
@@ -12308,6 +12329,7 @@ function RetPerkShopPage({ setActive }) {
         <div className="ret-shop-how-head" style={{ marginTop: 14 }}>최근 내역</div>
         {history.length ? history.map((h, i) => <div key={i} className="ret-shop-hist"><span>{String(h.at).slice(0, 10)}</span><span>{h.label}</span><b className={h.t[0] === "-" ? "neg" : ""}>{h.t}</b></div>) : <div className="ret-shop-hist muted">아직 내역이 없어요</div>}
       </div>
+      )}
     </div>
   );
 }
