@@ -8249,7 +8249,7 @@ function OvertimeCard({ today, tomorrow, email, catchUp }) {
           {_sideProject && (
             <div className="ot-sec">
               <div className="ot-sec-title">🧠 Review Quiz</div>
-              <div className="ot-sec-sub">{catchUp
+              <div className="ot-sec-sub" style={_isDevNext() ? { display: "none" } : undefined}>{catchUp
                 ? "따라잡는 중엔 본업(오늘 일정)이 먼저예요. 그래도 복습은 몸에 남는 거라 횟수 제한 없이 열어뒀어요. 포인트는 하루 첫 1회만 쌓여요. 내일 미리 쓰기도 아래에서 할 수 있어요."
                 : "무작위가 아니라 복습 일정(1·3·7·14·30·60일)에 맞춘 나만의 테스트예요. 이전 표현 위주, 마지막 문제만 오늘 단어. 여러 번 풀어도 돼요."}</div>
               {attempts.length > 0 && (
@@ -8265,7 +8265,7 @@ function OvertimeCard({ today, tomorrow, email, catchUp }) {
                 <button className="btn btn-primary" onClick={() => setReviewOpen(attempts.length + 1)}>
                   {attempts.length ? "한 번 더 풀기 →" : "Review Quiz 시작 →"}
                 </button>
-                <span style={{ fontSize: _fs(11.5), color: "var(--ink-mute)" }}>
+                <span style={{ fontSize: _fs(11.5), color: "var(--ink-mute)", display: _isDevNext() ? "none" : undefined }}>
                   {"오늘 복습 예정 표현 " + _qzRevDueDays(day).length + "개"}
                 </span>
               </div>
@@ -8307,9 +8307,9 @@ function OvertimeCard({ today, tomorrow, email, catchUp }) {
             return (
               <div className="ot-sec">
                 <div className="ot-sec-title">🔮 내일 미리 쓰기 <small style={{ fontWeight: 700, color: "var(--ink-mute)" }}>+{RET_EXP.pre} EXP</small></div>
-                <div className="ot-sec-sub">내일 이 말을 영어로 해야 해요. 지금 아는 영어로 한 문장만 써두면, 내일 아침 사수 표현이랑 나란히 비교해 줘요.</div>
+                <div className="ot-sec-sub" style={_isDevNext() ? { display: "none" } : undefined}>내일 이 말을 영어로 해야 해요. 지금 아는 영어로 한 문장만 써두면, 내일 아침 사수 표현이랑 나란히 비교해 줘요.</div>
                 <div className="ot-pre2">
-                  <div className="ot-pre2-eyebrow">내일 이 말을 영어로</div>
+                  {!_isDevNext() && <div className="ot-pre2-eyebrow">내일 이 말을 영어로</div>}
                   {_tmKoShown ? <div className="ot-pre2-ko">"{_tmKoShown}"</div> : null}
                   <div className="ot-pre2-hint">힌트 · 내일 표현의 뜻: <b>{tomorrow.meaning}</b>{_tmKoHidden ? " · _____ 자리에 들어가요" : ""}</div>
                   {preSaved ? (
@@ -8339,7 +8339,7 @@ function OvertimeCard({ today, tomorrow, email, catchUp }) {
           {tomorrow && tomorrow.word && !_isDevNext() && (
             <div className="ot-sec">
               <div className="ot-sec-title">🔮 내일 미리 쓰기</div>
-              <div className="ot-sec-sub">내일 이 말을 영어로 해야 해요. 지금 아는 표현으로 먼저 써두면, 내일 아침 사수가 정답 표현이랑 나란히 보여줘요.</div>
+              <div className="ot-sec-sub" style={_isDevNext() ? { display: "none" } : undefined}>내일 이 말을 영어로 해야 해요. 지금 아는 표현으로 먼저 써두면, 내일 아침 사수가 정답 표현이랑 나란히 보여줘요.</div>
               {_sideProject && (
                 <div style={{ margin: "6px 0 10px", padding: "10px 12px", background: "var(--paper-warm)", border: "1px dashed var(--line)", borderRadius: 8 }}>
                   <div style={{ fontSize: _fs(12), fontWeight: 800, color: "var(--ink-soft)", marginBottom: 6 }}>🔮 내일 단어 미리 맞히기 · 뜻: <b style={{ color: "var(--ink)" }}>{tomorrow.meaning}</b></div>
@@ -11643,7 +11643,7 @@ function RetUnlockPopup({ keys, rd, email, setActive, onClose, replay }) {
           {keys.map(k => (
             <button key={k} className="ret-unlock-item" onClick={() => go(k)}>
               <span className="ret-unlock-ico">{_UNLOCK_EMOJI[k] || "🔓"}</span>
-              <span className="ret-unlock-body"><b>{_UNLOCK_LABEL[k]}{_UNLOCK_AT[k] === rd && !replay ? <i className="ret-unlock-new">NEW · 오늘 열렸어요</i> : <small style={{ marginLeft: 6 }}>Day {_UNLOCK_AT[k]}</small>}</b><small>{(_RET_UNLOCK_GO[k] || {}).how}</small></span>
+              <span className="ret-unlock-body"><b>{_UNLOCK_LABEL[k]}{_UNLOCK_AT[k] === rd && !replay ? <i className="ret-unlock-new">NEW · 오늘 열렸어요</i> : <small style={{ marginLeft: 6 }}>Day {_UNLOCK_AT[k]}</small>}</b>{!_isDevNext() && <small>{(_RET_UNLOCK_GO[k] || {}).how}</small>}</span>
               <span className="ret-unlock-go">가기 →</span>
             </button>
           ))}
@@ -11707,7 +11707,7 @@ function RetDayPopup({ day, email, onClose }) {
           <div className="ret-pop-rows-sum"><span>오늘 일정 소계</span><b>+{taskSum}</b></div>
           {streakRows.map(e => <div key={e.key}><span>🔥 {e.label.replace(/ · Day \d+$/, "")} 보너스 <small style={{ color: "var(--ink-mute)" }}>(전날도 완주)</small></span><b>+{e.exp}</b></div>)}
         </div>
-        <div className="ret-pop-foot">퇴근 후 SIDE PROJECT(복습 퀴즈·내일 문장)는 따로 쌓여요. EXP 는 최근 7일 기준 <b>WEEKLY BIZ SCORE</b> 순위에 들어가요. 복지포인트는 복지몰 SHOP 에서 써요.</div>
+        <div className="ret-pop-foot" style={_isDevNext() ? { display: "none" } : undefined}>퇴근 후 SIDE PROJECT(복습 퀴즈·내일 문장)는 따로 쌓여요. EXP 는 최근 7일 기준 <b>WEEKLY BIZ SCORE</b> 순위에 들어가요. 복지포인트는 복지몰 SHOP 에서 써요.</div>
         <button className="btn btn-primary" style={{ width: "100%", marginTop: 14 }} onClick={onClose}>좋아요 →</button>
       </div>
     </div>
