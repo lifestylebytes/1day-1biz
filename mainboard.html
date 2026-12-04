@@ -11951,7 +11951,7 @@ function RetReportsSoonPage({ setActive }) {
         <div className="desk-meta"><b>{USER.name}</b> · {USER.position}<br/>Day {rd}</div>
       </div>
       <div className="ret-growth">
-        <div className="ret-growth-head">📑 진급 리포트 <small>사원·대리로 올라갈 때, TF를 마칠 때 자동 발급 · 여기 차곡차곡 쌓여요</small></div>
+        <div className="ret-growth-head">📑 진급 리포트 {!_isDevNext() && <small>사원·대리로 올라갈 때, TF를 마칠 때 자동 발급 · 여기 차곡차곡 쌓여요</small>}</div>
         {_isPromoNext() ? (list.length ? <RetPromoReportsAG list={list} setActive={setActive} /> : <RetPromoLockedAG setActive={setActive} />) : list.map(r => <RetPromoReportCard key={r.id} r={r} />)}
         {!list.length && !_isPromoNext() && (
           <div className="ret-growth-note" style={{ padding: "18px 16px", border: "1px dashed var(--line)", borderRadius: 10, background: "var(--cream)" }}>
@@ -12166,9 +12166,10 @@ function QuarterEvalDev({ setActive }) {
   }, [email, evalDay, pracIds.join(",")]);
   const tfName = T.tfName || "";
   // 2026-11-29: 평가 페이지(iframe)는 하드 리프레시로도 옛 파일이 남는 경우가 있어 주소에 버전을 붙인다. promo/ 를 고치면 _PROMO_V 를 올린다.
-  const _PROMO_V = "20261129g";
+  const _PROMO_V = "20261204a";
   const src = state === "test" ? ("promo/test.html?v=" + _PROMO_V + "&" + qs((frozen.current && frozen.current.ids) || mainIds))
     : ("promo/quarter-eval.html?v=" + _PROMO_V + "&dleft=" + Math.max(0, evalDay - rd) + "&span=" + (T.to - T.from + 1) + "&have=" + (have ? 1 : 0) + (T.kind === "p90" ? "&r=senior" : T.kind === "tf" ? "&r=tf&tfn=" + encodeURIComponent(tfName) + (T.tf ? "" : "&notr=1") : "")
+      + (_isDevNext() ? "&dev=1" : "")   /* ★ 2026-12-04 개발 뷰: 평가 안내 페이지의 작은 설명 글씨 숨김 */
       + "&pq=" + encodeURIComponent(qs(pracIds)) + "#" + state);
   const title = T.title + (T.kind === "tf" && tfName ? " · " + tfName : "");
   const last = rec.main && rec.main.total ? rec.main : null;
@@ -12976,7 +12977,7 @@ function RetPromoReportsAG({ list, preview, setActive }) {
               {i === items.length - 1 && <span className="ag-env-new">NEW</span>}
               <div className="ag-env-eb">{x.tf ? "TF COMPLETION REPORT" : "PROMOTION REPORT"}</div>
               <div className="ag-env-t">{x.tf ? rank : prev + " → " + rank}</div>
-              <div className="ag-env-d">Day {x.from}–{x.to} · {_agIssueLabel(x)}</div>
+              {!_isDevNext() && <div className="ag-env-d">Day {x.from}–{x.to} · {_agIssueLabel(x)}</div>}
               <span className="ag-env-open">펼쳐 보기</span>
               <span className="ag-env-stamp">{x.tf ? "수료" : rank}</span>
             </button>
@@ -12985,7 +12986,7 @@ function RetPromoReportsAG({ list, preview, setActive }) {
         {nextR ? <button type="button" className="ag-env next go" onClick={() => { try { sessionStorage.setItem("__OD_QE_AUTOSTART", "1"); } catch (e) {} setActive && setActive("test"); }}><div className="ag-env-eb">NEXT · 평가 열림</div><div className="ag-env-t">{nextR.t}</div><div className="ag-env-d">{nextR.d}</div></button>
           : <div className="ag-env next"><div className="ag-env-eb">NEXT</div><div className="ag-env-t">{next.t}</div><div className="ag-env-d">{next.d}</div></div>}
       </div>
-      {r && <div className="ag-sheet-bar"><span>펼친 리포트: <b>{r.tf ? r.tfName + " 수료" : (r.title || ((r.rankLabel === "대리" ? "사원" : "수습") + " → " + (r.rankLabel || "사원") + " 진급 리포트"))} (Day {r.from}–{r.to})</b></span>
+      {r && <div className="ag-sheet-bar"><span style={_isDevNext() ? { visibility: "hidden" } : undefined}>펼친 리포트: <b>{r.tf ? r.tfName + " 수료" : (r.title || ((r.rankLabel === "대리" ? "사원" : "수습") + " → " + (r.rankLabel || "사원") + " 진급 리포트"))} (Day {r.from}–{r.to})</b></span>
         <span style={{ display: "flex", gap: 6 }}>
           <button className="btn btn-ghost btn-mini" onClick={() => { try { const f = document.querySelector(".ag-wrap iframe"); if (f && f.contentWindow) { f.contentWindow.focus(); f.contentWindow.print(); } } catch (e) {} }}>PDF로 저장</button>
           <button className="btn btn-ghost btn-mini" onClick={() => { try { const u = location.origin + location.pathname + "#mynotes"; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => alert("링크를 복사했어요. 로그인한 본인만 열 수 있어요."), () => prompt("이 링크를 복사하세요", u)); } catch (e) {} }}>링크 복사</button>
@@ -13010,7 +13011,7 @@ function RetGrowthReports() {
     mentorLine: "빠진 날이 거의 없어요. 이 페이스면 다음 단계는 문제없어요." };
   return (
     <div className="ret-growth">
-      <div className="ret-growth-head">📑 진급 리포트 <small>사원·대리로 올라갈 때, TF를 마칠 때 자동 발급 · 여기 차곡차곡 쌓여요</small></div>
+      <div className="ret-growth-head">📑 진급 리포트 {!_isDevNext() && <small>사원·대리로 올라갈 때, TF를 마칠 때 자동 발급 · 여기 차곡차곡 쌓여요</small>}</div>
       {list.map(r => <RetPromoReportCard key={r.id} r={r} />)}
       {sample && (_isPromoNext() ? <RetPromoLockedAG /> : <RetPromoReportCard r={sample} sample />)}
       {sample && !_isPromoNext() && <div className="ret-growth-note">Day 30 사원 진급 때 첫 리포트가 발급돼요. 위는 어떤 모양인지 보여주는 샘플이에요.</div>}
@@ -13439,7 +13440,7 @@ function PromotionCard() {
       <div className="ty-promo-row"><span>실제 완주</span><div className="ty-bar"><i style={{ width: pct(cnt, target.en) + "%" }} /></div><b>{cnt} / {target.en}일</b></div>
       <div className="ty-promo-row"><span>수집 표현</span><div className="ty-bar"><i style={{ width: pct(words, target.en) + "%" }} /></div><b>{words}개</b></div>
       <div className="ty-promo-row"><span>성실왕 배지</span><div className="ty-bar gold"><i style={{ width: Math.min(100, pw.n * 20) + "%" }} /></div><b>{pw.n}개</b></div>
-      <div className="ty-promo-note">{target.nm} 승진까지 완주 {Math.max(0, target.en - cnt)}일. 심사 기준은 하나, 진짜로 한 날만 셉니다.</div>
+      {!_isDevNext() && <div className="ty-promo-note">{target.nm} 승진까지 완주 {Math.max(0, target.en - cnt)}일. 심사 기준은 하나, 진짜로 한 날만 셉니다.</div>}
     </div>
   );
 }
@@ -13959,7 +13960,7 @@ function SkillGrid({ user, onGoDay }) {
             : <>표현 <b>{gotAll}개</b>를 모았어요{savedCount > 0 ? <>, 그중 <b>{savedCount}개</b>는 노트에 따로 담아뒀고요</> : null}. 5개 영역 중 <b>{rows.filter(r => r.got > 0).length}개</b>를 열었어요.</>}
       </div>}
 
-      <div className="skillgrid-cells">
+      <div className="skillgrid-cells" style={_isDevNext() ? { marginTop: 14 } : undefined}>{/* ★ 2026-12-04 개발 뷰: 요약 문장을 뺐으니 제목 아래 간격 */}
         {rows.map(r => (
           <div key={r.key} className={"skill-cell " + r.state}>
             <div className="skill-cell-top">
@@ -16006,7 +16007,7 @@ function InboxPage({ openMemo }) {
         : <div className="ret-inbox-left"><div className="ret-board"><div className="ret-board-head"><div><b>🏆 WEEKLY BIZ SCORE</b><small>Day {_UNLOCK_AT.board || 2}에 열려요</small></div></div>
             <div className="ret-board-err">🔒 동기들과의 주간 EXP 순위는 <b>Day {_UNLOCK_AT.board || 2}</b>에 열려요.<br/><small>오늘 일정을 끝내면 EXP 가 쌓이기 시작해요.</small></div></div></div>)}
       {(<div className={ret ? "ret-inbox-right" : ""}>
-      {ret && <div className="ret-growth-head">📣 공지글 <small>인사팀·유버디가 올린 안내</small></div>}
+      {ret && <div className="ret-growth-head">📣 공지글 {!_isDevNext() && <small>인사팀·유버디가 올린 안내</small>}</div>}
 
       <div className="inbox-list">
         {NOTICES.map(n => {
@@ -16014,7 +16015,7 @@ function InboxPage({ openMemo }) {
           return (
             <button key={n.id} className={"inbox-row " + (n.unread ? "unread" : "")} onClick={() => openMemo(n)}>
               <div className="memo-from-avatar" style={{ background: c.color }}>{c.avatar}</div>
-              <div className="inbox-from">{c.name}<br/><small style={{ color: "var(--ink-mute)", fontWeight: 500 }}>{c.role}</small></div>
+              <div className="inbox-from">{c.name}{!_isDevNext() && <><br/><small style={{ color: "var(--ink-mute)", fontWeight: 500 }}>{c.role}</small></>}</div>
               <div className="inbox-subject">
                 <span className={"memo-tag " + (n.tag === "필수" ? "req" : "")}>{n.tag}</span>
                 {n.subject}
@@ -16848,7 +16849,7 @@ function MyPage({ setActive, setViewingDay }) {
           {!_cardEarned && <span style={{ fontWeight: 800, color: "var(--ink-mute)" }}>{_cardGraduated ? "🎓 수료한 직급" : `📌 완주 ${_cardPhaseDone} / ${_cardPhaseTotal}일 · 이어서 채울 수 있어요`}</span>}
         </div>
       </div>
-      {_cardDeck.length > 1 && (
+      {_cardDeck.length > 1 && !_isDevNext() && (
         <div style={{ textAlign: "center", fontSize: _fs(11), color: "var(--ink-mute)", marginTop: 8 }}>
           ◀ ▶ 로 지나온 직급의 사원증을 다시 볼 수 있어요
         </div>
@@ -16900,7 +16901,7 @@ function MyPage({ setActive, setViewingDay }) {
           <div className="buddy-avatar">{CHARACTERS.buddy.avatar}</div>
           <div style={{ flex: 1 }}>
             <div className="buddy-name">{CHARACTERS.buddy.name} <span className="buddy-online">● 오늘도 출근 중</span></div>
-            <div className="buddy-role">{CHARACTERS.buddy.role}</div>
+            {!_isDevNext() && <div className="buddy-role">{CHARACTERS.buddy.role}</div>}
             <div style={{ fontSize: _fs(12), color: "var(--ink-soft)", marginTop: 6, lineHeight: 1.55 }}>{CHARACTERS.buddy.note}</div>
           </div>
         </div>
