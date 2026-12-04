@@ -12207,16 +12207,18 @@ function RetPerkShopPage({ setActive }) {
   const wp = _retWpBalance(email); const inv = _retInv(email);
   const l = _retWpLedger(email);
   const [msg, _setMsg] = React.useState("");
-  const [showHist, setShowHist] = React.useState(false);   // ★ 2026-12-04 개발 뷰: 복지포인트 내역은 버튼 눌러 펼치기
+  const [showHist, setShowHist] = React.useState(false);
+  const [peek, setPeek] = React.useState(null);   // ★ 2026-12-04 개발 뷰: 아이템 '보기' 팝업 (아이템 id)   // ★ 2026-12-04 개발 뷰: 복지포인트 내역은 버튼 눌러 펼치기
   const _msgT = React.useRef(null);
   const setMsg = (m) => { _setMsg(m); if (_msgT.current) clearTimeout(_msgT.current); if (m) _msgT.current = setTimeout(() => _setMsg(""), 2600); };
   const buy = (it) => {
     if (it.id === "report") { try { const el = document.querySelector(".wp-services"); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); _odFlash(el); } } catch (e) {} return; }
     // 구매 전 확인 (모든 상품): 이름 · 가격 · 사고 난 뒤 잔액 · 주의사항
     const left = wp - it.cost;
-    if (!confirm(it.icon + " " + it.name + " · " + it.cost.toLocaleString() + "P\n\n지금 " + wp.toLocaleString() + "P → 사면 " + Math.max(0, left).toLocaleString() + "P 남아요." + (it.note ? "\n\n" + it.note.replace(/^⚠️ /, "") : "") + "\n\n살까요?")) return;
+    if (!confirm(it.icon + " " + it.name + " · " + it.cost.toLocaleString() + "P\n\n지금 " + wp.toLocaleString() + "P → 사면 " + Math.max(0, left).toLocaleString() + "P 남아요." + (it.note ? "\n\n" + it.note.replace(/^⚠️ /, "") : "") + "\n\n살까요?")) return false;
     const r = _retBuy(email, it.id);
     setMsg(r.ok ? "✅ " + it.name + " 구매했어요" + (it.id === "pdf" ? " · 아래 'PDF 받기' 를 누르면 인쇄 창이 열려요" : it.note ? " · " + it.note.replace(/^⚠️ /, "") : "") : "⚠️ " + r.why);
+    return !!r.ok;
   };
   const usePreview = () => { if (!_retInvUse(email, "preview")) return; try { sessionStorage.setItem("__OD_RET_PREVIEW", "1"); } catch (e) {} try { const r = _qeLoad(email); r.ticket = { usedAt: new Date().toISOString() }; _qeSave(email, r); } catch (e) {} setActive("test"); };
   // 적립 방법 → 그 화면으로 데려가기 (심부름 이동과 같은 방식)
@@ -12246,6 +12248,16 @@ function RetPerkShopPage({ setActive }) {
       </div>
     );
   }
+  // 아이템 카드 아래 버튼 (구매 · 보유 중 · 미리보기 · PDF 받기 · 잠금 표시). 개발 뷰에선 '보기' 팝업 안에서 쓴다.
+  const _act = (it) => {
+    const ok = _retItemOpen(it); const have = Number(inv[it.id]) || 0; const owned = !it.stack && have > 0;
+    return (it.soon ? <span className="ret-shop-lock">🚧 준비 중</span>
+                  : !ok ? <span className="ret-shop-lock">🔒 {_retItemLockLabel(it)}</span>
+                  : it.id === "preview" && have > 0 ? <button className="btn btn-primary btn-mini" onClick={usePreview}>지금 미리보기</button>
+                  : it.id === "pdf" && have > 0 ? <span className="ret-shop-btns"><button className="btn btn-ghost btn-mini" disabled={wp < it.cost} onClick={() => buy(it)} title="1회권 한 장 더 사기">+1</button><button className="btn btn-primary btn-mini" onClick={() => { if (_retPrintWordBook()) setMsg("📄 인쇄 창이 열렸어요 · 대상에서 'PDF로 저장'"); }}>📄 받기 · {have}장</button></span>
+                  : it.id === "report" ? <button className="btn btn-primary btn-mini" onClick={() => { setPeek(null); buy(it); }}>아래에서 고르기 ↓</button>
+                  : <button className="btn btn-primary btn-mini" disabled={wp < it.cost || owned} onClick={() => buy(it)}>{owned ? "보유 중" : (wp < it.cost ? (it.cost - wp).toLocaleString() + "P 부족" : "구매")}</button>);
+  };
   const history = [...l.earn.map(e => ({ at: e.at, t: "+" + e.p + "P", label: e.label })), ...l.spend.map(e => ({ at: e.at, t: "-" + e.cost + "P", label: e.title }))]
     .concat((() => { try { return _wpNotes("points").filter(n => n.type === "spend").map(n => ({ at: n.at, t: "-" + n.cost + "P", label: n.title })); } catch (e) { return []; } })())
     .sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 12);
@@ -12272,19 +12284,14 @@ function RetPerkShopPage({ setActive }) {
             <div key={it.id} className={"ret-shop-item" + (!ok || it.soon ? " locked" : "")} data-shop={it.id}>
               <div className="ret-shop-ico">{it.icon}</div>
               <div className="ret-shop-name">{it.name}{have > 0 && <span className="ret-shop-have">보유 {have}</span>}</div>
-              <div className="ret-shop-desc">{it.desc}{it.note && <div className="ret-shop-note">{it.note}</div>}
+              <div className="ret-shop-desc" style={_isDevNext() ? { display: "none" } : undefined}>{it.desc}{it.note && <div className="ret-shop-note">{it.note}</div>}
                 {it.id === "pdf" && _retPdfList(email).length > 0 && (
                   <div className="ret-shop-pdfs">{_retPdfList(email).slice().reverse().slice(0, 3).map((r, i) => <a key={i} onClick={() => _odPrintHtml(r.html)} title="무료로 다시 열기">📄 {String(r.at).slice(5, 10).replace("-", ".")} · Day {r.day} · {r.n}개 ↗</a>)}</div>
                 )}
               </div>
-              <div className="ret-shop-foot">
+              <div className="ret-shop-foot" style={_isDevNext() ? { marginTop: "auto", paddingTop: 8 } : undefined}>
                 <b>{it.cost.toLocaleString()}P</b>
-                {it.soon ? <span className="ret-shop-lock">🚧 준비 중</span>
-                  : !ok ? <span className="ret-shop-lock">🔒 {_retItemLockLabel(it)}</span>
-                  : it.id === "preview" && have > 0 ? <button className="btn btn-primary btn-mini" onClick={usePreview}>지금 미리보기</button>
-                  : it.id === "pdf" && have > 0 ? <span className="ret-shop-btns"><button className="btn btn-ghost btn-mini" disabled={wp < it.cost} onClick={() => buy(it)} title="1회권 한 장 더 사기">+1</button><button className="btn btn-primary btn-mini" onClick={() => { if (_retPrintWordBook()) setMsg("📄 인쇄 창이 열렸어요 · 대상에서 'PDF로 저장'"); }}>📄 받기 · {have}장</button></span>
-                  : it.id === "report" ? <button className="btn btn-primary btn-mini" onClick={() => buy(it)}>아래에서 고르기 ↓</button>
-                  : <button className="btn btn-primary btn-mini" disabled={wp < it.cost || owned} onClick={() => buy(it)}>{owned ? "보유 중" : (wp < it.cost ? (it.cost - wp).toLocaleString() + "P 부족" : "구매")}</button>}
+                {_isDevNext() && !it.soon ? <button className="btn btn-primary btn-mini" onClick={() => { setMsg(""); setPeek(it.id); }}>보기</button> : _act(it)}
               </div>
             </div>
           );
@@ -12292,10 +12299,35 @@ function RetPerkShopPage({ setActive }) {
         <div className="ret-shop-item locked" data-shop="soon">
           <div className="ret-shop-ico">🎁</div>
           <div className="ret-shop-name">새로운 아이템</div>
-          <div className="ret-shop-desc">새 아이템을 준비하고 있어요. 열리면 사내 게시판 공지로 알려드려요.</div>
-          <div className="ret-shop-foot"><b>?P</b><span className="ret-shop-lock">🚧 준비 중</span></div>
+          {!_isDevNext() && <div className="ret-shop-desc">새 아이템을 준비하고 있어요. 열리면 사내 게시판 공지로 알려드려요.</div>}
+          <div className="ret-shop-foot" style={_isDevNext() ? { marginTop: "auto" } : undefined}><b>?P</b><span className="ret-shop-lock">🚧 준비 중</span></div>
         </div>
       </div>
+      {/* ★ 2026-12-04 (개발 뷰): 아이템 '보기' 팝업. 카드에선 설명을 숨기고 여기서 설명 + 구매.
+          회원이 눌러야만 뜨는 팝업이라 자동 팝업 줄(_POP_ORDER)에는 세우지 않는다. */}
+      {_isDevNext() && peek && (() => {
+        const it = _retPerkOf(RET_PERKS.find(x => x.id === peek) || {}); if (!it.id) return null;
+        const have = Number(inv[it.id]) || 0;
+        return (
+          <div className="modal-bg" style={{ zIndex: 9170 }} onClick={() => setPeek(null)}>
+            <div className="ret-pop" onClick={e => e.stopPropagation()} style={{ textAlign: "left", position: "relative" }}>
+              <button onClick={() => setPeek(null)} title="닫기" style={{ position: "absolute", top: 10, right: 12, background: "transparent", border: "none", fontSize: _fs(18), color: "var(--ink-mute)", cursor: "pointer", fontFamily: "inherit" }}>✕</button>
+              <div style={{ fontSize: _fs(40), lineHeight: 1 }}>{it.icon}</div>
+              <div className="ret-shop-name" style={{ fontSize: _fs(18), marginTop: 10 }}>{it.name}{have > 0 && <span className="ret-shop-have">보유 {have}</span>}</div>
+              <div style={{ fontSize: _fs(13.5), color: "var(--ink-soft)", lineHeight: 1.65, marginTop: 8 }}>{it.desc}</div>
+              {it.note && <div className="ret-shop-note">{it.note}</div>}
+              {it.id === "pdf" && _retPdfList(email).length > 0 && (
+                <div className="ret-shop-pdfs">{_retPdfList(email).slice().reverse().slice(0, 3).map((r, i) => <a key={i} onClick={() => _odPrintHtml(r.html)} title="무료로 다시 열기">📄 {String(r.at).slice(5, 10).replace("-", ".")} · Day {r.day} · {r.n}개 ↗</a>)}</div>
+              )}
+              {msg && <div className="ret-shop-msg" style={{ marginTop: 12, marginBottom: 0 }}>{msg}</div>}
+              <div className="ret-shop-foot" style={{ marginTop: 16, paddingTop: 12, borderTop: "1px dashed var(--line)" }}>
+                <b>{it.cost.toLocaleString()}P <small style={{ fontSize: _fs(11), color: "var(--ink-mute)", fontWeight: 700 }}>· 지금 {wp.toLocaleString()}P</small></b>
+                {_act(it)}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
       {/* ★ 2026-12-04 (개발 뷰): 사내 게시판 EXP 안내처럼 '접는 안내 + 내역 보기 버튼'으로 */}
       {_isDevNext() ? (
       <div className="ret-shop-how">
