@@ -22166,11 +22166,19 @@ function ReviewQuizModal({ today, email, attemptNo, onClose, onFinished, afterAb
     return (
       <ActivityShell title="REVIEW QUIZ · 퇴근 후 SIDE PROJECT" onClose={onClose}>
         <span className="label-doc label-orange">▶ 복습 일정에 맞춘 나만의 테스트</span>
+        {/* ★ 2026-12-04 (개발 뷰): 설명 문구 교체 · 복습 예정 수 크게 · 보상 안내 박스와 하단 안내 빼고 '쉿' 예습 문구 */}
+        {_isDevNext() ? (
+        <div style={{ marginTop: 12 }}>
+          <div style={{ fontSize: _fs(13.5), color: "var(--ink-soft)", lineHeight: 1.7 }}>무작위로 내는 퀴즈가 아니에요. 망각곡선에 맞춰 나에게 가장 최적의 타이밍에 복습해줘요.</div>
+          <div style={{ marginTop: 12, fontSize: _fs(17), fontWeight: 800, color: "var(--ink)" }}>오늘 복습 예정 표현 <b style={{ color: "var(--orange)", fontSize: _fs(24) }}>{dueCount}개</b>{attemptNo > 1 ? <span style={{ fontSize: _fs(13), fontWeight: 700, color: "var(--ink-mute)" }}>{` · 오늘 ${attemptNo}번째 응시`}</span> : null}</div>
+        </div>
+        ) : (
         <div style={{ marginTop: 12, fontSize: _fs(13.5), color: "var(--ink-soft)", lineHeight: 1.7 }}>
           무작위가 아니라 <b style={{ color: "var(--ink)" }}>1일 → 3일 → 7일 → 14일 → 30일 → 60일</b> 간격으로 다시 만나는 복습이에요. 틀리면 1일부터 다시 시작해요.
           <div style={{ marginTop: 6 }}>오늘 복습 예정 표현 <b style={{ color: "var(--orange)" }}>{dueCount}개</b>{attemptNo > 1 ? ` · 오늘 ${attemptNo}번째 응시` : ""}</div>
           {_RET_ON() && <div style={{ marginTop: 8, padding: "8px 12px", background: "var(--paper-warm)", border: "1px solid var(--line)", borderRadius: 8, fontSize: _fs(12.5), color: "var(--ink)" }}>⚡ 5문제 <b>+{RET_EXP.rev5}</b> · 10문제 <b>+{RET_EXP.rev10}</b> · 20문제 <b>+{RET_EXP.rev20}</b> EXP · 🎁 완료하면 복지포인트 <b>+{RET_WP.ot}P</b><div style={{ fontSize: _fs(11.5), color: "var(--ink-mute)", marginTop: 2 }}>EXP 는 하루 첫 1회만 · 복지P 는 퇴근 후 컨텐츠 통틀어 하루 1회 · 몇 번을 풀어도 복습 기록은 다 남아요{attemptNo > 1 ? " · 오늘은 이미 받았어요" : ""}</div></div>}
         </div>
+        )}
         {sizes.length > 0 ? (
           <div style={{ marginTop: 16, display: "grid", gridTemplateColumns: sizes.length >= 3 ? "1fr 1fr 1fr" : (sizes.length === 2 ? "1fr 1fr" : "1fr"), gap: 10 }}>
             {sizes.map(k => (
@@ -22190,7 +22198,9 @@ function ReviewQuizModal({ today, email, attemptNo, onClose, onFinished, afterAb
             지금은 배운 표현이 적어서 최대 <b>{sizes[sizes.length - 1]}문제</b>예요. 같은 표현이 여러 번 나오지 않게 Day 하나당 최대 2문제만 내요. Day가 쌓이면 {sizes.indexOf(10) < 0 ? "10문제, 20문제로" : "20문제까지"} 늘어나요.
           </div>
         )}
-        <div style={{ marginTop: 12, fontSize: _fs(11.5), color: "var(--ink-mute)", lineHeight: 1.5 }}>마지막 문제는 오늘 단어, 중간에 내일 단어가 예습으로 한 번 나와요 (점수 제외). 아직 안 배운 표현은 나오지 않아요.</div>
+        {_isDevNext()
+          ? <div style={{ marginTop: 14, padding: "10px 14px", background: "var(--highlight)", borderRadius: 8, fontSize: _fs(13), fontWeight: 700, color: "var(--ink)", lineHeight: 1.55, transform: "rotate(-0.6deg)", boxShadow: "2px 2px 0 rgba(58,40,18,0.10)" }}>🤫 쉿, 여기서만 알려드려요. 중간에 <b>내일 단어</b>가 몰래 한 문제 숨어 있어요. 점수엔 안 들어가니 편하게 찍어봐요.</div>
+          : <div style={{ marginTop: 12, fontSize: _fs(11.5), color: "var(--ink-mute)", lineHeight: 1.5 }}>마지막 문제는 오늘 단어, 중간에 내일 단어가 예습으로 한 번 나와요 (점수 제외). 아직 안 배운 표현은 나오지 않아요.</div>}
       </ActivityShell>
     );
   }
