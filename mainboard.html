@@ -6168,7 +6168,7 @@ function _setupCardsLive() { return true; }
 // ★ 2026-11-24: PlayPhrase 에서 그 표현이 나오는 실제 영화/드라마 장면 검색 링크
 // ★ 2026-12-04: 줄임말은 글자 그대로 검색하면 엉뚱한 장면이 잡힘 (Day 25 "OOO" → 허밍 "ooo~" 장면). 풀어쓴 표현으로 검색. 개발 뷰에서만 (회원 라이브는 _PP_ALIAS_LIVE 를 true 로)
 const _PP_ALIAS = { "OOO": "out of office" };
-const _PP_ALIAS_LIVE = false;
+const _PP_ALIAS_LIVE = true;   // 2026-12-04 회원 라이브
 function _ppUrl(w) {
   let q = String(w || "").trim();
   try { if (_PP_ALIAS[q] && (_PP_ALIAS_LIVE || (typeof _isDevNext === "function" && _isDevNext()))) q = _PP_ALIAS[q]; } catch (e) {}
