@@ -8378,7 +8378,7 @@ function OvertimeCard({ today, tomorrow, email, catchUp }) {
         <span className="schedule-time">퇴근 후</span>
         <span>
           <span className="schedule-title">🌙 퇴근 후 SIDE PROJECT</span>
-          <div className="schedule-note">{_rowSub}</div>
+          {!_isDevNext() && <div className="schedule-note">{_rowSub}</div>}
         </span>
         <b className={"schedule-status " + (doneCount >= doneTotal && doneTotal > 0 ? "done" : "now")}>{doneCount >= doneTotal && doneTotal > 0 ? "✓ 완료" : doneCount + "/" + doneTotal} {open ? "▲" : "▼"}</b>
       </button>
