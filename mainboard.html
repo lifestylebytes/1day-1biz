@@ -12963,7 +12963,9 @@ function RetPromoSheetAG({ r, preview }) {
   const [zoom, setZoom] = React.useState(1), [h, setH] = React.useState(1600);
   React.useEffect(() => {
     const el = boxRef.current; if (!el) return;
-    const fit = () => { const w = el.clientWidth; setZoom(w && w < 900 ? +(w / 1000).toFixed(4) : 1); };
+    // 2026-12-08: 폭이 900 언저리면 축소/원래 크기가 바뀔 때마다 세로 스크롤바가 생겼다 사라지며 폭이 15px 쯤 흔들려 화면이 계속 깜빡였다. 되돌아갈 때는 40px 여유를 둔다
+    let scaled = false;
+    const fit = () => { const w = el.clientWidth; if (!w) return; scaled = scaled ? w < 940 : w < 900; setZoom(scaled ? +(Math.min(w, 1000) / 1000).toFixed(4) : 1); };
     fit(); let ro = null; try { ro = new ResizeObserver(fit); ro.observe(el); } catch (e) { window.addEventListener("resize", fit); }
     return () => { if (ro) ro.disconnect(); else window.removeEventListener("resize", fit); };
   }, []);
