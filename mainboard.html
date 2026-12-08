@@ -3088,6 +3088,11 @@ const CHARACTERS = {
   // 2026-12-08 (개발 뷰): Day 211+ 과장 시즌의 첫 팀원
   hajun: { id: "hajun", name: "정하준", role: "신입 / 내 첫 팀원", avatar: "정", color: "#4A6E8A", note: "과장 발령 첫날 합류한 신입. 성실한데 물어보는 걸 어려워함." },
   rookie: { id: "rookie", name: "이수민", role: "신입 · 내 멘티", avatar: "이", color: "#5C8A4A", note: "피플 TF에서 내가 온보딩을 맡은 신입. 눈치 빠르지만 영어 슬랙 앞에서 얼어붙음." },
+  // ★ 2026-12-08 (개발 뷰): 부장/임원 시즌(Day 316+)에서만 나오는 바깥 사람들
+  client: { id: "client", name: "Mark Reynolds", role: "최대 고객사 L&D 리드", avatar: "M", color: "#8A4A4A", note: "우리 교육 플랫폼을 제일 크게 쓰는 고객사. 사고가 나면 제일 먼저 연락 오는 사람." },
+  partner: { id: "partner", name: "Rachel Tan", role: "BrightPath CEO / 싱가포르 파트너사", avatar: "R", color: "#4A7A8A", note: "트레이너 50명을 가진 현지 교육 회사. 콘텐츠가 없어서 우리와 손잡는다." },
+  exec: { id: "exec", name: "Claire Whitmore", role: "본사 CEO", avatar: "C", color: "#3A3A4A", note: "첫 문장을 읽고 두 번째를 읽을지 정하는 사람. 15분이 전부." },
+  london: { id: "london", name: "Tom Harris", role: "런던 지사 매니저", avatar: "T", color: "#6A5A8A", note: "글로벌 콜의 런던 쪽. 아침 7시에 들어온다." },
 };
 
 // 단어 + 시추에이션, Day 1~60 (status는 USER.currentDay 기준 자동 계산)
@@ -9809,7 +9814,7 @@ function HomePage({ setActive, openScene, openMemo, setViewingDay }) {
           sampleAnswer: (raw.sampleAnswers || [])[0] || "", sampleAnswers: raw.sampleAnswers || [],
           mentorTip: raw.mentorTip, mentorNuance: raw.mentorNuance, mcOptions: raw.mcOptions, buddyAnswers: raw.buddyAnswers,
           task: { to: CHARACTERS[raw.to] ? raw.to : _nk, channel: "slack-dm", promptKo: (raw.task || {}).promptKo || "", koSentence: (raw.task || {}).koSentence || "" },
-          _tfInfo: { id: "mgr", name: _se.rank + " EP " + raw.ep, emoji: _se.emoji, rank: _se.rank, ep: raw.ep, epTitle: ((_md.episodes || []).find(e => e.ep === raw.ep) || {}).title || "", tfDay: raw.epDay, of: 7, frame: raw.frame || "", revisit: !!raw.revisit, quizPrompt: raw.quizPrompt || "", quoteKo: raw.quoteKo || "" },
+          _tfInfo: { id: "mgr", name: _se.rank + " EP " + raw.ep, emoji: _se.emoji, rank: _se.rank, ep: raw.ep, epTitle: ((_md.episodes || []).find(e => e.ep === raw.ep) || {}).title || "", tfDay: raw.epDay, of: (((_md.episodes || []).find(e => e.ep === raw.ep) || {}).days || 7), frame: raw.frame || "", revisit: !!raw.revisit, quizPrompt: raw.quizPrompt || "", quoteKo: raw.quoteKo || "" },
         };
       } else if (today) {
         today = { ...today, scene: `[${_se.emoji} ${_se.rank}] 다음 화를 준비 중이에요. 도착하는 대로 여기에 떠요. (아래는 Day 90 내용이에요)` };
@@ -17968,8 +17973,8 @@ function SceneModal({ scenario, onClose }) {
                   <div style={{ fontSize: _fs(17), fontWeight: 900, letterSpacing: "-0.02em" }}>{scenario._tfInfo.epTitle}</div>
                 </div>
                 <div style={{ textAlign: "right" }}>
-                  <div style={{ display: "flex", gap: 4, justifyContent: "flex-end" }}>{[1, 2, 3, 4, 5, 6, 7].map(i => <span key={i} style={{ width: 16, height: 16, border: "1.5px solid var(--ink)", background: i < scenario._tfInfo.tfDay ? "var(--ink)" : (i === scenario._tfInfo.tfDay ? "var(--orange)" : "transparent") }} />)}</div>
-                  <div style={{ fontSize: _fs(10.5), fontWeight: 800, letterSpacing: "0.1em", color: "var(--ink-mute)", marginTop: 4 }}>DAY {scenario._tfInfo.tfDay} / 7</div>
+                  <div style={{ display: "flex", gap: 4, justifyContent: "flex-end" }}>{Array.from({ length: scenario._tfInfo.of || 7 }, (_, j) => j + 1).map(i => <span key={i} style={{ width: 16, height: 16, border: "1.5px solid var(--ink)", background: i < scenario._tfInfo.tfDay ? "var(--ink)" : (i === scenario._tfInfo.tfDay ? "var(--orange)" : "transparent") }} />)}</div>
+                  <div style={{ fontSize: _fs(10.5), fontWeight: 800, letterSpacing: "0.1em", color: "var(--ink-mute)", marginTop: 4 }}>DAY {scenario._tfInfo.tfDay} / {scenario._tfInfo.of || 7}</div>
                 </div>
               </div>
               <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px dashed var(--line)", fontSize: _fs(12.5), fontWeight: 700 }}>{scenario._tfInfo.revisit ? "🔁 예전에 배운 표현을 이번엔 윗자리에서 다시 써요." : "🧭 리더십이 드러나는 표현을 연습해봐요."}</div>
@@ -22730,7 +22735,7 @@ function _mgrLoad() {
   try {
     if (!_isDevNext() || window.__TF_SCN.mgr) return;
     window.__TF_SCN.mgr = 'loading';
-    fetch('data/mgr-scenarios.json?v=20261208d')
+    fetch('data/mgr-scenarios.json?v=20261208e')
       .then(r => r.ok ? r.json() : null)
       .then(d => { window.__TF_SCN.mgr = d || 'missing'; window.dispatchEvent(new Event('tf-scn-loaded')); })
       .catch(() => { window.__TF_SCN.mgr = 'missing'; window.dispatchEvent(new Event('tf-scn-loaded')); });
