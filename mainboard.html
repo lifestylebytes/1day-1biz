@@ -16973,24 +16973,17 @@ function MyPage({ setActive, setViewingDay }) {
         </div>
         <div className="id-card-foot">
           <span>{(() => {
-            // 유효기간 = 입사일 ~ 코스 종료일 (수습 30일 / 사원 60일)
+            // ★ 2026-12-08: 직급 기간(수습/사원/대리)은 이용권 기간과 헷갈려서 뺐다 (12/8 문의). 사원증 아래엔 이용권 만료일만 보여준다.
             try {
-              const sd = _localUser && _localUser.signupDate ? new Date(_localUser.signupDate) : null;
-              if (sd && !isNaN(sd.getTime())) {
-                const ed = new Date(sd.getTime() + (_cardDays - 1) * 86400000);
+              const _lu = JSON.parse(localStorage.getItem("__OD_USER") || "null") || {};
+              const _me = _lu.membershipEndsAt || _lu.membership_ends_at || null;
+              const _md = _me ? new Date(_me) : null;
+              if (_md && !isNaN(_md.getTime())) {
                 const f = (d) => d.getFullYear() + "." + String(d.getMonth() + 1).padStart(2, "0") + "." + String(d.getDate()).padStart(2, "0");
-                // ★ 2026-12-08: "유효기간" 이라고 쓰니 이용권이 한 달짜리인 줄 오해했다 (12/8 문의). 직급 기간이라고 밝히고, 진짜 이용권 만료일을 옆에 붙인다.
-                let _mem = "";
-                try {
-                  const _lu = JSON.parse(localStorage.getItem("__OD_USER") || "null") || {};
-                  const _me = _lu.membershipEndsAt || _lu.membership_ends_at || null;
-                  const _md = _me ? new Date(_me) : null;
-                  if (_md && !isNaN(_md.getTime())) _mem = " / " + (String(_lu.cohort || "").startsWith("trial") ? "체험 " : "이용권 ") + f(_md) + "까지";
-                } catch (e) {}
-                return `${card.ko} 기간 · ` + f(sd) + " ~ " + f(ed) + _mem;
+                return (String(_lu.cohort || "").startsWith("trial") ? "체험 " : "이용권 ") + f(_md) + "까지";
               }
             } catch (e) {}
-            return "수습 기간 · 입사일부터 30일";
+            return "";
           })()}</span>
           {!_cardEarned && <span style={{ fontWeight: 800, color: "var(--ink-mute)" }}>{_cardGraduated ? "🎓 수료한 직급" : `📌 완주 ${_cardPhaseDone} / ${_cardPhaseTotal}일 · 이어서 채울 수 있어요`}</span>}
         </div>
@@ -17092,17 +17085,28 @@ function MyPage({ setActive, setViewingDay }) {
           const dLeft = Math.ceil((end.getTime() - Date.now()) / 86400000);
           const f = (d) => d.getFullYear() + "." + String(d.getMonth() + 1).padStart(2, "0") + "." + String(d.getDate()).padStart(2, "0") + " (" + ["일","월","화","수","목","금","토"][d.getDay()] + ")";
           const isMonthly = !isTrial && !!_u.preferences && !(_u.membership_cancel_reason === "docurise_pass" || _u.membershipCancelReason === "docurise_pass") && !(_u.preferences && (_u.preferences.plan_months || _u.preferences.plan === "intern" || _u.preferences.plan === "regular" || _u.preferences.plan === "fast" || _u.preferences.plan === "exec"));
+          // ★ 2026-12-08 구독 정보에 수강 기간(시작 ~ 끝)과 결제 금액을 같이 보여준다
+          const _pf = (_u.preferences && typeof _u.preferences === "object") ? _u.preferences : {};
+          const _paidRaw = _u.planPaidAt || _pf.plan_paid_at || _pf.last_paid_at || null;
+          const _start = (!isTrial && _paidRaw) ? new Date(_paidRaw) : ((_u.signupDate || _u.signup_date) ? new Date(_u.signupDate || _u.signup_date) : null);
+          const _amt = Number(_pf.last_amount || 0);
           const gradRaw = _u.ubc10GradUntil || (_u.preferences && _u.preferences.ubc10_grad_until) || null;
           const grad = gradRaw ? new Date(gradRaw) : null;
           return (
             <>
               <div className="hr-row">
-                <span className="hr-row-label">{isTrial ? "체험 종료일" : "이용 기간"}</span>
+                <span className="hr-row-label">{isTrial ? "체험 기간" : "수강 기간"}</span>
                 <span className="hr-row-value">
-                  <b>{f(end)}까지</b>{dLeft > 0 ? <span style={{ color: "var(--ink-mute)", fontWeight: 600 }}> · D-{dLeft}</span> : dLeft === 0 ? <span style={{ color: "var(--ink-mute)", fontWeight: 600 }}> · 오늘까지</span> : null}
+                  <b>{_start && !isNaN(_start.getTime()) && _start < end ? f(_start) + " ~ " : ""}{f(end)}까지</b>{dLeft > 0 ? <span style={{ color: "var(--ink-mute)", fontWeight: 600 }}> · D-{dLeft}</span> : dLeft === 0 ? <span style={{ color: "var(--ink-mute)", fontWeight: 600 }}> · 오늘까지</span> : null}
                   {isMonthly && <div style={{ fontSize: "0.85em", color: "var(--ink-mute)", fontWeight: 500, marginTop: 2 }}>월 구독은 결제가 확인되면 한 달씩 자동으로 늘어나요. 날짜가 며칠 늦게 바뀔 수 있어요.</div>}
                 </span>
               </div>
+              {!isTrial && _amt > 0 && (
+                <div className="hr-row">
+                  <span className="hr-row-label">결제 금액</span>
+                  <span className="hr-row-value"><b>{_amt.toLocaleString("ko-KR")}원</b>{_paidRaw && !isNaN(new Date(_paidRaw).getTime()) ? <span style={{ color: "var(--ink-mute)", fontWeight: 600 }}> · {f(new Date(_paidRaw)).replace(/ \(.\)$/, "")} 결제</span> : null}</span>
+                </div>
+              )}
               {grad && !isNaN(grad.getTime()) && (
                 <div className="hr-row">
                   <span className="hr-row-label">수료 혜택</span>
@@ -22732,7 +22736,11 @@ function _tfState() {
       track = null;
     }
     if (track && _rd > 90) {
-      const _first = 91 + 30 * done.length;  // 트랙 시작 Day (Day 91 절대 기준, 2026-08-26)
+      let _first = 91 + 30 * done.length;  // 트랙 시작 Day (Day 91 절대 기준, 2026-08-26)
+      // ★ 2026-12-08: dev 패널로 Day 를 앞질러 둔 운영자/테스트 계정은 실제로 고른 날부터 30일을 센다.
+      //   예전엔 Day 211 에서 TF 를 고르면 그 자리에서 바로 수료 처리돼 신청서가 다시 떴고, "TF 첫날 시작" 을 눌러도 안 닫혔다.
+      //   회원은 그대로 Day 91 절대 기준.
+      try { if (u.devDayOverride === true && track && track.startedDay) _first = Math.max(_first, Number(track.startedDay) || 0); } catch (e) {}
       // ★ 2026-11-14: 트랙 마지막 날(Day 30)에 TF 수료 평가를 '마무리'까지 냈으면 다음 날을 기다리지 않고 바로 수료 처리한다.
       //   (정주혜님 신고: 협상 TF 수료 평가를 봤는데 다음 TF 신청서가 안 떴다. 예전엔 날짜로만 수료를 쳐서 Day 31 아침까지 트랙이 안 비었다.)
       let _examDone = false;
@@ -26320,7 +26328,7 @@ window.SimApp = App;
               local.membership_cancel_at = u.membership_cancel_at || null;
               local.membershipCancelAt = u.membership_cancel_at || null;
               local.cohort = u.cohort;
-              if (u.preferences && typeof u.preferences === 'object') local.preferences = { plan: u.preferences.plan || null, plan_months: u.preferences.plan_months || null };   // 이용 기간 줄이 월 구독/기간권을 구분하는 데만 쓴다 (금액 등은 내려받지 않는다)
+              if (u.preferences && typeof u.preferences === 'object') local.preferences = { plan: u.preferences.plan || null, plan_months: u.preferences.plan_months || null, last_amount: u.preferences.last_amount || null, last_paid_at: u.preferences.last_paid_at || null, plan_paid_at: u.preferences.plan_paid_at || null };   // 구독 정보의 수강 기간/결제 금액 줄이 쓴다 (본인 결제 정보만)
               // ★ 2026-12-08: 서버 가입일이 이 기기 가입일과 다르면(없거나 오늘로 잡혀 있으면) 서버 값으로 바꾸고 한 번 새로고침.
               //   달력 Day(_autoDay)가 가입일에서 나오는데, 이게 1 로 굳으면 완주해도 다음 Day 가 영영 안 열린다 (12/8 Day 1 신고).
               let _sdCal = 0;
