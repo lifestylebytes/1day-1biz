@@ -17084,7 +17084,7 @@ function MyPage({ setActive, setViewingDay }) {
           const isTrial = cohort.startsWith("trial");
           const dLeft = Math.ceil((end.getTime() - Date.now()) / 86400000);
           const f = (d) => d.getFullYear() + "." + String(d.getMonth() + 1).padStart(2, "0") + "." + String(d.getDate()).padStart(2, "0") + " (" + ["일","월","화","수","목","금","토"][d.getDay()] + ")";
-          const isMonthly = !isTrial && !!_u.preferences && !(_u.membership_cancel_reason === "docurise_pass" || _u.membershipCancelReason === "docurise_pass") && !(_u.preferences && (_u.preferences.plan_months || _u.preferences.plan === "intern" || _u.preferences.plan === "regular" || _u.preferences.plan === "fast" || _u.preferences.plan === "exec"));
+          const isMonthly = !isTrial && (cohort === "member" || cohort.startsWith("paid")) && !!_u.preferences && !(_u.membership_cancel_reason === "docurise_pass" || _u.membershipCancelReason === "docurise_pass") && !(_u.preferences && (_u.preferences.plan_months || _u.preferences.plan === "intern" || _u.preferences.plan === "regular" || _u.preferences.plan === "fast" || _u.preferences.plan === "exec"));
           // ★ 2026-12-08 구독 정보에 수강 기간(시작 ~ 끝)과 결제 금액을 같이 보여준다
           const _pf = (_u.preferences && typeof _u.preferences === "object") ? _u.preferences : {};
           const _paidRaw = _u.planPaidAt || _pf.plan_paid_at || _pf.last_paid_at || null;
