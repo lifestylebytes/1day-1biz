@@ -26328,7 +26328,7 @@ window.SimApp = App;
               local.membership_cancel_at = u.membership_cancel_at || null;
               local.membershipCancelAt = u.membership_cancel_at || null;
               local.cohort = u.cohort;
-              if (u.preferences && typeof u.preferences === 'object') local.preferences = { plan: u.preferences.plan || null, plan_months: u.preferences.plan_months || null, last_amount: u.preferences.last_amount || null, last_paid_at: u.preferences.last_paid_at || null, plan_paid_at: u.preferences.plan_paid_at || null };   // 구독 정보의 수강 기간/결제 금액 줄이 쓴다 (본인 결제 정보만)
+              if (u.preferences && typeof u.preferences === 'object') local.preferences = Object.assign({}, (local.preferences && typeof local.preferences === 'object') ? local.preferences : {}, { plan: u.preferences.plan || null, plan_months: u.preferences.plan_months || null, last_amount: u.preferences.last_amount || null, last_paid_at: u.preferences.last_paid_at || null, plan_paid_at: u.preferences.plan_paid_at || null });   // ★ 2026-12-08 수정: 통째로 바꾸면 real_name / placement_at 같은 기존 값이 지워져, 앱이 다시 채우고 hydrate 가 또 지우는 새로고침 반복(화면 깜빡임)이 생겼다. 합친다.   // 구독 정보의 수강 기간/결제 금액 줄이 쓴다 (본인 결제 정보만)
               // ★ 2026-12-08: 서버 가입일이 이 기기 가입일과 다르면(없거나 오늘로 잡혀 있으면) 서버 값으로 바꾸고 한 번 새로고침.
               //   달력 Day(_autoDay)가 가입일에서 나오는데, 이게 1 로 굳으면 완주해도 다음 Day 가 영영 안 열린다 (12/8 Day 1 신고).
               let _sdCal = 0;
@@ -26562,7 +26562,11 @@ window.SimApp = App;
     if (beforeUser !== afterUser) {
       const KEY = "__OD_MOUNT_RELOAD_AT";
       const lastReload = parseInt(sessionStorage.getItem(KEY) || "0", 10);
-      if (Date.now() - lastReload > 3000) {
+      // ★ 2026-12-08: 3초 쿨다운만으론 매번 값이 달라지면 무한 새로고침(깜빡임)이 됐다. 10분 안에 2번까지만 한다.
+      const CNT = "__OD_MOUNT_RELOAD_CNT";
+      let _rc = 0; try { const o = JSON.parse(sessionStorage.getItem(CNT) || "null"); if (o && Date.now() - o.t < 600000) _rc = o.n || 0; } catch (e) {}
+      if (Date.now() - lastReload > 3000 && _rc < 2) {
+        try { sessionStorage.setItem(CNT, JSON.stringify({ n: _rc + 1, t: _rc ? (JSON.parse(sessionStorage.getItem(CNT)).t) : Date.now() })); } catch (e) {}
         sessionStorage.setItem(KEY, String(Date.now()));
         console.log("[boot-hydrate] localStorage 갱신, reload로 화면 동기화");
         location.reload();
