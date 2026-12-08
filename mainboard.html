@@ -6101,7 +6101,13 @@ if (_contentV2) {
   Object.assign(LUNCH_SCRIPTS, LUNCH_SCRIPTS_V2);
   Object.assign(RECAP_DATA, RECAP_DATA_V2);
 }
-const _daysSince = Math.floor((Date.parse(_todayKST) - Date.parse(_signupKST)) / 86400000);
+const _signupKnown = !!(_signupRaw && !isNaN(Date.parse(_signupRaw)));
+window.__odSignupKnown = _signupKnown;
+// ★ 2026-12-08: 가입일을 모르면(쿠키 복원 프로필) 서버가 알려준 Day(realDay)·dayInCompany 만큼은 달력이 지났다고 본다.
+//   예전엔 가입일 = 오늘 → 달력 Day 1 → 완주해도 Day 2 가 영영 안 열렸다.
+const _daysSince = _signupKnown
+  ? Math.floor((Date.parse(_todayKST) - Date.parse(_signupKST)) / 86400000)
+  : Math.max(0, Number((_localUser && (_localUser.realDay || _localUser.real_day)) || 0) - 1, Number((_localUser && _localUser.dayInCompany) || 0) - 1);
 // ── 날짜가 넘어가면 자동 새로고침 (2026-09-05): Day 는 페이지를 연 시각 기준으로 계산된다.
 //   폰 홈 화면 앱이나 열어둔 탭은 자정을 넘겨도 어제 화면이 그대로라 "다음 날인데 Day 가 안 바뀌어요"가 됐다.
 //   탭이 다시 보일 때(또는 1분마다) KST 날짜가 바뀌었으면 조용히 새로고침해서 새 Day 를 연다. 모달 입력 중이면 미룬다.
@@ -26155,6 +26161,41 @@ window.SimApp = App;
       ]);
       if (r && r.ok && r.data) {
         const { submissions = [], notes = [], journals = [], notice_reads = [], task_progress = {} } = r.data;
+        // ★ 2026-12-08: 가입일이나 사번이 없는 프로필(쿠키 복원)은 이메일만으로 되살린다.
+        //   1) get_user_identity RPC(있으면): signup_date · real_day · day_in_company. 2) 없으면 서버 기록의 가장 이른 시각을 가입일 대용으로.
+        //   가입일이 생기면 달력 Day 가 살아나고, 한 번 새로고침해서 바로 그 Day 로 연다.
+        try {
+          const _needSd = !(local.signupDate && !isNaN(Date.parse(local.signupDate)));
+          const _needEmp = !(local.empNumber || local.emp_number);
+          if (_needSd || _needEmp) {
+            let _sd = null, _rd = 0, _dic = 0;
+            try {
+              if (window.OD.client) {
+                const q = await window.OD.client.rpc('get_user_identity', { p_email: local.email });
+                const row = q && !q.error && q.data ? (Array.isArray(q.data) ? q.data[0] : q.data) : null;
+                if (row) { _sd = row.signup_date || null; _rd = Number(row.real_day || 0); _dic = Number(row.day_in_company || 0); }
+              }
+            } catch (e) {}
+            if (!_sd) {
+              const ts = [];
+              try { Object.keys(task_progress || {}).forEach(k => { const v = task_progress[k] && task_progress[k]._done_at; if (v) ts.push(Date.parse(v)); }); } catch (e) {}
+              try { (submissions || []).forEach(s => { const v = s.submitted_at || s.created_at; if (v) ts.push(Date.parse(v)); }); } catch (e) {}
+              try { (journals || []).forEach(j => { if (j.saved_at) ts.push(Date.parse(j.saved_at)); }); } catch (e) {}
+              try { (notes || []).forEach(nn => { if (nn.created_at) ts.push(Date.parse(nn.created_at)); }); } catch (e) {}
+              const m = ts.filter(x => x && !isNaN(x)); if (m.length) _sd = new Date(Math.min.apply(null, m)).toISOString();
+            }
+            let _chg = false;
+            if (_needSd && _sd) { local.signupDate = _sd; local.signup_date = _sd; _chg = true; }
+            if (_rd && Number(local.realDay || 0) < _rd) { local.realDay = _rd; local.real_day = _rd; _chg = true; }
+            if (_dic && Number(local.dayInCompany || 0) < _dic) { local.dayInCompany = _dic; _chg = true; }
+            if (_chg) {
+              localStorage.setItem("__OD_USER", JSON.stringify(local));
+              try { if (_rd) { const _gk = "__OD_DAYGATE_" + local.email; const _sv = JSON.parse(localStorage.getItem(_gk) || "null") || {}; if (!(_sv.floor >= _rd)) localStorage.setItem(_gk, JSON.stringify({ ..._sv, floor: _rd, from: "identity_rpc" })); } } catch (e) {}
+              const _f3 = "__OD_ID_RELOAD_" + local.email;
+              if (!sessionStorage.getItem(_f3)) { sessionStorage.setItem(_f3, "1"); console.log("[hydrate] 가입일/Day 복원, 새로고침"); setTimeout(() => { try { location.reload(); } catch (e) {} }, 50); return; }
+            }
+          }
+        } catch (e) {}
         _odTakeDoneAt(task_progress);   // ★ 2026-10-08 완주 시각 같이 받기 (다른 코드가 보기 전에 떼어 낸다)
 
         // submissions → scenariosCompleted
@@ -26293,6 +26334,7 @@ window.SimApp = App;
               local.isTester = !!u.is_tester;
               local.is_tester = !!u.is_tester;
               if (u.signup_date) { local.signupDate = u.signup_date; local.signup_date = u.signup_date; }
+              if (u.emp_number) { local.empNumber = u.emp_number; local.emp_number = u.emp_number; }
               if (u.name) local.name = u.name;
               // ★ 시즌 2: 레벨·승급 기록 동기화 (다른 기기에서 승급한 경우 반영)
               // 단, 승급 DB 반영이 아직 큐잉 중이면 stale한 DB level(수습)로 되돌리지 않음
