@@ -1,0 +1,415 @@
+{
+ "track": "mgr",
+ "trackName": "과장부터 임원까지 (Day 211~365)",
+ "arc": "역할 뒤집기. 지금까지는 팀장 말에 답했고, 이제는 내가 먼저 보낸다. 한 화는 7 Day, 한 사건이다. Day 1~4 새 틀, Day 5 다시 만나는 표현, Day 6~7 새 틀과 마무리.",
+ "seasons": [
+  {
+   "id": "s1",
+   "rank": "과장",
+   "emoji": "🧭",
+   "theme": "사람",
+   "from": 1,
+   "to": 42
+  },
+  {
+   "id": "s2",
+   "rank": "차장",
+   "emoji": "📊",
+   "theme": "숫자와 연봉",
+   "from": 43,
+   "to": 84
+  },
+  {
+   "id": "s3",
+   "rank": "부장",
+   "emoji": "🌐",
+   "theme": "본사",
+   "from": 85,
+   "to": 119
+  },
+  {
+   "id": "s4",
+   "rank": "임원",
+   "emoji": "🧯",
+   "theme": "위기와 협상",
+   "from": 120,
+   "to": 154
+  }
+ ],
+ "episodes": [
+  {
+   "ep": 1,
+   "title": "첫 팀원 합류",
+   "from": 1,
+   "to": 7
+  }
+ ],
+ "npcs": {
+  "hajun": "정하준, 신입 (내 첫 팀원)",
+  "rookie": "이수민, 2년차 (전 멘티, 이제 내 팀원)",
+  "manager": "김 팀장",
+  "mentor": "차윤아, 동료 (전 사수)",
+  "daniel": "Daniel Park, 런던 본사 Director"
+ },
+ "principle": "퀴즈(mcOptions)와 영작 미션은 반드시 서로 다른 상황, 다른 문장을 쓴다. sampleAnswers[0]에는 word가 그대로 들어간다. tfDay = Day - 210.",
+ "scenarios": [
+  {
+   "tfDay": 1,
+   "ep": 1,
+   "epDay": 1,
+   "word": "up to speed",
+   "frame": "Let me get you up to speed on ~",
+   "pos": "phr.",
+   "meaning": "(현황을) 따라잡은, 파악한",
+   "quizType": "reply",
+   "scene": "09:10. 과장 발령 첫날. 김 팀장이 낯선 얼굴을 데리고 온다. 신입 정하준, 오늘 입사. 210일 전 저 자리에 서 있던 건 너였다.",
+   "npc": "manager",
+   "to": "hajun",
+   "quote": "Hajun starts today, and he reports to you. Remember your own Day 1? Now it's your turn to do the welcoming.",
+   "quoteKo": "하준이 오늘 입사야, 네 팀원이고. 네 Day 1 기억나지? 이제 네가 맞아줄 차례야.",
+   "task": {
+    "promptKo": "하준에게 환영 인사를 하고, 오후에 프로젝트 현황을 알려주겠다고 먼저 보내세요.",
+    "koSentence": "하준님, 환영해요. 오늘 오후에 프로젝트 현황을 알려드릴게요."
+   },
+   "sampleAnswers": [
+    "Welcome aboard, Hajun! Let me get you up to speed on the project this afternoon.",
+    "Welcome to the team! I'll get you up to speed on where the project stands after lunch."
+   ],
+   "mentorTip": "과장 첫날 축하해. 이제부터는 답장이 아니라 네가 먼저 보내는 쪽이야. 신입은 뭘 모르는지도 몰라. 그러니까 물어보길 기다리지 말고 네가 먼저 현황을 깔아줘.",
+   "mentorNuance": "새로 온 사람이나 휴가 다녀온 사람에게 그동안의 상황을 알려줄 때 써. get someone up to speed on 뒤에 주제를 붙여.",
+   "quizPrompt": "2주 휴가에서 돌아온 동료가 묻는다: \"나 없는 동안 뭐가 바뀌었어?\" 뭐라고 답할까?",
+   "mcOptions": [
+    {
+     "text": "Grab a coffee with me, and I'll get you up to speed in ten minutes.",
+     "ko": "커피 한 잔 해요. 10분이면 상황 다 알려줄게요.",
+     "kind": "correct",
+     "note": "정답. 부담 없이 현황을 깔아주는 한 줄이야."
+    },
+    {
+     "text": "Just read all 300 emails, you'll figure it out.",
+     "ko": "메일 300통 다 읽어보면 알게 될 거예요.",
+     "kind": "weak",
+     "note": "알려줄 수 있는데 안 알려주는 건 리더의 말이 아니야."
+    },
+    {
+     "text": "I shall formally brief you on all developments in due course.",
+     "ko": "적절한 시기에 모든 진행 사항을 공식 브리핑하겠습니다.",
+     "kind": "formal",
+     "note": "동료한테 이러면 거리감만 생겨."
+    }
+   ],
+   "buddyAnswers": {
+    "nuance": "speed는 일이 굴러가는 속도야. up to speed는 그 속도에 올라탄 상태.\n그래서 get you up to speed는 '네가 팀 속도를 따라잡게 해줄게'라는 뜻이야.",
+    "example": "• \"Can you get me up to speed on the Nexa deal?\" (Nexa 건 현황 좀 알려줄 수 있어요?)\n• \"She got up to speed in just a week.\" (그분은 일주일 만에 업무를 다 파악했어요.)",
+    "default": "과장 첫 화. Day 1에 네가 들었던 환영을 이제 네가 해줄 차례야."
+   }
+  },
+  {
+   "tfDay": 2,
+   "ep": 1,
+   "epDay": 2,
+   "word": "feel free to",
+   "frame": "Feel free to ~",
+   "pos": "phr.",
+   "meaning": "편하게 ~하세요",
+   "quizType": "reply",
+   "scene": "14:20. 하준이 한 시간째 같은 문서만 보고 있다. 옆자리 수민이 슬랙으로 조용히 알려준다.",
+   "npc": "rookie",
+   "to": "hajun",
+   "quote": "Hajun's been staring at the same doc for an hour. I don't think he knows he's allowed to ask.",
+   "quoteKo": "하준 씨가 한 시간째 같은 문서만 보고 있어요. 물어봐도 된다는 걸 모르는 것 같아요.",
+   "task": {
+    "promptKo": "하준에게 모르는 건 언제든 물어봐도 된다고 먼저 말을 걸어주세요.",
+    "koSentence": "모르는 게 있으면 언제든 편하게 물어봐요."
+   },
+   "sampleAnswers": [
+    "Feel free to ask me anything, anytime.",
+    "If anything's unclear, feel free to ping me. No question is too small."
+   ],
+   "mentorTip": "신입한테 '질문 있어요?'는 닫힌 문이야. 대답은 늘 '없습니다'거든. feel free to는 문을 열어두는 말이야. 허락을 미리 줘버리는 거지.",
+   "mentorNuance": "상대가 눈치 보지 않고 행동하게 허락해줄 때 써. 뒤에 동사원형을 바로 붙여.",
+   "quizPrompt": "회의 끝에 팀원들에게 초안을 공유했다. 의견을 편하게 달라고 하려면?",
+   "mcOptions": [
+    {
+     "text": "Feel free to leave comments directly in the doc.",
+     "ko": "문서에 바로 편하게 코멘트 남겨주세요.",
+     "kind": "correct",
+     "note": "정답. 어디에 어떻게 하면 되는지까지 열어줬어."
+    },
+    {
+     "text": "Don't touch the doc unless it's important.",
+     "ko": "중요한 게 아니면 문서 건드리지 마세요.",
+     "kind": "weak",
+     "note": "이러면 아무도 의견을 안 줘."
+    },
+    {
+     "text": "You are hereby permitted to submit remarks.",
+     "ko": "이에 의견 제출을 허가합니다.",
+     "kind": "formal",
+     "note": "허락은 맞는데 법원 같아."
+    }
+   ],
+   "buddyAnswers": {
+    "nuance": "free는 '막는 게 없는' 상태야. feel free to는 '막는 사람 없으니 마음대로 해'라는 뜻.\n명령이 아니라 허락이라서, 윗사람이 쓰면 문턱을 낮추는 말이 돼.",
+    "example": "• \"Feel free to push back if this doesn't work.\" (안 맞으면 편하게 반대 의견 주세요.)\n• \"Feel free to grab time on my calendar.\" (제 캘린더에 편하게 시간 잡으세요.)",
+    "default": "리더의 첫 번째 일은 물어봐도 되는 분위기를 만드는 거야."
+   }
+  },
+  {
+   "tfDay": 3,
+   "ep": 1,
+   "epDay": 3,
+   "word": "point person",
+   "frame": "You'll be the point person for ~",
+   "pos": "n.",
+   "meaning": "담당자, 창구가 되는 사람",
+   "quizType": "reply",
+   "scene": "10:05. 런던의 Daniel이 메일을 보냈다. 주간 리포트를 누가 맡는지 묻는다. 지금까지는 네가 했던 일이다.",
+   "npc": "daniel",
+   "to": "hajun",
+   "quote": "Quick one. Now that you've moved up, who's handling the weekly report on your side?",
+   "quoteKo": "짧게 하나만요. 승진하셨으니, 그쪽 주간 리포트는 이제 누가 맡나요?",
+   "task": {
+    "promptKo": "하준에게 이번 주부터 주간 리포트 담당을 맡긴다고 알려주세요.",
+    "koSentence": "이번 주부터 하준님이 주간 리포트 담당자예요."
+   },
+   "sampleAnswers": [
+    "Starting this week, you'll be the point person for the weekly report.",
+    "I'd like you to be the point person for the weekly report from now on."
+   ],
+   "mentorTip": "일을 맡길 때 '이것 좀 도와줘'랑 '네가 담당이야'는 전혀 달라. 앞의 건 심부름이고 뒤의 건 자리야. 첫 주에 작은 자리 하나를 주면 사람이 빨리 자라.",
+   "mentorNuance": "어떤 일의 문의와 연락이 모이는 한 사람을 정할 때 써. point person for 뒤에 일 이름을 붙여.",
+   "quizPrompt": "고객사에서 \"앞으로 계약 관련 문의는 누구에게 하면 되나요?\"라고 묻는다. 뭐라고 답할까?",
+   "mcOptions": [
+    {
+     "text": "Sumin is your point person for anything contract-related.",
+     "ko": "계약 관련은 전부 수민님이 담당 창구예요.",
+     "kind": "correct",
+     "note": "정답. 한 사람을 딱 찍어줘야 상대가 안 헤매."
+    },
+    {
+     "text": "Just ask whoever is around.",
+     "ko": "그냥 근처에 있는 사람 아무나한테 물어보세요.",
+     "kind": "weak",
+     "note": "담당이 없다는 말로 들려."
+    },
+    {
+     "text": "Inquiries shall be directed to the designated liaison officer.",
+     "ko": "문의는 지정된 연락 담당관에게 하시기 바랍니다.",
+     "kind": "formal",
+     "note": "뜻은 같은데 관공서 안내문이야."
+    }
+   ],
+   "buddyAnswers": {
+    "nuance": "point는 '가리키는 지점'이야. point person은 그 일에 대해 모두가 가리키는 한 사람.\nmanager처럼 직급이 아니라 역할이라서, 신입도 point person이 될 수 있어.",
+    "example": "• \"Who's the point person on this?\" (이 건 담당자가 누구예요?)\n• \"I'll be your point person during the migration.\" (이전 작업 동안은 제가 담당 창구예요.)",
+    "default": "맡긴다는 건 일을 넘기는 게 아니라 이름표를 달아주는 거야."
+   }
+  },
+  {
+   "tfDay": 4,
+   "ep": 1,
+   "epDay": 4,
+   "word": "shadow",
+   "frame": "Why don't you shadow ~?",
+   "pos": "v.",
+   "meaning": "(배우려고) 옆에서 따라다니며 지켜보다",
+   "quizType": "reply",
+   "scene": "16:40. 목요일에 Sarah Chen 분기 리뷰 준비 회의가 잡혔다. 김 팀장이 지나가다 한마디 던진다.",
+   "npc": "manager",
+   "to": "hajun",
+   "quote": "Thursday's QBR prep might be a good one for the new guy to watch. Your call.",
+   "quoteKo": "목요일 QBR 준비 회의, 신입이 지켜보기 딱 좋을 것 같은데. 네가 정해.",
+   "task": {
+    "promptKo": "하준에게 목요일 회의에서 수민을 따라다니며 지켜보라고 제안하세요.",
+    "koSentence": "목요일 QBR 준비 회의에서 수민님 옆에서 지켜보는 게 어때요?"
+   },
+   "sampleAnswers": [
+    "Why don't you shadow Sumin in Thursday's QBR prep?",
+    "I'd like you to shadow Sumin on Thursday and see how a QBR comes together."
+   ],
+   "mentorTip": "신입한테 회의는 '들어와'가 아니라 '누구 옆에서 뭘 봐'까지 말해줘야 해. shadow는 책임 없이 배우는 자리를 만들어주는 말이야. 실수할 걱정 없이 보게 해줘.",
+   "mentorNuance": "일을 배우려고 선배 옆에 붙어서 지켜볼 때 써. shadow 뒤에 사람을 바로 붙여.",
+   "quizPrompt": "다음 달부터 고객 응대를 맡게 될 동료가 걱정한다: \"한 번도 안 해봤는데요.\" 뭐라고 제안할까?",
+   "mcOptions": [
+    {
+     "text": "You can shadow me on a few calls first, then take one yourself.",
+     "ko": "먼저 제 통화 몇 번 옆에서 지켜보고, 그다음에 직접 해봐요.",
+     "kind": "correct",
+     "note": "정답. 보고 나서 해보는 순서를 만들어줬어."
+    },
+    {
+     "text": "You'll learn when something goes wrong.",
+     "ko": "뭔가 잘못되면 그때 배우게 될 거예요.",
+     "kind": "weak",
+     "note": "이건 방치야."
+    },
+    {
+     "text": "A period of supervised observation is hereby recommended.",
+     "ko": "감독하의 관찰 기간을 권고합니다.",
+     "kind": "formal",
+     "note": "같은 말인데 인사 규정집 같아."
+    }
+   ],
+   "buddyAnswers": {
+    "nuance": "shadow는 그림자야. 그림자처럼 말없이 옆에 붙어 다니는 거.\n직접 하는 게 아니라 지켜보는 거라서, 신입 교육이나 인수인계 초반에 자주 나와.",
+    "example": "• \"I shadowed the sales team for a week.\" (일주일 동안 영업팀을 따라다니며 배웠어요.)\n• \"Can I shadow you on the client call?\" (고객사 통화 때 옆에서 지켜봐도 될까요?)",
+    "default": "가르치는 가장 쉬운 방법은 보여주는 거야."
+   }
+  },
+  {
+   "tfDay": 5,
+   "ep": 1,
+   "epDay": 5,
+   "word": "stakeholder",
+   "frame": "A stakeholder is anyone who ~",
+   "pos": "n.",
+   "meaning": "이해관계자",
+   "quizType": "reply",
+   "revisit": 1,
+   "scene": "11:15. 다시 만나는 표현. 하준이 조심스럽게 메시지를 보낸다. Day 1에 네가 처음 들었던 바로 그 단어다.",
+   "npc": "hajun",
+   "to": "hajun",
+   "quote": "Sorry, quick question. Everyone keeps saying \"stakeholder.\" Who exactly do they mean?",
+   "quoteKo": "죄송한데 짧은 질문 하나만요. 다들 stakeholder라고 하시는데, 정확히 누구를 말하는 건가요?",
+   "task": {
+    "promptKo": "Day 1에 배운 그 단어를 이번엔 네가 설명해주세요. 같이 지도를 그려보자는 제안까지.",
+    "koSentence": "이해관계자는 이 프로젝트에 영향을 받는 사람 전부예요. 같이 정리해봐요."
+   },
+   "sampleAnswers": [
+    "A stakeholder is anyone affected by this project. Let's map them out together.",
+    "Good question. A stakeholder is anyone who has a say in or is affected by our work."
+   ],
+   "mentorTip": "기억나? Day 1에 김 팀장이 stakeholder map부터 그리자고 했던 거. 그때 받아 적던 단어를 이제 네가 풀어주고 있어. 아는 것과 설명할 수 있는 건 다른 실력이야.",
+   "mentorNuance": "Day 1 표현이야. 이번엔 듣는 쪽이 아니라 정의해주는 쪽에서 써봐. A stakeholder is anyone who 뒤에 설명을 붙여.",
+   "quizPrompt": "새 프로젝트 킥오프 전날, 팀원에게 준비를 부탁한다. 가장 과장다운 한 줄은?",
+   "mcOptions": [
+    {
+     "text": "Before the kickoff, list the key stakeholders and what each one cares about.",
+     "ko": "킥오프 전에 핵심 이해관계자와 각자 신경 쓰는 걸 정리해줘요.",
+     "kind": "correct",
+     "note": "정답. 누구인지와 무엇을 원하는지까지 시켰어."
+    },
+    {
+     "text": "Stakeholders are not our problem.",
+     "ko": "이해관계자는 우리 알 바 아니에요.",
+     "kind": "weak",
+     "note": "Day 1의 김 팀장이 들으면 한숨 쉬어."
+    },
+    {
+     "text": "Kindly enumerate all parties holding vested interests.",
+     "ko": "기득 이해를 가진 모든 당사자를 열거해 주시기 바랍니다.",
+     "kind": "formal",
+     "note": "맞는 말인데 계약서 문장이야."
+    }
+   ],
+   "buddyAnswers": {
+    "nuance": "210일 전엔 이 단어를 받아 적었지. 이제는 신입에게 설명해주는 자리야.\nstake를 쥔 사람, 그러니까 이 일에 걸린 게 있는 사람 전부야.",
+    "example": "• \"Who are the key stakeholders here?\" (여기 핵심 이해관계자가 누구예요?)\n• \"Let's keep the stakeholders in the loop.\" (이해관계자들에게 계속 공유합시다.)",
+    "default": "다시 만나는 표현. 같은 단어인데 앉은 자리가 달라졌어."
+   }
+  },
+  {
+   "tfDay": 6,
+   "ep": 1,
+   "epDay": 6,
+   "word": "reach out",
+   "frame": "Don't hesitate to reach out if ~",
+   "pos": "phr. v.",
+   "meaning": "(도움을 구하려고) 연락하다",
+   "quizType": "reply",
+   "scene": "17:50. 하준이 Daniel에게 지난주 파일을 잘못 보냈다. 혼자 수습하려다 한 시간을 썼다.",
+   "npc": "hajun",
+   "to": "hajun",
+   "quote": "I'm so sorry about the wrong file. I didn't want to bother you with something this small.",
+   "quoteKo": "파일 잘못 보낸 거 정말 죄송합니다. 이런 사소한 걸로 귀찮게 해드리고 싶지 않았어요.",
+   "task": {
+    "promptKo": "혼내지 말고, 막히면 바로 연락하라고 말해주세요.",
+    "koSentence": "막히면 주저 말고 연락해요. 그러라고 제가 있는 거예요."
+   },
+   "sampleAnswers": [
+    "Don't hesitate to reach out if you get stuck. That's what I'm here for.",
+    "Next time, reach out right away. Small things are exactly what I'm here for."
+   ],
+   "mentorTip": "신입의 첫 실수 때 네가 하는 말이 그 팀의 규칙이 돼. 여기서 혼내면 다음 실수는 숨겨. reach out을 쉽게 만들어줘. 실수보다 늦게 아는 게 더 비싸.",
+   "mentorNuance": "도움이나 정보를 구하려고 먼저 연락할 때 써. 메일 끝인사로도 흔해. reach out to 뒤에 사람을 붙일 수 있어.",
+   "quizPrompt": "파트너사에 제안서를 보내는 메일의 마지막 줄. 가장 자연스러운 건?",
+   "mcOptions": [
+    {
+     "text": "Please reach out if you have any questions about the proposal.",
+     "ko": "제안서에 궁금한 점이 있으면 연락 주세요.",
+     "kind": "correct",
+     "note": "정답. 비즈니스 메일 끝인사의 정석이야."
+    },
+    {
+     "text": "Don't contact me unless it's urgent.",
+     "ko": "급한 일 아니면 연락하지 마세요.",
+     "kind": "weak",
+     "note": "문을 닫아버리는 끝인사야."
+    },
+    {
+     "text": "Should any query arise, kindly initiate correspondence forthwith.",
+     "ko": "문의 사항 발생 시 즉시 서신을 개시하여 주시기 바랍니다.",
+     "kind": "formal",
+     "note": "19세기 편지야."
+    }
+   ],
+   "buddyAnswers": {
+    "nuance": "reach는 손을 뻗는 거야. reach out은 손을 밖으로 뻗어 누군가에게 닿는 것.\ncontact보다 따뜻해서, 도움을 청하거나 먼저 다가갈 때 써.",
+    "example": "• \"I'll reach out to legal today.\" (오늘 법무팀에 연락해볼게요.)\n• \"Thanks for reaching out.\" (연락 주셔서 감사해요.)",
+    "default": "좋은 팀은 실수가 없는 팀이 아니라 실수를 빨리 말하는 팀이야."
+   }
+  },
+  {
+   "tfDay": 7,
+   "ep": 1,
+   "epDay": 7,
+   "word": "off to a great start",
+   "frame": "You're off to a great start with ~",
+   "pos": "phr.",
+   "meaning": "출발이 아주 좋은",
+   "quizType": "reply",
+   "scene": "16:00. 하준이 첫 주간 리포트를 올렸다. 손볼 곳은 있지만 뼈대가 좋다. 과장으로서의 첫 주가 끝나간다.",
+   "npc": "hajun",
+   "to": "hajun",
+   "quote": "Here's my first weekly report. I'm honestly not sure it's good enough.",
+   "quoteKo": "첫 주간 리포트 올렸습니다. 솔직히 이 정도면 되는지 잘 모르겠어요.",
+   "task": {
+    "promptKo": "첫 리포트를 구체적으로 칭찬하고 한 주를 마무리해주세요.",
+    "koSentence": "이 리포트로 출발이 아주 좋아요. 다음 주도 이대로 가요."
+   },
+   "sampleAnswers": [
+    "You're off to a great start with this report. Keep it up next week.",
+    "Honestly, you're off to a great start. The structure is clear and easy to follow."
+   ],
+   "mentorTip": "첫 주 끝에 듣는 한마디가 그 사람의 첫 달을 정해. 칭찬은 '잘했어'에서 끝내지 말고 뭐가 좋았는지 하나만 찍어줘. 과장 첫 주, 너도 출발이 좋아.",
+   "mentorNuance": "일이나 사람의 시작이 좋을 때 써. off to a great start with 뒤에 무엇에서 출발이 좋은지 붙여.",
+   "quizPrompt": "새 분기 첫 달 실적이 목표를 넘었다. 팀 전체 회의를 여는 첫 문장으로 좋은 건?",
+   "mcOptions": [
+    {
+     "text": "We're off to a great start this quarter, so let's keep the momentum going.",
+     "ko": "이번 분기 출발이 아주 좋아요. 이 흐름을 이어갑시다.",
+     "kind": "correct",
+     "note": "정답. 칭찬하고 바로 다음 방향까지 줬어."
+    },
+    {
+     "text": "One good month means nothing.",
+     "ko": "한 달 잘한 건 아무 의미 없어요.",
+     "kind": "weak",
+     "note": "회의 시작부터 김이 빠져."
+    },
+    {
+     "text": "Preliminary indicators suggest a favorable commencement.",
+     "ko": "예비 지표는 양호한 개시를 시사합니다.",
+     "kind": "formal",
+     "note": "칭찬인지 보고서인지 모르겠어."
+    }
+   ],
+   "buddyAnswers": {
+    "nuance": "off는 출발선을 떠났다는 뜻이야. 달리기에서 And they're off! 할 때 그 off.\noff to a great start는 '출발이 좋다'. 끝난 평가가 아니라 계속 가라는 응원이 담겨 있어.",
+    "example": "• \"The project is off to a great start.\" (프로젝트가 순조롭게 출발했어요.)\n• \"We got off to a rough start, but we recovered.\" (출발은 삐걱했지만 만회했어요.)",
+    "default": "EP 1 끝. 첫 팀원과 첫 주를 보냈어. 다음 화에선 처음으로 큰 일을 맡겨볼 거야."
+   }
+  }
+ ]
+}

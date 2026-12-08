@@ -3085,6 +3085,8 @@ const CHARACTERS = {
   park: { id: "park", name: "박 대리", role: "동기 · 옆자리", avatar: "박", color: "#B89968", note: "번역 부탁이 잦음. 점심 메이트." },
   hr: { id: "hr", name: "인사팀", role: "12F", avatar: "HR", color: "#8A8579", note: "공지 발송 담당." },
   alex: { id: "alex", name: "Alex Chen", role: "Nexa · BD Lead", avatar: "A", color: "#2D6E8A", note: "파트너사 협상 카운터파트. 웃으면서 만만치 않음." },
+  // 2026-12-08 (개발 뷰): Day 211+ 과장 시즌의 첫 팀원
+  hajun: { id: "hajun", name: "정하준", role: "신입 / 내 첫 팀원", avatar: "정", color: "#4A6E8A", note: "과장 발령 첫날 합류한 신입. 성실한데 물어보는 걸 어려워함." },
   rookie: { id: "rookie", name: "이수민", role: "신입 · 내 멘티", avatar: "이", color: "#5C8A4A", note: "피플 TF에서 내가 온보딩을 맡은 신입. 눈치 빠르지만 영어 슬랙 앞에서 얼어붙음." },
 };
 
@@ -6336,7 +6338,9 @@ const _resolvedDay = (_isInternal && _localUser?.devDayOverride === true)
 // 진도 분모는 단계마다 바뀜: 수습 1-30(/30), 사원 31-60(/60), 대리 트랙 61-90(/90).
 // 랭크: 수습(1-30) → 사원(31-89) → Day 90 완주 시 대리 승진.
 // ★ 대리(Day 91+)부터는 TF 시대 포함 근속 분모 210 (90 + 4트랙x30)
-const _dayCap = _resolvedDay <= 30 ? 30 : (_resolvedDay <= 60 ? 60 : (_resolvedDay <= 90 ? 90 : 210));
+// ★ 2026-12-08 (개발 뷰): Day 211+ 과장 시즌. 분모를 365로 (회원 화면은 그대로 210)
+const _mgrDevOn = (() => { try { return _isInternal && localStorage.getItem("__OD_NEXT") === "1"; } catch (e) { return false; } })();
+const _dayCap = _resolvedDay <= 30 ? 30 : (_resolvedDay <= 60 ? 60 : (_resolvedDay <= 90 ? 90 : ((_resolvedDay > 210 && _mgrDevOn) ? 365 : 210)));
 const _progressRankId = _resolvedDay >= 90 ? "senior" : (_resolvedDay >= 31 ? "fulltime" : "probation");
 // ★ 직급 유지 원칙 (2026-08-25): DB에서 이미 승급된 회원(level.id)은 진도가 뒤처져도
 //   강등해 보이지 않는다. 직급은 유지하고, 진도는 따로 표기한다.
@@ -7850,7 +7854,7 @@ function UnlockChip({ k, rd }) {
 const _POP_ORDER = {
   // 🚪 접속하자마자
   // ★ 2026-10-17 (개발 뷰): 투어(첫 출근 · 정직원 모드 가이드)와 진급 결과 흐름도 같은 줄에 선다. 예전엔 줄 밖이라 EXP 팝업과 같이 떴다.
-  "tour": 5, "retire-d7": 10, "notice-personal": 20, "promo-flow": 25, "promo-ceremony": 30, "senior": 40, "promo-eval-wait": 45, "tf-select": 50, "absence": 60, "first-week": 70,
+  "tour": 5, "retire-d7": 10, "notice-personal": 20, "promo-flow": 25, "promo-ceremony": 30, "senior": 40, "promo-eval-wait": 45, "tf-select": 50, "mgr-appoint": 52, "absence": 60, "first-week": 70,
   // ✅ 오늘 일정 끝낸 뒤
   "exp": 110,
   // ★ 2026-10-24 (개발 뷰): 👋 첫 주 웰컴 (Day 1~5)도 오늘 일정 끝낸 뒤로 (사용자 요청). EXP 바로 다음, 출근 환경 세팅(120) 앞.
@@ -9778,6 +9782,31 @@ function HomePage({ setActive, openScene, openMemo, setViewingDay }) {
       today = { ...today,
         scene: `[${_meta.emoji} ${_meta.name}] 첫 임무를 준비 중이에요. 콘텐츠가 도착하는 대로 여기에 뜹니다. 그동안 지난 표현 복습을 추천해요. (아래는 Day 90 내용)`,
       };
+    }
+  }
+  // ── ★ 2026-12-08 (개발 뷰): Day 211+ 과장~임원 시즌. TF 4개를 다 끝낸 뒤에는 data/mgr-scenarios.json 에서 오늘 콘텐츠를 가져온다.
+  //    한 화 = 7 Day. tfDay = Day - 210. 회원 화면은 그대로 (예전처럼 Day 90 폴백).
+  if (_isDevNext() && !_tfNow2.track && _tfViewDay > 210) {
+    try { _mgrLoad(); } catch (e) {}
+    const _md = window.__TF_SCN.mgr; const _mN = _tfViewDay - 210;
+    if (_md && typeof _md === "object" && _md.scenarios) {
+      const raw = _md.scenarios.find(x => x.tfDay === _mN);
+      const _se = (_md.seasons || []).find(x => _mN >= x.from && _mN <= x.to) || { rank: "과장", emoji: "🧭" };
+      if (raw) {
+        const _nk = CHARACTERS[raw.npc] ? raw.npc : 'manager';
+        today = {
+          day: _tfViewDay, tags: raw.tags || ["leadership", _se.rank],
+          word: raw.word, pos: raw.pos || "", meaning: raw.meaning, phonetic: "",
+          scene: `[${_se.emoji} ${_se.rank} / EP ${raw.ep} / DAY ${raw.epDay}/7] ` + raw.scene,
+          npc: _nk, quote: raw.quote, quoteKo: raw.quoteKo || "",
+          sampleAnswer: (raw.sampleAnswers || [])[0] || "", sampleAnswers: raw.sampleAnswers || [],
+          mentorTip: raw.mentorTip, mentorNuance: raw.mentorNuance, mcOptions: raw.mcOptions, buddyAnswers: raw.buddyAnswers,
+          task: { to: CHARACTERS[raw.to] ? raw.to : _nk, channel: "slack-dm", promptKo: (raw.task || {}).promptKo || "", koSentence: (raw.task || {}).koSentence || "" },
+          _tfInfo: { id: "mgr", name: _se.rank + " EP " + raw.ep, emoji: _se.emoji, tfDay: raw.epDay, of: 7, frame: raw.frame || "", revisit: !!raw.revisit, quizPrompt: raw.quizPrompt || "", quoteKo: raw.quoteKo || "" },
+        };
+      } else if (today) {
+        today = { ...today, scene: `[${_se.emoji} ${_se.rank}] 다음 화를 준비 중이에요. 도착하는 대로 여기에 떠요. (아래는 Day 90 내용이에요)` };
+      }
     }
   }
   const npc = today ? CHARACTERS[today.npc] : null;
@@ -14134,7 +14163,8 @@ function SceneCard({ scenario, npc, onOpen, checkinDone, onStartDay, done, scena
         <div style={{ position: "absolute", top: 12, right: 12, zIndex: 2 }}>
           <div className={"stamp small" + (done ? " blue" : "")} style={{ fontSize: done ? "10px" : "7px", letterSpacing: "0.02em" }}>{done ? "DONE" : "PENDING"}</div>
         </div>
-        <div className="scene-card-tag">{scenario._tfInfo ? `오늘의 시추에이션 · ${scenario._tfInfo.name} DAY ${scenario._tfInfo.tfDay}/30` : `오늘의 시추에이션 · DAY ${scenario.day}`}</div>
+        <div className="scene-card-tag">{scenario._tfInfo ? `오늘의 시추에이션 · ${scenario._tfInfo.name} DAY ${scenario._tfInfo.tfDay}/${scenario._tfInfo.of || 30}` : `오늘의 시추에이션 · DAY ${scenario.day}`}</div>
+        {scenario._tfInfo && scenario._tfInfo.frame ? <div style={{ margin: "8px 28px 0", fontSize: _fs(12.5), fontWeight: 700, color: "var(--orange)" }}>{scenario._tfInfo.revisit ? "다시 만나는 표현" : "오늘의 틀"} : <b>{scenario._tfInfo.frame}</b></div> : null}
         <div className="scene-card-body">
           <div className="scs-label">오늘의 표현</div>
           {scenario.word
@@ -14187,7 +14217,8 @@ function SceneCard({ scenario, npc, onOpen, checkinDone, onStartDay, done, scena
       <div style={{ position: "absolute", top: 12, right: 12, zIndex: 2 }}>
         <div className={"stamp small" + (done ? " blue" : "")} style={{ fontSize: done ? "10px" : "7px", letterSpacing: "0.02em" }}>{done ? "DONE" : "PENDING"}</div>
       </div>
-      <div className="scene-card-tag">{scenario._tfInfo ? `오늘의 시추에이션 · ${scenario._tfInfo.name} DAY ${scenario._tfInfo.tfDay}/30` : `오늘의 시추에이션 · DAY ${scenario.day}`}</div>
+      <div className="scene-card-tag">{scenario._tfInfo ? `오늘의 시추에이션 · ${scenario._tfInfo.name} DAY ${scenario._tfInfo.tfDay}/${scenario._tfInfo.of || 30}` : `오늘의 시추에이션 · DAY ${scenario.day}`}</div>
+        {scenario._tfInfo && scenario._tfInfo.frame ? <div style={{ margin: "8px 28px 0", fontSize: _fs(12.5), fontWeight: 700, color: "var(--orange)" }}>{scenario._tfInfo.revisit ? "다시 만나는 표현" : "오늘의 틀"} : <b>{scenario._tfInfo.frame}</b></div> : null}
       <div className="scene-card-body">
         <div className="scene-word-line">오늘의 어휘 표현 : <b className="scene-word-line-word">{scenario.word}</b>{scenario.meaning ? <span className="scene-word-line-ko"> · {scenario.meaning}</span> : null}</div>
         <div className="scene-card-time">{scenario.tags.map(t => "#" + t).join("  ")}</div>
@@ -22671,6 +22702,17 @@ function _tfLoadScenarios(forceId) {
 }
 window.__odLoadTf = _tfLoadScenarios;
 _tfLoadScenarios();
+// ★ 2026-12-08 (개발 뷰): Day 211+ 과장~임원 시즌 콘텐츠. TF 와 같은 저장소(__TF_SCN.mgr)에 넣어 미니미션 보기 풀도 그대로 쓴다.
+function _mgrLoad() {
+  try {
+    if (!_isDevNext() || window.__TF_SCN.mgr) return;
+    window.__TF_SCN.mgr = 'loading';
+    fetch('data/mgr-scenarios.json?v=20261208a')
+      .then(r => r.ok ? r.json() : null)
+      .then(d => { window.__TF_SCN.mgr = d || 'missing'; window.dispatchEvent(new Event('tf-scn-loaded')); })
+      .catch(() => { window.__TF_SCN.mgr = 'missing'; window.dispatchEvent(new Event('tf-scn-loaded')); });
+  } catch (e) {}
+}
 
 // ── TF 발령 신청서: 대리 승진 후 1회. 30일 완주 시 남은 트랙 재선택에도 재사용 ──
 // === 첫 주 웰컴 팝업 (Day 1~5): 프레임은 회사 첫 주, 내용물은 매일 하나씩 실전 꿀팁 ===
@@ -23304,6 +23346,8 @@ function _pgCatalog2(email) {
       { label: "3 / 4 발령", render: (c) => <PPAppoint kind="p90" ok={13} total={15} miss={["scope creep"]} onNext={c} onClose={c} /> },
       { label: "4 / 4 진급 리포트", render: (c) => <PPReportIssued kind="p90" from={31} to={90} ok={13} total={15} onOpen={c} onClose={c} /> },
       { label: "TF 신청서 · 첫 TF", sub: "줄 50 · 접속하자마자", render: (c) => <PPTfPick done={[]} onClose={c} /> }] },
+    { day: 211, name: "🧭 과장 발령 (Day 211)", when: "Day 211 첫 접속, 1번", cond: "개발 뷰 전용. TF 4개를 다 끝내고 Day 211에 들어오면 떠요. 닫으면 다시 안 떠요. 과장 시즌이 Day 210까지와 무엇이 다른지 알려줘요.", queue: 52, tm: "in", v: [
+      { label: "과장 발령", sub: "줄 52 / 접속하자마자", render: (c) => <PPMgrAppoint onClose={c} /> }] },
     { day: 120, name: "🤝 TF 수료 흐름 (인포그래픽)", when: "TF 마지막 날(120 · 150 · 180 · 210) → 다음 날 신청서", cond: "그날 일정을 끝내면 수료 평가가 떠요. 평가(15문항 + 롤플레이) → 수료 → 수료 리포트. 다음 날(121 · 151 · 181) 다음 TF 신청서.", queue: "135 · 50", tm: "수료 평가는 일정 끝낸 뒤 · 다음 TF 신청서는 접속하자마자", v: [
       { label: "TF Day 30 · 수료 평가", sub: "줄 135", render: (c) => <PPEvalIntro T={TTF} onGo={c} onReview={c} onClose={c} /> },
       { label: "평가 날 다음 접속 · 안 넘어감", sub: "줄 45 · 접속하자마자 · 평가 날 일정을 어제 이전에 끝냈는데 안 봤을 때 · 볼 때까지 접속마다", render: (c) => <PPEvalIntro T={Object.assign({}, TTF, { wait: true })} onGo={c} onReview={c} onClose={c} /> },
@@ -23823,6 +23867,30 @@ function PPAppoint({ kind, ok, total, miss, onNext, onClose }) {
   );
 }
 // 진급 리포트 발급 (사원 · 대리 · TF 수료)
+// ★ 2026-12-08 (개발 뷰): Day 211 과장 발령. Day 210 까지와 무엇이 달라지는지 한 번 알려준다.
+function PPMgrAppoint({ onClose }) {
+  const lad = ["대리", "과장", "차장", "부장", "임원"];
+  const svg = _ppSvg(170, lad.map((l, i) => '<rect x="' + (24 + i * 66) + '" y="' + (128 - i * 22) + '" width="58" height="' + (28 + i * 22) + '" rx="6" fill="' + (i === 1 ? _PPK.OR : i > 1 ? "#fff" : _PPK.OR2) + '" stroke="' + (i === 1 ? _PPK.INK : _PPK.LN) + '" stroke-width="' + (i === 1 ? 2 : 1) + '"/>' + _ppT(53 + i * 66, 148 - i * 22, l, 12, i === 1 ? 800 : 600, i <= 1 ? "#fff" : _PPK.MU, "middle")).join("")
+    + _ppT(53 + 66, 96, "▼ 지금", 11, 800, _PPK.OR, "middle"));
+  const rows = [
+    ["✉️", "이제는 내가 먼저 보내요", "팀원에게 일을 맡기고, 피드백을 주고, 본사에 보고해요."],
+    ["🧩", "하루에 문장 틀 하나를 익혀요", "리더는 어려운 단어보다 말을 꺼내는 틀로 일해요."],
+    ["🎬", "7 Day가 한 화로 이어져요", "한 화가 사건 하나예요. 5일째에는 예전 표현을 다시 만나요."],
+    ["🪜", "시즌마다 승진 심사가 있어요", "과장, 차장, 부장, 임원 순서로 Day 365까지 올라가요."],
+  ];
+  return (
+    <PPShell onClose={onClose}>
+      <PpIll svg={svg} />
+      <div className="hd" style={{ paddingTop: 12 }}><span className="eb">인사 발령 / DAY 211</span><h2>오늘부로 <em>과장</em>입니다</h2></div>
+      <div className="bd">
+        <div style={{ display: "grid", gap: 10, margin: "4px 0 14px" }}>
+          {rows.map((r, i) => <div key={i} style={{ display: "flex", gap: 10, alignItems: "flex-start", textAlign: "left" }}><span style={{ fontSize: _fs(18), lineHeight: 1.2 }}>{r[0]}</span><div><b style={{ display: "block", fontSize: _fs(13.5) }}>{r[1]}</b><span style={{ fontSize: _fs(12), color: "var(--ink-soft)", lineHeight: 1.5 }}>{r[2]}</span></div></div>)}
+        </div>
+        <button className="btn t" onClick={onClose}>첫 팀원 만나러 가기 →</button>
+      </div>
+    </PPShell>
+  );
+}
 function PPReportIssued({ kind, from, to, ok, total, tfName, retro, onOpen, onClose }) {
   let D = {}; try { D = _agData({ from, to }); } catch (e) {}
   const items = [["출근부", (D.doneN || 0) + "칸"], ["모은 표현", String(D.doneN || 0)], ["잘 쓴 문장", String((D.best || []).length)], [kind === "tf" ? "수료 평가" : "진급 테스트", (ok != null ? ok : "-") + "/" + (total || 15)], ["사수 편지", "1통"]];
@@ -25511,6 +25579,12 @@ function App() {
   const _slCeremony = usePopSlot("promo-ceremony", !!_showCeremony);
   const _slSenior = usePopSlot("senior", !!_showS3Checkpoint);
   const _slTf = usePopSlot("tf-select", !!_showTfSelect);
+  // ★ 2026-12-08 (개발 뷰): Day 211 과장 발령 안내. 접속하자마자 줄(52), 한 번만.
+  const _MGR_AP_KEY = "__OD_MGR_APPOINT_" + ((_localUserNow && _localUserNow.email) || "guest");
+  const [_mgrApSeen, _setMgrApSeen] = useState(() => { try { return localStorage.getItem(_MGR_AP_KEY) === "1"; } catch (e) { return true; } });
+  const _showMgrAp = _isDevNext() && !!_localUserNow && _realDay >= 211 && !_mgrApSeen && !_tf.track && (_tf.done || []).length >= 4;
+  const _slMgrAp = usePopSlot("mgr-appoint", _showMgrAp);
+  const _closeMgrAp = () => { try { localStorage.setItem(_MGR_AP_KEY, "1"); } catch (e) {} _setMgrApSeen(true); };
   const _slFwp = usePopSlot((_isDevNext() && !_fwpForce) ? "first-week-done" : "first-week", !!_fwpDay);   // ★ 2026-10-24 개발 뷰: 오늘 일정 끝낸 뒤 (118)
   const _slSetup = usePopSlot("setup", !!_showSetup);
   const _slTpw = usePopSlot(_tpwForce ? "trial-paid-pv" : "trial-paid", !!_tpwShow);   // ★ 2026-10-30 개발 뷰: Day 8 결제 이유 (126)
@@ -25905,6 +25979,7 @@ function App() {
       {_showCeremony && _slCeremony && <PromotionCeremony realDay={_realDay} />}
       {_showS3Checkpoint && _slSenior && <Season3Checkpoint onClose={_dismissS3} />}
       {_showTfSelect && _slTf && (_isPromoNext() ? (_ppFlowGet() ? null : <PPTfPick done={_tf.done} onClose={() => _setTf(_tfState())} />) : <TrackSelectModal done={_tf.done} onClose={() => _setTf(_tfState())} />)}
+      {_showMgrAp && _slMgrAp && <PPMgrAppoint onClose={_closeMgrAp} />}
       {_forceTest === "tf" && _isInternalTester && <TrackSelectModal done={[]} onClose={() => { try { const u = new URL(location.href); u.searchParams.delete("forcetest"); location.href = u.toString(); } catch (e) { location.reload(); } }} />}
       {/* dev 런처용: ?forcetest=levelup|senior 로 승급/대리 시험 바로 열기 (운영자/Dev만) */}
       {_forceTest === "levelup" && _isInternalTester && <PromotionCeremony realDay={30} />}
