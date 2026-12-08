@@ -8660,11 +8660,18 @@ function MilestoneCard() {
           );
         }
         const _s3 = _rd > 60;   // 시즌 3 (Day 61-90, 대리 승진 트랙)
-        const _target = _s3 ? 90 : 60;
-        const _base = _s3 ? 60 : 30;
-        const _pct = Math.max(3, Math.min(100, Math.round((_rd - _base) / 30 * 100)));
+        // ★ 2026-12-08 (개발 뷰): Day 211+ 는 과장~임원 시즌 카드로. 시즌 끝 승진 심사까지 남은 Day 를 보여준다
+        const _mg = (_isDevNext() && _rd > 210) ? (() => { const n = _rd - 210; const S = [{ r: "과장", nx: "차장", f: 1, t: 42, e: 1 }, { r: "차장", nx: "부장", f: 43, t: 84, e: 7 }, { r: "부장", nx: "임원", f: 85, t: 119, e: 13 }, { r: "임원", nx: "최종", f: 120, t: 155, e: 18 }]; const x = S.find(q => n <= q.t) || S[3]; return Object.assign({}, x, { base: 210 + x.f - 1, target: 210 + x.t, third: (x.t - x.f + 1) >= 42 ? 35 : 28 }); })() : null;
+        const _target = _mg ? _mg.target : (_s3 ? 90 : 60);
+        const _base = _mg ? _mg.base : (_s3 ? 60 : 30);
+        const _pct = Math.max(3, Math.min(100, Math.round((_rd - _base) / (_mg ? (_target - _base) : 30) * 100)));
         const _dLeft = Math.max(0, _target - _rd);
-        const MILESTONES = _s3 ? [
+        const MILESTONES = _mg ? [
+          { d: _mg.base + 7, icon: "🌱", label: "EP " + _mg.e + " 완주" },
+          { d: _mg.base + 21, icon: "⚡", label: "EP " + (_mg.e + 2) + " 완주" },
+          { d: _mg.base + _mg.third, icon: "🔥", label: "EP " + (_mg.e + _mg.third / 7 - 1) + " 완주" },
+          { d: _mg.target, icon: "🪜", label: _mg.nx + " 심사" },
+        ] : _s3 ? [
           { d: 67, icon: "🌱", label: "첫 주 완주" },
           { d: 74, icon: "⚡", label: "절반 돌파" },
           { d: 81, icon: "🔥", label: "80일 달성" },
@@ -8685,12 +8692,12 @@ function MilestoneCard() {
               fontFamily: "inherit", textAlign: "left",
             }}>
               <span style={{ fontSize: _fs(14) }}>{_s3 ? "🎖️" : "👔"}</span>
-              <span style={{ fontSize: _fs(12), fontWeight: 800, color: "var(--ink)", whiteSpace: "nowrap" }}>{_s3 ? "대리 승진 트랙" : "사원 마일스톤"}</span>
+              <span style={{ fontSize: _fs(12), fontWeight: 800, color: "var(--ink)", whiteSpace: "nowrap" }}>{_mg ? _mg.r + " 시즌" : (_s3 ? "대리 승진 트랙" : "사원 마일스톤")}</span>
               <span style={{ flex: 1, height: 5, background: "var(--paper-warm)", border: "1px solid var(--line)", borderRadius: 4, overflow: "hidden", minWidth: 40 }}>
                 <span style={{ display: "block", width: _pct + "%", height: "100%", background: "var(--orange)" }} />
               </span>
               <span style={{ fontSize: _fs(10.5), fontWeight: 800, color: "var(--orange)", whiteSpace: "nowrap" }}>
-                {_dLeft > 0 ? (_s3 ? `대리 승진 D-${_dLeft}` : `면담 D-${_dLeft}`) : (_s3 ? "대리 승진 D-day 🎖️" : "면담 D-day 🌟")}
+                {_mg ? (_dLeft > 0 ? `${_mg.nx} 심사 D-${_dLeft}` : `${_mg.nx} 심사 D-day 🪜`) : (_dLeft > 0 ? (_s3 ? `대리 승진 D-${_dLeft}` : `면담 D-${_dLeft}`) : (_s3 ? "대리 승진 D-day 🎖️" : "면담 D-day 🌟"))}
               </span>
               <span style={{ fontSize: _fs(10), color: "var(--ink-mute)", whiteSpace: "nowrap" }}>▼ 펼치기</span>
             </button>
@@ -8713,8 +8720,8 @@ function MilestoneCard() {
                 fontSize: _fs(10), letterSpacing: "0.16em", fontWeight: 900,
                 color: "var(--orange)", border: "2px solid var(--orange)",
                 padding: "3px 9px", transform: "rotate(0deg)", whiteSpace: "nowrap",
-              }}>{_s3 ? "대리 승진 트랙" : "인사 발령"}</span>
-              <b style={{ fontSize: _fs(14.5), color: "var(--ink)" }}>{_s3 ? "시즌 3, 대리 승진 트랙 🎖️" : "정직원 전환, 사원(Associate) 발령 🎉"}</b>
+              }}>{_mg ? _mg.r + " 시즌" : (_s3 ? "대리 승진 트랙" : "인사 발령")}</span>
+              <b style={{ fontSize: _fs(14.5), color: "var(--ink)" }}>{_mg ? (_mg.nx === "최종" ? "임원 시즌, 마지막 심사까지 🪜" : `${_mg.r} 시즌, ${_mg.nx} 승진 트랙 🪜`) : (_s3 ? "시즌 3, 대리 승진 트랙 🎖️" : "정직원 전환, 사원(Associate) 발령 🎉")}</b>
             </div>
             <div style={{ fontSize: _fs(12), color: "var(--ink-soft)", lineHeight: 1.65, marginBottom: 12, display: _isClean() ? "none" : undefined }}>
               {_s3 ? (
@@ -8747,7 +8754,7 @@ function MilestoneCard() {
                 <div style={{ width: _pct + "%", height: "100%", background: "var(--orange)", transition: "width 0.4s" }} />
               </div>
               <span style={{ fontSize: _fs(10.5), fontWeight: 800, color: "var(--ink-soft)", whiteSpace: "nowrap" }}>
-                {_dLeft > 0 ? (_s3 ? `대리 승진까지 D-${_dLeft}` : `특별 면담까지 D-${_dLeft}`) : (_s3 ? "오늘 대리 승진! 🎖️" : "특별 면담 날이에요! 🌟")}
+                {_mg ? (_dLeft > 0 ? `${_mg.nx} 심사까지 D-${_dLeft}` : `오늘 ${_mg.nx} 심사예요! 🪜`) : (_dLeft > 0 ? (_s3 ? `대리 승진까지 D-${_dLeft}` : `특별 면담까지 D-${_dLeft}`) : (_s3 ? "오늘 대리 승진! 🎖️" : "특별 면담 날이에요! 🌟"))}
               </span>
             </div>
           </div>
@@ -13003,8 +13010,9 @@ function RetPromoSheetAG({ r, preview }) {
     <div ref={boxRef} className="ag-box">
       {zoom < 1 && <div className="ag-hint">📄 리포트는 PC 화면 그대로 보여줘요 · 두 손가락으로 벌려 확대해요</div>}
       {/* 2026-12-01: 아이폰에서는 CSS zoom 을 쓰면 안쪽 리포트가 폭 370px 로 좁게 그려진 채 또 축소됐다(왼쪽 1/3 에만 보임). transform 축소로 바꿔서 안쪽은 항상 1000px 로 그린다. */}
-      <div className="ag-sheet" style={zoom < 1 ? { height: Math.ceil(h * zoom) + 2 } : null}>
-        <div style={zoom < 1 ? { width: 1000, transform: "scale(" + zoom + ")", transformOrigin: "0 0" } : null}>
+      {/* 2026-12-08: 축소한 안쪽(폭 1000px)이 바깥 칸을 넓혀서 폭이 다시 900 을 넘고, 원래 크기로 돌아갔다가 또 축소되며 깜빡였다. 안쪽을 absolute 로 띄워 바깥 폭에 영향을 못 주게 한다 */}
+      <div className="ag-sheet" style={zoom < 1 ? { height: Math.ceil(h * zoom) + 2, position: "relative" } : null}>
+        <div style={zoom < 1 ? { width: 1000, transform: "scale(" + zoom + ")", transformOrigin: "0 0", position: "absolute", left: 0, top: 0 } : null}>
           <iframe ref={frRef} title="진급 리포트" srcDoc={html} scrolling="no" onLoad={() => { size(); setTimeout(size, 700); }} style={{ height: h }} />
         </div>
       </div>
@@ -22722,7 +22730,7 @@ function _mgrLoad() {
   try {
     if (!_isDevNext() || window.__TF_SCN.mgr) return;
     window.__TF_SCN.mgr = 'loading';
-    fetch('data/mgr-scenarios.json?v=20261208c')
+    fetch('data/mgr-scenarios.json?v=20261208d')
       .then(r => r.ok ? r.json() : null)
       .then(d => { window.__TF_SCN.mgr = d || 'missing'; window.dispatchEvent(new Event('tf-scn-loaded')); })
       .catch(() => { window.__TF_SCN.mgr = 'missing'; window.dispatchEvent(new Event('tf-scn-loaded')); });
