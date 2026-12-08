@@ -1,6 +1,10 @@
 <!doctype html>
 <html lang="ko">
 <head>
+<script>
+/* 2026-12-08 카톡 인앱 브라우저는 로그인이 안 남아서, 카톡에서 열면 기본 브라우저(사파리·크롬)로 바로 넘긴다. 끄려면 _KX_LIVE=false. 주소에 kx=0 이 있으면 넘기지 않는다 */
+(function(){var _KX_LIVE=true;try{var ua=navigator.userAgent||"";if(_KX_LIVE&&/KAKAOTALK/i.test(ua)&&!/[?&]kx=0(&|$)/.test(location.search)){location.href="kakaotalk://web/openExternal?url="+encodeURIComponent(location.href);}}catch(e){}})();
+</script>
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-8117WHRMS4"></script>
 <script>
