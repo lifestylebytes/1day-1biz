@@ -16979,10 +16979,18 @@ function MyPage({ setActive, setViewingDay }) {
               if (sd && !isNaN(sd.getTime())) {
                 const ed = new Date(sd.getTime() + (_cardDays - 1) * 86400000);
                 const f = (d) => d.getFullYear() + "." + String(d.getMonth() + 1).padStart(2, "0") + "." + String(d.getDate()).padStart(2, "0");
-                return "유효기간 · " + f(sd) + " ~ " + f(ed) + ` (${card.ko})`;
+                // ★ 2026-12-08: "유효기간" 이라고 쓰니 이용권이 한 달짜리인 줄 오해했다 (12/8 문의). 직급 기간이라고 밝히고, 진짜 이용권 만료일을 옆에 붙인다.
+                let _mem = "";
+                try {
+                  const _lu = JSON.parse(localStorage.getItem("__OD_USER") || "null") || {};
+                  const _me = _lu.membershipEndsAt || _lu.membership_ends_at || null;
+                  const _md = _me ? new Date(_me) : null;
+                  if (_md && !isNaN(_md.getTime())) _mem = " / " + (String(_lu.cohort || "").startsWith("trial") ? "체험 " : "이용권 ") + f(_md) + "까지";
+                } catch (e) {}
+                return `${card.ko} 기간 · ` + f(sd) + " ~ " + f(ed) + _mem;
               }
             } catch (e) {}
-            return "유효기간 · 2026.04.16 ~ 2026.05.15 (수습)";
+            return "수습 기간 · 입사일부터 30일";
           })()}</span>
           {!_cardEarned && <span style={{ fontWeight: 800, color: "var(--ink-mute)" }}>{_cardGraduated ? "🎓 수료한 직급" : `📌 완주 ${_cardPhaseDone} / ${_cardPhaseTotal}일 · 이어서 채울 수 있어요`}</span>}
         </div>
@@ -17083,7 +17091,7 @@ function MyPage({ setActive, setViewingDay }) {
           const isTrial = cohort.startsWith("trial");
           const dLeft = Math.ceil((end.getTime() - Date.now()) / 86400000);
           const f = (d) => d.getFullYear() + "." + String(d.getMonth() + 1).padStart(2, "0") + "." + String(d.getDate()).padStart(2, "0") + " (" + ["일","월","화","수","목","금","토"][d.getDay()] + ")";
-          const isMonthly = !isTrial && !(_u.preferences && (_u.preferences.plan_months || _u.preferences.plan === "intern" || _u.preferences.plan === "regular" || _u.preferences.plan === "fast" || _u.preferences.plan === "exec"));
+          const isMonthly = !isTrial && !!_u.preferences && !(_u.membership_cancel_reason === "docurise_pass" || _u.membershipCancelReason === "docurise_pass") && !(_u.preferences && (_u.preferences.plan_months || _u.preferences.plan === "intern" || _u.preferences.plan === "regular" || _u.preferences.plan === "fast" || _u.preferences.plan === "exec"));
           const gradRaw = _u.ubc10GradUntil || (_u.preferences && _u.preferences.ubc10_grad_until) || null;
           const grad = gradRaw ? new Date(gradRaw) : null;
           return (
@@ -26165,6 +26173,18 @@ window.SimApp = App;
         // ★ 2026-12-08: 가입일이나 사번이 없는 프로필(쿠키 복원)은 이메일만으로 되살린다.
         //   1) get_user_identity RPC(있으면): signup_date · real_day · day_in_company. 2) 없으면 서버 기록의 가장 이른 시각을 가입일 대용으로.
         //   가입일이 생기면 달력 Day 가 살아나고, 한 번 새로고침해서 바로 그 Day 로 연다.
+        // ★ 2026-12-08: 이용권 만료일/플랜이 로컬에 없으면(쿠키 복원 프로필) 이메일만으로 받는다. 사원증 탭 "구독 정보 > 이용 기간" 줄과 만료 게이트가 이 값을 본다.
+        try {
+          if (!(local.membership_ends_at || local.membershipEndsAt) && window.OD.client) {
+            const q0 = await window.OD.client.rpc('get_membership_status', { p_email: local.email });
+            const r0 = q0 && !q0.error && q0.data ? (Array.isArray(q0.data) ? q0.data[0] : q0.data) : null;
+            if (r0 && r0.found !== false && (r0.membership_ends_at || r0.cohort)) {
+              if (r0.membership_ends_at) { local.membership_ends_at = r0.membership_ends_at; local.membershipEndsAt = r0.membership_ends_at; }
+              if (r0.cohort) local.cohort = r0.cohort;
+              localStorage.setItem("__OD_USER", JSON.stringify(local));
+            }
+          }
+        } catch (e) {}
         try {
           const _needSd = !(local.signupDate && !isNaN(Date.parse(local.signupDate)));
           const _needEmp = !(local.empNumber || local.emp_number);
@@ -26284,6 +26304,7 @@ window.SimApp = App;
               local.membership_cancel_at = u.membership_cancel_at || null;
               local.membershipCancelAt = u.membership_cancel_at || null;
               local.cohort = u.cohort;
+              if (u.preferences && typeof u.preferences === 'object') local.preferences = { plan: u.preferences.plan || null, plan_months: u.preferences.plan_months || null };   // 이용 기간 줄이 월 구독/기간권을 구분하는 데만 쓴다 (금액 등은 내려받지 않는다)
               // ★ 2026-12-08: 서버 가입일이 이 기기 가입일과 다르면(없거나 오늘로 잡혀 있으면) 서버 값으로 바꾸고 한 번 새로고침.
               //   달력 Day(_autoDay)가 가입일에서 나오는데, 이게 1 로 굳으면 완주해도 다음 Day 가 영영 안 열린다 (12/8 Day 1 신고).
               let _sdCal = 0;
