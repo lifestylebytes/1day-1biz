@@ -6077,6 +6077,7 @@ try { [SCENARIOS, SCENARIOS_V2, LUNCH_SCRIPTS, LUNCH_SCRIPTS_V2, RECAP_DATA, REC
 // 사용자가 학습 안 해도 매일 자정(KST)이 지나면 다음 day 자동 공개.
 // 운영자/Dev는 dayInCompany를 수동으로 +/- 가능 (operator.html 또는 dev 패널).
 const _todayKST = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' });
+window.__odLoadedAt = new Date().toISOString();   // 피드백 진단용: 이 화면을 연 시각
 const _signupKST = _localUser?.signupDate
   ? new Date(_localUser.signupDate).toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' })
   : _todayKST;
@@ -6106,10 +6107,22 @@ const _daysSince = Math.floor((Date.parse(_todayKST) - Date.parse(_signupKST)) /
   const _kstNow = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' });
   const _check = () => {
     try {
-      if (_kstNow() === _todayKST) return;
-      const typing = document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
+      const ae = document.activeElement;
+      // ★ 2026-12-08: 빈 입력칸에 커서만 가 있는 건 "입력 중"이 아니다. 예전엔 어제 열어둔 답장칸에 포커스만 남아 있어도 새로고침을 영영 미뤘다.
+      const typing = ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName) && String(ae.value || "").trim().length > 0;
       if (typing) return;
-      location.reload();
+      if (_kstNow() !== _todayKST) { location.reload(); return; }
+      // ★ 2026-12-08: 날짜는 그대로인데 게이트가 화면보다 앞서 있으면(다른 기기/브라우저에서 끝낸 Day 가 서버에서 복원된 뒤 화면만 옛 Day) 조용히 새로고침.
+      //   오늘 끝내서 '다음 Day 열기' 를 기다리는 경우(__odNeedsAdvance)는 건드리지 않는다. 운영자가 dev 패널로 Day 를 고정한 경우도 제외.
+      try {
+        if (_isInternal && _localUser && _localUser.devDayOverride === true) return;
+        const g = window.__odGateNow ? Number(window.__odGateNow()) : 0;
+        const cur = Number((window.__SIM && window.__SIM.USER && window.__SIM.USER.realCurrentDay) || 0);
+        if (g && cur && g > cur && !(window.__odNeedsAdvance && window.__odNeedsAdvance())) {
+          const _f = "__OD_GATE_RELOAD_" + _todayKST + "_" + g;
+          if (!sessionStorage.getItem(_f)) { sessionStorage.setItem(_f, "1"); location.reload(); }
+        }
+      } catch (e) {}
     } catch (e) {}
   };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') _check(); });
@@ -22409,7 +22422,24 @@ function FeedbackModal({ onClose }) {
           day: USER.currentDay || null,
           category,
           message: text,
-          context: { page: location.pathname, ua: navigator.userAgent.slice(0, 200) },
+          context: { page: location.pathname, ua: navigator.userAgent.slice(0, 200), diag: (() => {
+            // ★ 2026-12-08: "Day 가 안 넘어가요" 류 신고를 기기 없이도 판독하려고 그 순간의 게이트 상태를 같이 남긴다 (개인정보 없음)
+            try {
+              const em = USER.email || "";
+              const gk = JSON.parse(localStorage.getItem("__OD_DAYGATE_" + em) || "null") || {};
+              const tk = (d) => { try { const o = JSON.parse(localStorage.getItem("__OD_TASKS_DAY_" + d) || "{}"); return Object.keys(o).filter(k => o[k] === true && k.charAt(0) !== "_").join(","); } catch (e) { return ""; } };
+              const cur = USER.realCurrentDay || USER.currentDay || 0;
+              return {
+                cur, viewing: USER.currentDay, gate: window.__odGateNow ? window.__odGateNow() : null, auto: window.__odAutoDay || null,
+                needsAdvance: window.__odNeedsAdvance ? window.__odNeedsAdvance() : null,
+                floor: gk.floor || null, from: gk.from || null, acked: (gk.acked || []).slice(-5),
+                serverRealDay: USER.realDay || USER.real_day || null,
+                tasks: { [cur]: tk(cur), [cur + 1]: tk(cur + 1) }, ts: localStorage.getItem("__OD_TASKS_DAY_" + cur + "_ts") || null,
+                standalone: !!(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || !!navigator.standalone,
+                loadedAt: window.__odLoadedAt || null, kst: new Date().toLocaleString("en-CA", { timeZone: "Asia/Seoul" }),
+              };
+            } catch (e) { return { err: String(e).slice(0, 80) }; }
+          })() },
         });
         if (!r.ok) throw new Error(r.error || "전송 실패");
       }
@@ -26501,6 +26531,8 @@ window.SimApp = App;
     if (_isInternal && _localUser.devDayOverride === true) return;
     const day = Number(_resolvedDay) || 0;
     if (!day) return;
+    // ★ 2026-12-08: 서버가 아는 Day 보다 낮은 값은 보내지 않는다 (기록 없는 새 브라우저/기기가 Day 1 을 올려 다른 기기까지 끌어내리던 구멍)
+    try { const _srv = Number(_localUser.realDay || _localUser.real_day || 0); if (_srv && day < _srv) return; } catch (e) {}
     let tries = 0;
     const tick = () => {
       try {
@@ -26684,7 +26716,14 @@ window.SimApp = App;
         });
       } catch (e) {}
 
-      if (cooldownOk && (dataChanged || taskChanged)) {
+      // ★ 2026-12-08: 복원 결과 게이트가 화면 Day 보다 앞서면(다른 브라우저에서 끝낸 Day) 그것만으로도 새로고침
+      let gateChanged = false;
+      try {
+        const g = window.__odGateNow ? Number(window.__odGateNow()) : 0;
+        const cur = Number((window.__SIM && window.__SIM.USER && window.__SIM.USER.realCurrentDay) || 0);
+        if (g && cur && g > cur && !(window.__odNeedsAdvance && window.__odNeedsAdvance())) gateChanged = true;
+      } catch (e) {}
+      if (cooldownOk && (dataChanged || taskChanged || gateChanged)) {
         sessionStorage.setItem(HYDRATE_KEY, String(now));
         console.log("[hydrate] DB와 차이 발견, 화면 갱신 위해 새로고침");
         setTimeout(() => location.reload(), 200);
