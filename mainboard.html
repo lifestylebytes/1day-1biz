@@ -26832,6 +26832,8 @@ window.SimApp = App;
       // ★ 2026-12-08: 복원 결과 게이트가 화면 Day 보다 앞서면(다른 브라우저에서 끝낸 Day) 그것만으로도 새로고침
       let gateChanged = false;
       try {
+        // ★ 2026-12-08: 운영자가 dev 패널로 Day 를 고정한 경우는 화면 Day 가 고정값이라 게이트와 영영 안 맞는다. 검사하지 않는다 (무한 새로고침 방지. 1분 검사와 같은 기준)
+        if (_isInternal && _localUser && _localUser.devDayOverride === true) throw 0;
         const g = window.__odGateNow ? Number(window.__odGateNow()) : 0;
         const cur = Number((window.__SIM && window.__SIM.USER && window.__SIM.USER.realCurrentDay) || 0);
         if (g && cur && g > cur && !(window.__odNeedsAdvance && window.__odNeedsAdvance())) gateChanged = true;
