@@ -16055,6 +16055,21 @@ function InboxPage({ openMemo }) {
   const [tab, setTab] = useState(() => { try { return sessionStorage.getItem("__OD_RET_INBOX_TAB") || "memo"; } catch (e) { return "memo"; } });
   const pick = (t) => { setTab(t); try { sessionStorage.setItem("__OD_RET_INBOX_TAB", t); } catch (e) {} };
   const ret = _RET_ON();
+  const _inboxRow = n => {
+          const c = CHARACTERS[n.from];
+          return (
+            <button key={n.id} className={"inbox-row " + (n.unread ? "unread" : "")} onClick={() => openMemo(n)}>
+              <div className="memo-from-avatar" style={{ background: c.color }}>{c.avatar}</div>
+              <div className="inbox-from">{c.name}{!_isClean() && <><br/><small style={{ color: "var(--ink-mute)", fontWeight: 500 }}>{c.role}</small></>}</div>
+              <div className="inbox-subject">
+                <span className={"memo-tag " + (n.tag === "필수" ? "req" : "")}>{n.tag}</span>
+                {n.subject}
+                <small>· {n.preview.slice(0, 40)}…</small>
+              </div>
+              <div className="inbox-date">{n.date}</div>
+            </button>
+          );
+        };
   return (
     <div>
       <div className="desk-header">
@@ -16073,23 +16088,16 @@ function InboxPage({ openMemo }) {
       {(<div className={ret ? "ret-inbox-right" : ""}>
       {ret && <div className="ret-growth-head">📣 공지글 {!_isClean() && <small>인사팀·유버디가 올린 안내</small>}</div>}
 
+      {/* 2026-12-08 버디님 요청: 1:1 답장이 공지글 사이에 섞여 있으면 공지처럼 보여 놀란다. 공지글 아래 따로 칸으로 뺀다 */}
       <div className="inbox-list">
-        {NOTICES.map(n => {
-          const c = CHARACTERS[n.from];
-          return (
-            <button key={n.id} className={"inbox-row " + (n.unread ? "unread" : "")} onClick={() => openMemo(n)}>
-              <div className="memo-from-avatar" style={{ background: c.color }}>{c.avatar}</div>
-              <div className="inbox-from">{c.name}{!_isClean() && <><br/><small style={{ color: "var(--ink-mute)", fontWeight: 500 }}>{c.role}</small></>}</div>
-              <div className="inbox-subject">
-                <span className={"memo-tag " + (n.tag === "필수" ? "req" : "")}>{n.tag}</span>
-                {n.subject}
-                <small>· {n.preview.slice(0, 40)}…</small>
-              </div>
-              <div className="inbox-date">{n.date}</div>
-            </button>
-          );
-        })}
+        {NOTICES.filter(n => !n.isDirect).map(_inboxRow)}
       </div>
+      {NOTICES.some(n => n.isDirect) && <>
+        <div className="ret-growth-head" style={{ marginTop: 24 }}>💬 1:1 답장 {!_isClean() && <small>내가 보낸 문의에 온 답장</small>}</div>
+        <div className="inbox-list">
+          {NOTICES.filter(n => n.isDirect).map(_inboxRow)}
+        </div>
+      </>}
       </div>)}
       </div>
     </div>
