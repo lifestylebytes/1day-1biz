@@ -1271,6 +1271,9 @@ span.ret-hud-item { cursor: default; }
 .ret-shop-ico { font-size: min(30px * var(--fs, 1), 30px + var(--fsk, 0px)); line-height: 1; }
 .ret-shop-name { font-size: min(15px * var(--fs, 1), 15px + var(--fsk, 0px)); font-weight: 900; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .ret-shop-have { font-size: min(10.5px * var(--fs, 1), 10.5px + var(--fsk, 0px)); font-weight: 800; color: var(--orange); background: rgba(216,90,42,0.10); padding: 1px 7px; border-radius: 999px; }
+/* ★ 2026-12-08 (개발 뷰): 오늘 결근을 막을 수 있는 아이템 표시 */
+.ret-shop-now { font-size: min(10.5px * var(--fs, 1), 10.5px + var(--fsk, 0px)); font-weight: 800; color: #2f7a3a; background: rgba(47,122,58,0.12); padding: 1px 7px; border-radius: 999px; margin-left: 4px; white-space: nowrap; }
+.ret-shop-item.can-now { border-color: rgba(47,122,58,0.55); box-shadow: 0 0 0 2px rgba(47,122,58,0.12); }
 .ret-shop-desc { font-size: min(12.5px * var(--fs, 1), 12.5px + var(--fsk, 0px)); color: var(--ink-soft); line-height: 1.55; flex: 1; }
 .ret-shop-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; }
 .ret-shop-foot > b { font-size: min(15px * var(--fs, 1), 15px + var(--fsk, 0px)); color: var(--orange); }
@@ -11502,6 +11505,79 @@ function _retNeedsQuizFirst(email) {
 }
 function _retMarkQuizDone(email) { const d = _retDebuff(email); if (d && d.date === _tyTodayISO()) _retDebuffPatch(email, { quizDone: true }); }
 
+// ── ★ 2026-12-08 (개발 뷰): 복지몰에서 '지금 사용하기' ──
+//   배경: 결근 아이템은 접속할 때 뜨는 결근 팝업에서만 쓸 수 있었고, 그 팝업은 '내 목표 진행 중'인 사람에게만 떴다.
+//   그래서 목표를 막 달성한 직후 결근한 회원은 아이템을 사도 쓸 곳이 없었다 (12/8 1:1 문의).
+//   B) 오늘 결근 판정(1~7일)이 있고 아직 안 막았으면, 그날 자정까지 복지몰에서 바로 쓸 수 있다.
+//   C) 더 높은 아이템으로 낮은 결근도 막는다 (휴가로 1~2일, 연차로 1일). 이때는 더 싼 아이템 안내 팝업을 먼저 띄운다.
+const _RET_DEF_RANK = { extend: 1, annual: 2, vacay: 3 };
+const _RET_DEF_FOR_LV = { 1: "extend", 2: "annual", 3: "vacay" };
+// 오늘 아이템으로 막을 수 있는 결근 판정 (없으면 null)
+function _retDefendableToday(email) {
+  try {
+    if (!_isDevNext() || !_RET_ON()) return null;
+    const d = _retDebuff(email || _retEmail());
+    if (!d || d.date !== _tyTodayISO()) return null;
+    if (!(d.level >= 1 && d.level <= 3) || !(d.gap >= 1 && d.gap <= 7)) return null;
+    if (d.defended) return null;
+    return d;
+  } catch (e) { return null; }
+}
+// 이 아이템이 오늘 결근을 막을 수 있나 (같은 등급이거나 더 높은 등급)
+function _retCanUseNow(email, id) {
+  const d = _retDefendableToday(email); if (!d) return false;
+  const r = _RET_DEF_RANK[id]; return !!r && r >= d.level;
+}
+// 결근일을 출근으로 채워 넣는다 (결근 팝업의 defendWith 와 같은 동작)
+function _retDefendNow(email, id) {
+  const rec = _retDefendableToday(email); if (!rec) return { ok: false, why: "오늘은 막을 결근이 없어요" };
+  if (!_retCanUseNow(email, id)) return { ok: false, why: "이 아이템으로는 오늘 결근을 못 막아요" };
+  if (!_retInvUse(email, id)) return { ok: false, why: "아이템이 없어요" };
+  const _defDates = [];
+  try {
+    const att = _retLoad("ATT", email, { dates: [] }); if (!Array.isArray(att.dates)) att.dates = [];
+    const today = _tyTodayISO();
+    for (let i = 1; i <= rec.gap; i++) {
+      const d = _retAddDays(today, -i); _defDates.push(d);
+      if (att.dates.indexOf(d) < 0) att.dates.push(d);
+      try { _retAwardExp(email, "att:" + d, 0, "출근 인정 (" + id + ")", d + "T03:00:00.000Z", null, "task", { silent: true }); } catch (e2) {}
+    }
+    _retSave("ATT", email, att);
+  } catch (e) {}
+  const g = _retGoal(email); if (g && g.status === "failed" && g.failedAt && String(g.failedAt).slice(0, 10) === _tyTodayISO()) { g.status = "active"; delete g.failedAt; _retSave("GOAL", email, g); }
+  try {
+    if (_defDates.length && email && email !== "guest" && window.OD && window.OD.enabled && window.OD.logItemUse) {
+      const _dd = _defDates.slice().sort();
+      window.OD.logItemUse(email, id, _dd).then(r => { if (!r || !r.ok) window.OD.pushOutbox && window.OD.pushOutbox({ type: "item", email, item: id, dates: _dd }); }).catch(() => {});
+    }
+  } catch (e) {}
+  _retDebuffPatch(email, { defended: id, seen: true, defDates: _defDates, usedFrom: "shop" });
+  return { ok: true, gap: rec.gap };
+}
+// 더 높은 아이템을 쓰려 할 때 뜨는 안내 팝업 (회원이 눌러야만 뜨는 팝업이라 자동 팝업 줄에는 세우지 않는다)
+function RetUseNowWarn({ gap, useId, fitId, fitOwned, onUse, onFit, onClose }) {
+  const use = RET_PERKS.find(x => x.id === useId) || {}; const fit = RET_PERKS.find(x => x.id === fitId) || {};
+  const diff = Math.max(0, (use.cost || 0) - (fit.cost || 0));
+  return (
+    <div className="modal-bg" style={{ zIndex: 9172 }} onClick={onClose}>
+      <div className="ret-pop" onClick={e => e.stopPropagation()} style={{ textAlign: "left", position: "relative" }}>
+        <div style={{ fontSize: _fs(36), lineHeight: 1 }}>⚠️</div>
+        <div className="ret-shop-name" style={{ fontSize: _fs(17), marginTop: 10 }}>{fit.icon} {fit.name}로도 막을 수 있어요</div>
+        <div style={{ fontSize: _fs(13.5), color: "var(--ink-soft)", lineHeight: 1.7, marginTop: 8 }}>
+          이번 결근은 <b>{gap}일</b>이라 {fit.icon} {fit.name}({fit.cost}P)로 충분해요.<br />
+          {use.icon} {use.name}({use.cost}P)를 쓰면 <b>{diff}P</b> 더 쓰는 셈이에요.
+          {fitOwned ? <><br />지금 {fit.name} <b>{fitOwned}장</b>을 갖고 있어요.</> : null}
+        </div>
+        <div style={{ display: "flex", gap: 8, marginTop: 16, flexWrap: "wrap", justifyContent: "flex-end" }}>
+          <button className="btn btn-ghost btn-mini" onClick={onClose}>취소</button>
+          {onFit && <button className="btn btn-ghost btn-mini" onClick={onFit}>{fit.name} {fitOwned ? "쓰기" : "사서 쓰기"}</button>}
+          <button className="btn btn-primary btn-mini" onClick={onUse}>그래도 사용하기</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── 리컨실: 저장된 기록을 훑어서 아직 안 준 EXP/복지P 를 준다 (멱등). 홈이 뜰 때·일정이 바뀔 때 호출. ──
 function _retReconcile(opts) {
   if (!_RET_ON() && !_RET_SHADOW) return;
@@ -12291,6 +12367,21 @@ function RetPerkShopPage({ setActive }) {
     setMsg(r.ok ? "✅ " + it.name + " 구매했어요" + (it.id === "pdf" ? " · 아래 'PDF 받기' 를 누르면 인쇄 창이 열려요" : it.note ? " · " + it.note.replace(/^⚠️ /, "") : "") : "⚠️ " + r.why);
     return !!r.ok;
   };
+  // ★ 2026-12-08 (개발 뷰): 오늘 결근을 복지몰에서 바로 막기. 더 높은 아이템이면 안내 팝업 먼저.
+  const [warn, setWarn] = React.useState(null);
+  const useNow = (id, force) => {
+    const d = _retDefendableToday(email); if (!d) { setMsg("⚠️ 오늘은 막을 결근이 없어요"); setWarn(null); return; }
+    const it = RET_PERKS.find(x => x.id === id); if (!it) return;
+    const fitId = _RET_DEF_FOR_LV[d.level];
+    if (!force && id !== fitId) { setWarn({ gap: d.gap, useId: id, fitId }); return; }
+    setWarn(null);
+    if (!((Number(_retInv(email)[id]) || 0) > 0)) {
+      if (!confirm(it.icon + " " + it.name + " · " + it.cost.toLocaleString() + "P\n\n갖고 있는 " + it.name + "이(가) 없어서 사서 바로 써요.\n지금 " + wp.toLocaleString() + "P → " + Math.max(0, wp - it.cost).toLocaleString() + "P 남아요.\n\n살까요?")) return;
+      const b = _retBuy(email, id); if (!b.ok) { setMsg("⚠️ " + b.why); return; }
+    }
+    const r = _retDefendNow(email, id);
+    setMsg(r.ok ? "✅ " + it.icon + " " + it.name + " 사용 완료 · 결근 " + r.gap + "일이 출근으로 인정돼서 연속 출근이 이어져요" : "⚠️ " + r.why);
+  };
   const usePreview = () => { if (!_retInvUse(email, "preview")) return; try { sessionStorage.setItem("__OD_RET_PREVIEW", "1"); } catch (e) {} try { const r = _qeLoad(email); r.ticket = { usedAt: new Date().toISOString() }; _qeSave(email, r); } catch (e) {} setActive("test"); };
   // 적립 방법 → 그 화면으로 데려가기 (심부름 이동과 같은 방식)
   const go = (nav, sel, evt) => {
@@ -12327,6 +12418,7 @@ function RetPerkShopPage({ setActive }) {
                   : it.id === "preview" && have > 0 ? <button className="btn btn-primary btn-mini" onClick={usePreview}>지금 미리보기</button>
                   : it.id === "pdf" && have > 0 ? <span className="ret-shop-btns"><button className="btn btn-ghost btn-mini" disabled={wp < it.cost} onClick={() => buy(it)} title="1회권 한 장 더 사기">+1</button><button className="btn btn-primary btn-mini" onClick={() => { if (_retPrintWordBook()) setMsg("📄 인쇄 창이 열렸어요 · 대상에서 'PDF로 저장'"); }}>📄 받기 · {have}장</button></span>
                   : it.id === "report" ? <button className="btn btn-primary btn-mini" onClick={() => { setPeek(null); buy(it); }}>아래에서 고르기 ↓</button>
+                  : _retCanUseNow(email, it.id) ? <span className="ret-shop-btns"><button className="btn btn-ghost btn-mini" disabled={wp < it.cost} onClick={() => buy(it)}>{wp < it.cost ? (it.cost - wp).toLocaleString() + "P 부족" : "구매"}</button><button className="btn btn-primary btn-mini" disabled={have <= 0 && wp < it.cost} onClick={() => useNow(it.id)} title={have > 0 ? "갖고 있는 " + it.name + " 1장을 써요" : "사서 바로 써요"}>지금 사용하기</button></span>
                   : <button className="btn btn-primary btn-mini" disabled={wp < it.cost || owned} onClick={() => buy(it)}>{owned ? "보유 중" : (wp < it.cost ? (it.cost - wp).toLocaleString() + "P 부족" : "구매")}</button>);
   };
   const history = [...l.earn.map(e => ({ at: e.at, t: "+" + e.p + "P", label: e.label })), ...l.spend.map(e => ({ at: e.at, t: "-" + e.cost + "P", label: e.title }))]
@@ -12352,9 +12444,9 @@ function RetPerkShopPage({ setActive }) {
           const it = _retPerkOf(it0); const ok = _retItemOpen(it); const have = Number(inv[it.id]) || 0;
           const owned = !it.stack && have > 0;
           return (
-            <div key={it.id} className={"ret-shop-item" + (!ok || it.soon ? " locked" : "")} data-shop={it.id}>
+            <div key={it.id} className={"ret-shop-item" + (!ok || it.soon ? " locked" : "") + (ok && _retCanUseNow(email, it.id) ? " can-now" : "")} data-shop={it.id}>
               <div className="ret-shop-ico">{it.icon}</div>
-              <div className="ret-shop-name">{it.name}{have > 0 && <span className="ret-shop-have">보유 {have}</span>}</div>
+              <div className="ret-shop-name">{it.name}{have > 0 && <span className="ret-shop-have">보유 {have}</span>}{ok && _retCanUseNow(email, it.id) && <span className="ret-shop-now">✅ 지금 사용 가능</span>}</div>
               <div className="ret-shop-desc" style={_isClean() ? { display: "none" } : undefined}>{it.desc}{it.note && <div className="ret-shop-note">{it.note}</div>}
                 {it.id === "pdf" && _retPdfList(email).length > 0 && (
                   <div className="ret-shop-pdfs">{_retPdfList(email).slice().reverse().slice(0, 3).map((r, i) => <a key={i} onClick={() => _odPrintHtml(r.html)} title="무료로 다시 열기">📄 {String(r.at).slice(5, 10).replace("-", ".")} · Day {r.day} · {r.n}개 ↗</a>)}</div>
@@ -12384,8 +12476,9 @@ function RetPerkShopPage({ setActive }) {
             <div className="ret-pop" onClick={e => e.stopPropagation()} style={{ textAlign: "left", position: "relative" }}>
               <button onClick={() => setPeek(null)} title="닫기" style={{ position: "absolute", top: 10, right: 12, background: "transparent", border: "none", fontSize: _fs(18), color: "var(--ink-mute)", cursor: "pointer", fontFamily: "inherit" }}>✕</button>
               <div style={{ fontSize: _fs(40), lineHeight: 1 }}>{it.icon}</div>
-              <div className="ret-shop-name" style={{ fontSize: _fs(18), marginTop: 10 }}>{it.name}{have > 0 && <span className="ret-shop-have">보유 {have}</span>}</div>
+              <div className="ret-shop-name" style={{ fontSize: _fs(18), marginTop: 10 }}>{it.name}{have > 0 && <span className="ret-shop-have">보유 {have}</span>}{_retCanUseNow(email, it.id) && <span className="ret-shop-now">✅ 지금 사용 가능</span>}</div>
               <div style={{ fontSize: _fs(13.5), color: "var(--ink-soft)", lineHeight: 1.65, marginTop: 8 }}>{it.desc}</div>
+              {_retCanUseNow(email, it.id) && (() => { const d = _retDefendableToday(email); return <div className="ret-shop-note" style={{ color: "#2f7a3a" }}>오늘까지 쓸 수 있어요 · 지난 결근 {d.gap}일을 출근으로 인정해서 연속 출근이 이어져요.</div>; })()}
               {it.note && <div className="ret-shop-note">{it.note}</div>}
               {it.id === "pdf" && _retPdfList(email).length > 0 && (
                 <div className="ret-shop-pdfs">{_retPdfList(email).slice().reverse().slice(0, 3).map((r, i) => <a key={i} onClick={() => _odPrintHtml(r.html)} title="무료로 다시 열기">📄 {String(r.at).slice(5, 10).replace("-", ".")} · Day {r.day} · {r.n}개 ↗</a>)}</div>
@@ -12399,6 +12492,9 @@ function RetPerkShopPage({ setActive }) {
           </div>
         );
       })()}
+      {warn && (() => { const fitHave = Number(inv[warn.fitId]) || 0; const fitCost = (RET_PERKS.find(x => x.id === warn.fitId) || {}).cost || 0; return (
+        <RetUseNowWarn gap={warn.gap} useId={warn.useId} fitId={warn.fitId} fitOwned={fitHave}
+          onUse={() => useNow(warn.useId, true)} onFit={(fitHave > 0 || wp >= fitCost) ? () => useNow(warn.fitId, true) : null} onClose={() => setWarn(null)} />); })()}
       {/* ★ 2026-12-04 (개발 뷰): 사내 게시판 EXP 안내처럼 '접는 안내 + 내역 보기 버튼'으로 */}
       {_isClean() ? (
       <div className="ret-shop-how">
@@ -23445,6 +23541,10 @@ function _pgCatalog2(email) {
       { label: "아이템 안 쓰고 → 복습 퀴즈", sub: "결근 뒤 5문제 고정", render: (c) => { const U = (window.__SIM || {}).USER || {}; const td = _qzScn(Number(U.realCurrentDay || U.currentDay) || 1) || ((window.__SIM || {}).SCENARIOS || [])[0]; return <ReviewQuizModal today={td} email={em} attemptNo={1} afterAbsence onFinished={() => {}} onClose={c} />; } },
       { label: "복귀 설문", sub: "줄 160 · 일정 뒤", render: (c) => <RetComebackSurvey rec={{ gap: 8, level: 3 }} hasNext onDone={c} /> },
       { label: "새 목표", sub: "줄 170", render: (c) => <RetNewGoalPopup step="2 / 2" onDone={c} /> }] },
+    { day: 0, name: "⚠️ 더 싼 아이템 안내 (복지몰 지금 사용하기)", when: "결근하고 들어온 날 자정까지, 복지몰에서 '지금 사용하기'를 눌렀을 때 (개발 뷰)", cond: "오늘 결근 판정이 1~7일이고 아직 안 막았을 때 맞는 아이템에 '지금 사용 가능' 표시. 결근 일수보다 높은 아이템(휴가로 1~2일, 연차로 1일)을 누르면 이 팝업이 먼저 떠요. '그래도 사용하기'를 누르면 그 아이템으로 막아요. 회원이 눌러야만 뜨는 팝업이라 줄 밖.", queue: "복지몰 (줄 밖)", v: [
+      { label: "휴가로 2일 결근", render: (c) => <RetUseNowWarn gap={2} useId="vacay" fitId="annual" fitOwned={1} onUse={c} onFit={c} onClose={c} /> },
+      { label: "휴가로 1일 결근", render: (c) => <RetUseNowWarn gap={1} useId="vacay" fitId="extend" fitOwned={0} onUse={c} onFit={c} onClose={c} /> },
+      { label: "연차로 1일 결근", render: (c) => <RetUseNowWarn gap={1} useId="annual" fitId="extend" fitOwned={0} onUse={c} onFit={c} onClose={c} /> }] },
     { day: 0, name: "📦 인수인계 D-7", when: "멤버십 끝나기 7일 전, 세션당 1번", cond: "지금은 꺼져 있어요 (_d7Warning = false). 켜면 이렇게 떠요.", queue: 10, v: [
       { label: "D-7", render: (c) => <RetireD7Popup daysLeft={7} endsAt={new Date(Date.now() + 7 * 86400000)} onClose={c} /> },
       { label: "D-1", render: (c) => <RetireD7Popup daysLeft={1} endsAt={new Date(Date.now() + 86400000)} onClose={c} /> }] },
