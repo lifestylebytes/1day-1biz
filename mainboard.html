@@ -7435,7 +7435,7 @@ function Locker({ active, setActive, user, unread }) {
         <div className="locker-label">Membership</div>
         <button className="locker-link" onClick={_tyOpenUbchall} title="유비챌 상세페이지가 새 탭으로 열려요">
           <span className="locker-link-l" data-errand="ubchall"><span className="locker-link-icon">🔥</span>유비챌 입장</span>
-          <span className="locker-badge" style={{ background: "var(--orange)", color: "#fff" }}>11기 모집중</span>
+          <span className="locker-badge" style={{ background: "var(--orange)", color: "#fff" }}>12기 대기신청중</span>
         </button>
       </div>
 
@@ -25872,7 +25872,8 @@ function App() {
       {_isInternal && <PopupGalleryHost />}
       {_isInternal && <ErrandGalleryHost />}
       {/* ── 메인보드 2 토글 (개발 뷰 켜진 상태에서만). 기존 홈 ↔ 단순 홈 ── */}
-      {_isInternal && _isNextFeature() && (() => {
+      {/* 2026-12-08 버디님: 개발 뷰 버튼이 있으니 홈 2 버튼은 숨긴다. 홈 2 를 켜둔 상태일 때만 끌 수 있게 남긴다. 켜려면 ?home2=1 */}
+      {_isInternal && _isNextFeature() && _isHome2() && (() => {
         const _h2On = _isHome2();
         return (
           <button
