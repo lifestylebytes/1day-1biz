@@ -26173,6 +26173,22 @@ window.SimApp = App;
         // ★ 2026-12-08: 가입일이나 사번이 없는 프로필(쿠키 복원)은 이메일만으로 되살린다.
         //   1) get_user_identity RPC(있으면): signup_date · real_day · day_in_company. 2) 없으면 서버 기록의 가장 이른 시각을 가입일 대용으로.
         //   가입일이 생기면 달력 Day 가 살아나고, 한 번 새로고침해서 바로 그 Day 로 연다.
+        // ★ 2026-12-08: 서버에서 계정이 지워졌으면(회원 탈퇴 영구 파기) 이 기기에 남은 프로필/학습 캐시를 지우고 첫 화면으로 보낸다.
+        //   예전엔 기기에 옛 만료일이 캐시돼 있으면 지운 계정도 그 기기에선 계속 열렸다. 네트워크 오류는 건드리지 않고, 서버가 found:false 라고 분명히 답할 때만.
+        try {
+          if (window.OD.client && !(local.isOperator || local.is_operator || local.isDevMode || local.is_dev_mode)) {
+            const qg = await window.OD.client.rpc('get_membership_status', { p_email: local.email });
+            const rg = qg && !qg.error && qg.data ? (Array.isArray(qg.data) ? qg.data[0] : qg.data) : null;
+            if (rg && rg.found === false) {
+              console.log("[hydrate] 서버에 없는 계정: 이 기기 데이터 지우고 첫 화면으로");
+              try { Object.keys(localStorage).filter(k => k.startsWith("__OD_")).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+              try { document.cookie = "__od_id=; Path=/; Max-Age=0; Secure; SameSite=Lax"; } catch (e) {}
+              try { if (window.OD.signOut) await window.OD.signOut(); } catch (e) {}
+              location.replace("onboarding.html");
+              return;
+            }
+          }
+        } catch (e) {}
         // ★ 2026-12-08: 이용권 만료일/플랜이 로컬에 없으면(쿠키 복원 프로필) 이메일만으로 받는다. 사원증 탭 "구독 정보 > 이용 기간" 줄과 만료 게이트가 이 값을 본다.
         try {
           if (!(local.membership_ends_at || local.membershipEndsAt) && window.OD.client) {
