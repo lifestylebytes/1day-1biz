@@ -6508,6 +6508,9 @@ const _isDevNext = () => {
     return !!(u && (u.isOperator || u.is_operator || u.isDevMode || u.is_dev_mode));
   } catch (e) { return false; }
 };
+// ★ 2026-12-08 화면 글씨 줄이기(회원 피드백, 지흔 12/4 개발 뷰 작업)를 회원에게 라이브. 되돌리려면 false
+const _CLEAN_TEXT_LIVE = true;
+const _isClean = () => _CLEAN_TEXT_LIVE || _isDevNext();
 const _isNextFeature = () => {
   if (_RET_LIVE) return true;
   try {
@@ -6969,7 +6972,7 @@ function getScheduleForDay(day) {
   // ★ 2026-10-30: TF 기간(Day 91+)도 미니 퀴즈. 예전엔 Day 90까지만이라 TF 회원은 5단계 콤보만 풀고 퀴즈 기록(복습 일정 · 틀린 단어 · 운영자 퀴즈 통계)이 하나도 안 남았다.
   //   미니 퀴즈 문제 유형(뜻 · 스펠링 · 조립 · 빈칸)이 콤보와 같고, 어제 단어 · 틀린 단어까지 이어서 나온다. id 는 그대로 "mission" 이라 완료 기록 호환.
   const slot3 = (typeof _isQuizLive === "function" && _isQuizLive())
-    ? { id: variantItem.id, time: "14:00", type: "mini_quiz", title: "미니 퀴즈, 오늘 표현 10문제", note: _isDevNext() ? "" : "뜻·스펠링·문장 조립 + 어제 단어", context: variantItem.context }
+    ? { id: variantItem.id, time: "14:00", type: "mini_quiz", title: "미니 퀴즈, 오늘 표현 10문제", note: "뜻·스펠링·문장 조립 + 어제 단어", context: variantItem.context }
     : variantItem;
   // 4개 고정 슬롯, 출근+단어 / 시추에이션 / Day별 변동 / 일지+퇴근
   return [
@@ -8249,7 +8252,7 @@ function OvertimeCard({ today, tomorrow, email, catchUp }) {
           {_sideProject && (
             <div className="ot-sec">
               <div className="ot-sec-title">🧠 Review Quiz</div>
-              <div className="ot-sec-sub" style={_isDevNext() ? { display: "none" } : undefined}>{catchUp
+              <div className="ot-sec-sub" style={_isClean() ? { display: "none" } : undefined}>{catchUp
                 ? "따라잡는 중엔 본업(오늘 일정)이 먼저예요. 그래도 복습은 몸에 남는 거라 횟수 제한 없이 열어뒀어요. 포인트는 하루 첫 1회만 쌓여요. 내일 미리 쓰기도 아래에서 할 수 있어요."
                 : "무작위가 아니라 복습 일정(1·3·7·14·30·60일)에 맞춘 나만의 테스트예요. 이전 표현 위주, 마지막 문제만 오늘 단어. 여러 번 풀어도 돼요."}</div>
               {attempts.length > 0 && (
@@ -8265,7 +8268,7 @@ function OvertimeCard({ today, tomorrow, email, catchUp }) {
                 <button className="btn btn-primary" onClick={() => setReviewOpen(attempts.length + 1)}>
                   {attempts.length ? "한 번 더 풀기 →" : "Review Quiz 시작 →"}
                 </button>
-                <span style={{ fontSize: _fs(11.5), color: "var(--ink-mute)", display: _isDevNext() ? "none" : undefined }}>
+                <span style={{ fontSize: _fs(11.5), color: "var(--ink-mute)", display: _isClean() ? "none" : undefined }}>
                   {"오늘 복습 예정 표현 " + _qzRevDueDays(day).length + "개"}
                 </span>
               </div>
@@ -8307,9 +8310,9 @@ function OvertimeCard({ today, tomorrow, email, catchUp }) {
             return (
               <div className="ot-sec">
                 <div className="ot-sec-title">🔮 내일 미리 쓰기 <small style={{ fontWeight: 700, color: "var(--ink-mute)" }}>+{RET_EXP.pre} EXP</small></div>
-                <div className="ot-sec-sub" style={_isDevNext() ? { display: "none" } : undefined}>내일 이 말을 영어로 해야 해요. 지금 아는 영어로 한 문장만 써두면, 내일 아침 사수 표현이랑 나란히 비교해 줘요.</div>
+                <div className="ot-sec-sub" style={_isClean() ? { display: "none" } : undefined}>내일 이 말을 영어로 해야 해요. 지금 아는 영어로 한 문장만 써두면, 내일 아침 사수 표현이랑 나란히 비교해 줘요.</div>
                 <div className="ot-pre2">
-                  {!_isDevNext() && <div className="ot-pre2-eyebrow">내일 이 말을 영어로</div>}
+                  {!_isClean() && <div className="ot-pre2-eyebrow">내일 이 말을 영어로</div>}
                   {_tmKoShown ? <div className="ot-pre2-ko">"{_tmKoShown}"</div> : null}
                   <div className="ot-pre2-hint">힌트 · 내일 표현의 뜻: <b>{tomorrow.meaning}</b>{_tmKoHidden ? " · _____ 자리에 들어가요" : ""}</div>
                   {preSaved ? (
@@ -8339,7 +8342,7 @@ function OvertimeCard({ today, tomorrow, email, catchUp }) {
           {tomorrow && tomorrow.word && !_isDevNext() && (
             <div className="ot-sec">
               <div className="ot-sec-title">🔮 내일 미리 쓰기</div>
-              <div className="ot-sec-sub" style={_isDevNext() ? { display: "none" } : undefined}>내일 이 말을 영어로 해야 해요. 지금 아는 표현으로 먼저 써두면, 내일 아침 사수가 정답 표현이랑 나란히 보여줘요.</div>
+              <div className="ot-sec-sub" style={_isClean() ? { display: "none" } : undefined}>내일 이 말을 영어로 해야 해요. 지금 아는 표현으로 먼저 써두면, 내일 아침 사수가 정답 표현이랑 나란히 보여줘요.</div>
               {_sideProject && (
                 <div style={{ margin: "6px 0 10px", padding: "10px 12px", background: "var(--paper-warm)", border: "1px dashed var(--line)", borderRadius: 8 }}>
                   <div style={{ fontSize: _fs(12), fontWeight: 800, color: "var(--ink-soft)", marginBottom: 6 }}>🔮 내일 단어 미리 맞히기 · 뜻: <b style={{ color: "var(--ink)" }}>{tomorrow.meaning}</b></div>
@@ -8378,7 +8381,7 @@ function OvertimeCard({ today, tomorrow, email, catchUp }) {
         <span className="schedule-time">퇴근 후</span>
         <span>
           <span className="schedule-title">🌙 퇴근 후 SIDE PROJECT</span>
-          {!_isDevNext() && <div className="schedule-note">{_rowSub}</div>}
+          {!_isClean() && <div className="schedule-note">{_rowSub}</div>}
         </span>
         <b className={"schedule-status " + (doneCount >= doneTotal && doneTotal > 0 ? "done" : "now")}>{doneCount >= doneTotal && doneTotal > 0 ? "✓ 완료" : doneCount + "/" + doneTotal} {open ? "▲" : "▼"}</b>
       </button>
@@ -8537,7 +8540,7 @@ function MilestoneCard() {
               <b style={{ fontSize: _fs(14.5), color: "var(--ink)" }}>30일 채우면 사원으로 승진해요 🎓</b>
             </div>
             {/* ★ 2026-12-04 (개발 뷰, 회원 피드백 '글씨 줄이기'): 설명 문단은 '더 알아보기'로 접고, 마우스 올리거나 누르면 보이게 */}
-            {_isDevNext() ? (
+            {_isClean() ? (
               <details className="ms-more" style={{ marginBottom: 12 }}>
                 <summary title="수습 30일을 완주하면 정직원 전환, 사원(Associate) 발령이에요. 그날 학습을 마쳐야 다음 Day가 열려요." style={{ display: "inline-block", cursor: "pointer", listStyle: "none", fontSize: _fs(11), fontWeight: 700, color: "var(--ink-mute)", border: "1px solid var(--line)", borderRadius: 999, padding: "2px 10px" }}>ⓘ 더 알아보기</summary>
                 <div style={{ fontSize: _fs(12), color: "var(--ink-soft)", lineHeight: 1.65, marginTop: 8 }}>
@@ -8705,7 +8708,7 @@ function MilestoneCard() {
               }}>{_s3 ? "대리 승진 트랙" : "인사 발령"}</span>
               <b style={{ fontSize: _fs(14.5), color: "var(--ink)" }}>{_s3 ? "시즌 3, 대리 승진 트랙 🎖️" : "정직원 전환, 사원(Associate) 발령 🎉"}</b>
             </div>
-            <div style={{ fontSize: _fs(12), color: "var(--ink-soft)", lineHeight: 1.65, marginBottom: 12, display: _isDevNext() ? "none" : undefined }}>
+            <div style={{ fontSize: _fs(12), color: "var(--ink-soft)", lineHeight: 1.65, marginBottom: 12, display: _isClean() ? "none" : undefined }}>
               {_s3 ? (
                 <>이제 <b style={{ color: "var(--ink)" }}>주도하는 사람의 언어</b>예요. 협상, 설득, 이해관계자 관리, 갈등 중재.
                 Day 90을 완주하면 <b style={{ color: "var(--ink)" }}>대리(Senior Associate)</b>로 승진해요.</>
@@ -8888,7 +8891,7 @@ function AttendCalMini({ onOpenBig, setViewingDay, todayDone }) {
   const _rdNow = USER.realCurrentDay || USER.currentDay || 1;
   const head = (M) => (
     <div className="acx-head">
-      <div>{!_isDevNext() && <span className="acx-eb">출근부<i>›</i></span>}<b className="acx-t">출근 달력</b></div>
+      <div>{!_isClean() && <span className="acx-eb">출근부<i>›</i></span>}<b className="acx-t">출근 달력</b></div>
       {M && <AcxNav ym={ym} setYm={setYm} M={M} />}
     </div>
   );
@@ -8962,7 +8965,7 @@ function AttendCalBig({ onGoDay }) {
     const io = new IntersectionObserver((ents) => { if (ents.some(x => x.isIntersecting)) { try { _tyErrandProof("calbig"); } catch (e) {} io.disconnect(); } }, { threshold: 0.4 });
     io.observe(el); return () => io.disconnect();
   }, [!!st]);
-  if (!st) return <div className="acx acx-big" id="acx-big"><div className="acx-head"><div>{!_isDevNext() && <span className="acx-eb">출근부<i>›</i></span>}<b className="acx-t">출근 달력</b></div></div><div className="acx-load" /></div>;
+  if (!st) return <div className="acx acx-big" id="acx-big"><div className="acx-head"><div>{!_isClean() && <span className="acx-eb">출근부<i>›</i></span>}<b className="acx-t">출근 달력</b></div></div><div className="acx-load" /></div>;
   const data = st.data;
   const wp = _acxWp(USER.email);
   const M = _acxMonth(data, ym, wp);
@@ -8990,7 +8993,7 @@ function AttendCalBig({ onGoDay }) {
   return (
     <div className="acx acx-big" id="acx-big">
       <div className="acx-head">
-        <div>{!_isDevNext() && <span className="acx-eb">출근부<i>›</i></span>}<b className="acx-t">출근 달력</b></div>
+        <div>{!_isClean() && <span className="acx-eb">출근부<i>›</i></span>}<b className="acx-t">출근 달력</b></div>
         <AcxNav ym={ym} setYm={setYm} M={M} />
       </div>
       <div className="acx-tok">
@@ -10179,7 +10182,7 @@ function HomePage({ setActive, openScene, openMemo, setViewingDay }) {
               <div
                 key={row.id}
                 className={"schedule-row " + row.computed}
-                title={_isDevNext() && row.note ? row.note : undefined}
+                title={_isClean() && row.note ? row.note : undefined}
                 onClick={() => row.computed !== "locked" && handleScheduleClick(row, i)}
                 style={{
                   cursor: row.computed === "locked" ? "not-allowed" : "pointer",
@@ -10191,7 +10194,7 @@ function HomePage({ setActive, openScene, openMemo, setViewingDay }) {
                 <span>
                   <span className="schedule-title" style={{ textDecoration: row.computed === "done" ? "line-through" : "none" }}>{row.title}</span>{RET_EXP_BY_SLOT[i] ? <RetExpTag exp={RET_EXP_BY_SLOT[i]} done={row.computed === "done"} bonus={(i === 2 && _retQzBonusOn()) ? RET_QZ_BONUS.perfect : 0} /> : null}
                   {/* ★ 2026-12-04 (개발 뷰, 회원 피드백 '글씨 줄이기'): 일정 설명 줄은 숨기고 마우스 올리면 보이게 */}
-                  {row.note && !_isDevNext() ? <div className="schedule-note">{row.note}</div> : null}
+                  {row.note && (!_isClean() || row.computed === "now") ? <div className="schedule-note">{row.note}</div> : null}
                 </span>
                 <span className={"schedule-status " + row.computed}>
                   {row.computed === "done" ? "✓ 완료" : row.computed === "now" ? "👉 지금" : "🔒 잠금"}
@@ -10206,7 +10209,7 @@ function HomePage({ setActive, openScene, openMemo, setViewingDay }) {
                 ? <OvertimeCard key={"ot-" + USER.currentDay} today={today} tomorrow={SCENARIOS.find(x => x.day === today.day + 1)} email={USER.email} catchUp={_catchUp} />
                 : <div className="ot-card ot-inrow ot-card-locked"><div className="ot-head" style={{ cursor: "default" }}>
                     <span className="schedule-time">퇴근 후</span>
-                    <span title={_isDevNext() ? "퇴근까지 끝내면 열려요" : undefined}><span className="schedule-title">🌙 퇴근 후 SIDE PROJECT</span><div className="schedule-note" style={{ color: "var(--ink-mute)", display: _isDevNext() ? "none" : undefined }}>퇴근까지 끝내면 열려요 · 복습 퀴즈 +{RET_EXP.rev5}~{RET_EXP.rev20} EXP · 내일 문장 +{RET_EXP.pre} EXP · 완료 시 복지 +{RET_WP.ot}P</div></span>
+                    <span title={_isClean() ? "퇴근까지 끝내면 열려요" : undefined}><span className="schedule-title">🌙 퇴근 후 SIDE PROJECT</span><div className="schedule-note" style={{ color: "var(--ink-mute)", display: _isClean() ? "none" : undefined }}>퇴근까지 끝내면 열려요 · 복습 퀴즈 +{RET_EXP.rev5}~{RET_EXP.rev20} EXP · 내일 문장 +{RET_EXP.pre} EXP · 완료 시 복지 +{RET_WP.ot}P</div></span>
                     <b className="schedule-status">🔒 잠금</b></div></div>
             )}
           </div>
@@ -10333,9 +10336,10 @@ function HomePage({ setActive, openScene, openMemo, setViewingDay }) {
               </div>
 
               {/* ★ 2026-12-04 (개발 뷰): 분기 평가 응시하기 버튼 숨김 */}
-              {!_isDevNext() && <button className="btn btn-ink" style={{ width: "100%", justifyContent: "center" }} onClick={() => setActive("test")}>
-                ✍️ 분기 평가 응시하기 (Day 30 예정) →
-              </button>}
+              {/* ★ 2026-12-08: 글씨 줄이기 라이브 후엔 평가가 실제로 열린 날부터만 버튼을 보인다 */}
+              {(() => { let _qeOpen = false; try { const _rec = _qeLoad(_retEmail()); const _T = _qeTarget(USER, _rec); const _rd = Number(USER.realCurrentDay || USER.currentDay) || 1; _qeOpen = !!_T && _rd >= _T.evalDay && !_qeDone(_rec, _T.evalDay); } catch (e) {} return (!_isClean() || _qeOpen) ? <button className="btn btn-ink" style={{ width: "100%", justifyContent: "center" }} onClick={() => setActive("test")}>
+                {_qeOpen ? "✍️ 분기 평가 응시하기 →" : "✍️ 분기 평가 응시하기 (Day 30 예정) →"}
+              </button> : null; })()}
             </>
           )}
         </div>
@@ -11643,7 +11647,7 @@ function RetUnlockPopup({ keys, rd, email, setActive, onClose, replay }) {
           {keys.map(k => (
             <button key={k} className="ret-unlock-item" onClick={() => go(k)}>
               <span className="ret-unlock-ico">{_UNLOCK_EMOJI[k] || "🔓"}</span>
-              <span className="ret-unlock-body"><b>{_UNLOCK_LABEL[k]}{_UNLOCK_AT[k] === rd && !replay ? <i className="ret-unlock-new">NEW · 오늘 열렸어요</i> : <small style={{ marginLeft: 6 }}>Day {_UNLOCK_AT[k]}</small>}</b>{!_isDevNext() && <small>{(_RET_UNLOCK_GO[k] || {}).how}</small>}</span>
+              <span className="ret-unlock-body"><b>{_UNLOCK_LABEL[k]}{_UNLOCK_AT[k] === rd && !replay ? <i className="ret-unlock-new">NEW · 오늘 열렸어요</i> : <small style={{ marginLeft: 6 }}>Day {_UNLOCK_AT[k]}</small>}</b>{!_isClean() && <small>{(_RET_UNLOCK_GO[k] || {}).how}</small>}</span>
               <span className="ret-unlock-go">가기 →</span>
             </button>
           ))}
@@ -11707,7 +11711,7 @@ function RetDayPopup({ day, email, onClose }) {
           <div className="ret-pop-rows-sum"><span>오늘 일정 소계</span><b>+{taskSum}</b></div>
           {streakRows.map(e => <div key={e.key}><span>🔥 {e.label.replace(/ · Day \d+$/, "")} 보너스 <small style={{ color: "var(--ink-mute)" }}>(전날도 완주)</small></span><b>+{e.exp}</b></div>)}
         </div>
-        <div className="ret-pop-foot" style={_isDevNext() ? { display: "none" } : undefined}>퇴근 후 SIDE PROJECT(복습 퀴즈·내일 문장)는 따로 쌓여요. EXP 는 최근 7일 기준 <b>WEEKLY BIZ SCORE</b> 순위에 들어가요. 복지포인트는 복지몰 SHOP 에서 써요.</div>
+        <div className="ret-pop-foot" style={_isClean() ? { display: "none" } : undefined}>퇴근 후 SIDE PROJECT(복습 퀴즈·내일 문장)는 따로 쌓여요. EXP 는 최근 7일 기준 <b>WEEKLY BIZ SCORE</b> 순위에 들어가요. 복지포인트는 복지몰 SHOP 에서 써요.</div>
         <button className="btn btn-primary" style={{ width: "100%", marginTop: 14 }} onClick={onClose}>좋아요 →</button>
       </div>
     </div>
@@ -11951,7 +11955,7 @@ function RetReportsSoonPage({ setActive }) {
         <div className="desk-meta"><b>{USER.name}</b> · {USER.position}<br/>Day {rd}</div>
       </div>
       <div className="ret-growth">
-        <div className="ret-growth-head">📑 진급 리포트 {!_isDevNext() && <small>사원·대리로 올라갈 때, TF를 마칠 때 자동 발급 · 여기 차곡차곡 쌓여요</small>}</div>
+        <div className="ret-growth-head">📑 진급 리포트 {!_isClean() && <small>사원·대리로 올라갈 때, TF를 마칠 때 자동 발급 · 여기 차곡차곡 쌓여요</small>}</div>
         {_isPromoNext() ? (list.length ? <RetPromoReportsAG list={list} setActive={setActive} /> : <RetPromoLockedAG setActive={setActive} />) : list.map(r => <RetPromoReportCard key={r.id} r={r} />)}
         {!list.length && !_isPromoNext() && (
           <div className="ret-growth-note" style={{ padding: "18px 16px", border: "1px dashed var(--line)", borderRadius: 10, background: "var(--cream)" }}>
@@ -12166,10 +12170,10 @@ function QuarterEvalDev({ setActive }) {
   }, [email, evalDay, pracIds.join(",")]);
   const tfName = T.tfName || "";
   // 2026-11-29: 평가 페이지(iframe)는 하드 리프레시로도 옛 파일이 남는 경우가 있어 주소에 버전을 붙인다. promo/ 를 고치면 _PROMO_V 를 올린다.
-  const _PROMO_V = "20261204a";
+  const _PROMO_V = "20261208a";
   const src = state === "test" ? ("promo/test.html?v=" + _PROMO_V + "&" + qs((frozen.current && frozen.current.ids) || mainIds))
     : ("promo/quarter-eval.html?v=" + _PROMO_V + "&dleft=" + Math.max(0, evalDay - rd) + "&span=" + (T.to - T.from + 1) + "&have=" + (have ? 1 : 0) + (T.kind === "p90" ? "&r=senior" : T.kind === "tf" ? "&r=tf&tfn=" + encodeURIComponent(tfName) + (T.tf ? "" : "&notr=1") : "")
-      + (_isDevNext() ? "&dev=1" : "")   /* ★ 2026-12-04 개발 뷰: 평가 안내 페이지의 작은 설명 글씨 숨김 */
+      + (_isClean() ? "&dev=1" : "")   /* ★ 2026-12-04 개발 뷰: 평가 안내 페이지의 작은 설명 글씨 숨김 */
       + "&pq=" + encodeURIComponent(qs(pracIds)) + "#" + state);
   const title = T.title + (T.kind === "tf" && tfName ? " · " + tfName : "");
   const last = rec.main && rec.main.total ? rec.main : null;
@@ -12284,14 +12288,14 @@ function RetPerkShopPage({ setActive }) {
             <div key={it.id} className={"ret-shop-item" + (!ok || it.soon ? " locked" : "")} data-shop={it.id}>
               <div className="ret-shop-ico">{it.icon}</div>
               <div className="ret-shop-name">{it.name}{have > 0 && <span className="ret-shop-have">보유 {have}</span>}</div>
-              <div className="ret-shop-desc" style={_isDevNext() ? { display: "none" } : undefined}>{it.desc}{it.note && <div className="ret-shop-note">{it.note}</div>}
+              <div className="ret-shop-desc" style={_isClean() ? { display: "none" } : undefined}>{it.desc}{it.note && <div className="ret-shop-note">{it.note}</div>}
                 {it.id === "pdf" && _retPdfList(email).length > 0 && (
                   <div className="ret-shop-pdfs">{_retPdfList(email).slice().reverse().slice(0, 3).map((r, i) => <a key={i} onClick={() => _odPrintHtml(r.html)} title="무료로 다시 열기">📄 {String(r.at).slice(5, 10).replace("-", ".")} · Day {r.day} · {r.n}개 ↗</a>)}</div>
                 )}
               </div>
-              <div className="ret-shop-foot" style={_isDevNext() ? { marginTop: "auto", paddingTop: 8 } : undefined}>
+              <div className="ret-shop-foot" style={_isClean() ? { marginTop: "auto", paddingTop: 8 } : undefined}>
                 <b>{it.cost.toLocaleString()}P</b>
-                {_isDevNext() && !it.soon ? <button className="btn btn-primary btn-mini" onClick={() => { setMsg(""); setPeek(it.id); }}>보기</button> : _act(it)}
+                {_isClean() && !it.soon ? <button className="btn btn-primary btn-mini" onClick={() => { setMsg(""); setPeek(it.id); }}>보기</button> : _act(it)}
               </div>
             </div>
           );
@@ -12299,13 +12303,13 @@ function RetPerkShopPage({ setActive }) {
         <div className="ret-shop-item locked" data-shop="soon">
           <div className="ret-shop-ico">🎁</div>
           <div className="ret-shop-name">새로운 아이템</div>
-          {!_isDevNext() && <div className="ret-shop-desc">새 아이템을 준비하고 있어요. 열리면 사내 게시판 공지로 알려드려요.</div>}
-          <div className="ret-shop-foot" style={_isDevNext() ? { marginTop: "auto" } : undefined}><b>?P</b><span className="ret-shop-lock">🚧 준비 중</span></div>
+          {!_isClean() && <div className="ret-shop-desc">새 아이템을 준비하고 있어요. 열리면 사내 게시판 공지로 알려드려요.</div>}
+          <div className="ret-shop-foot" style={_isClean() ? { marginTop: "auto" } : undefined}><b>?P</b><span className="ret-shop-lock">🚧 준비 중</span></div>
         </div>
       </div>
       {/* ★ 2026-12-04 (개발 뷰): 아이템 '보기' 팝업. 카드에선 설명을 숨기고 여기서 설명 + 구매.
           회원이 눌러야만 뜨는 팝업이라 자동 팝업 줄(_POP_ORDER)에는 세우지 않는다. */}
-      {_isDevNext() && peek && (() => {
+      {_isClean() && peek && (() => {
         const it = _retPerkOf(RET_PERKS.find(x => x.id === peek) || {}); if (!it.id) return null;
         const have = Number(inv[it.id]) || 0;
         return (
@@ -12329,7 +12333,7 @@ function RetPerkShopPage({ setActive }) {
         );
       })()}
       {/* ★ 2026-12-04 (개발 뷰): 사내 게시판 EXP 안내처럼 '접는 안내 + 내역 보기 버튼'으로 */}
-      {_isDevNext() ? (
+      {_isClean() ? (
       <div className="ret-shop-how">
         <details className="ret-exp-how" style={{ marginTop: 0 }}>
           <summary>🪙 복지포인트는 어디서 얻나요?</summary>
@@ -13031,7 +13035,7 @@ function RetPromoReportsAG({ list, preview, setActive }) {
               {i === items.length - 1 && <span className="ag-env-new">NEW</span>}
               <div className="ag-env-eb">{x.tf ? "TF COMPLETION REPORT" : "PROMOTION REPORT"}</div>
               <div className="ag-env-t">{x.tf ? rank : prev + " → " + rank}</div>
-              {!_isDevNext() && <div className="ag-env-d">Day {x.from}–{x.to} · {_agIssueLabel(x)}</div>}
+              {!_isClean() && <div className="ag-env-d">Day {x.from}–{x.to} · {_agIssueLabel(x)}</div>}
               <span className="ag-env-open">펼쳐 보기</span>
               <span className="ag-env-stamp">{x.tf ? "수료" : rank}</span>
             </button>
@@ -13040,7 +13044,7 @@ function RetPromoReportsAG({ list, preview, setActive }) {
         {nextR ? <button type="button" className="ag-env next go" onClick={() => { try { sessionStorage.setItem("__OD_QE_AUTOSTART", "1"); } catch (e) {} setActive && setActive("test"); }}><div className="ag-env-eb">NEXT · 평가 열림</div><div className="ag-env-t">{nextR.t}</div><div className="ag-env-d">{nextR.d}</div></button>
           : <div className="ag-env next"><div className="ag-env-eb">NEXT</div><div className="ag-env-t">{next.t}</div><div className="ag-env-d">{next.d}</div></div>}
       </div>
-      {r && <div className="ag-sheet-bar"><span style={_isDevNext() ? { visibility: "hidden" } : undefined}>펼친 리포트: <b>{r.tf ? r.tfName + " 수료" : (r.title || ((r.rankLabel === "대리" ? "사원" : "수습") + " → " + (r.rankLabel || "사원") + " 진급 리포트"))} (Day {r.from}–{r.to})</b></span>
+      {r && <div className="ag-sheet-bar"><span style={_isClean() ? { visibility: "hidden" } : undefined}>펼친 리포트: <b>{r.tf ? r.tfName + " 수료" : (r.title || ((r.rankLabel === "대리" ? "사원" : "수습") + " → " + (r.rankLabel || "사원") + " 진급 리포트"))} (Day {r.from}–{r.to})</b></span>
         <span style={{ display: "flex", gap: 6 }}>
           <button className="btn btn-ghost btn-mini" onClick={() => { try { const f = document.querySelector(".ag-wrap iframe"); if (f && f.contentWindow) { f.contentWindow.focus(); f.contentWindow.print(); } } catch (e) {} }}>PDF로 저장</button>
           <button className="btn btn-ghost btn-mini" onClick={() => { try { const u = location.origin + location.pathname + "#mynotes"; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => alert("링크를 복사했어요. 로그인한 본인만 열 수 있어요."), () => prompt("이 링크를 복사하세요", u)); } catch (e) {} }}>링크 복사</button>
@@ -13065,7 +13069,7 @@ function RetGrowthReports() {
     mentorLine: "빠진 날이 거의 없어요. 이 페이스면 다음 단계는 문제없어요." };
   return (
     <div className="ret-growth">
-      <div className="ret-growth-head">📑 진급 리포트 {!_isDevNext() && <small>사원·대리로 올라갈 때, TF를 마칠 때 자동 발급 · 여기 차곡차곡 쌓여요</small>}</div>
+      <div className="ret-growth-head">📑 진급 리포트 {!_isClean() && <small>사원·대리로 올라갈 때, TF를 마칠 때 자동 발급 · 여기 차곡차곡 쌓여요</small>}</div>
       {list.map(r => <RetPromoReportCard key={r.id} r={r} />)}
       {sample && (_isPromoNext() ? <RetPromoLockedAG /> : <RetPromoReportCard r={sample} sample />)}
       {sample && !_isPromoNext() && <div className="ret-growth-note">Day 30 사원 진급 때 첫 리포트가 발급돼요. 위는 어떤 모양인지 보여주는 샘플이에요.</div>}
@@ -13438,7 +13442,7 @@ function ErrandsCard({ setActive, toast }) {
   };
   return (
     <div className="ty-errand">
-      <div className="ty-errand-head">🧺 오늘의 심부름 {!_isDevNext() && <small>{_RET_ON() ? "보너스 · 하나에 +" + RET_EXP.errand + " EXP · 안 해도 불이익 없어요" : "보너스 · 안 해도 불이익 없어요, 도장 맛으로만"}</small>}</div>
+      <div className="ty-errand-head">🧺 오늘의 심부름 {!_isClean() && <small>{_RET_ON() ? "보너스 · 하나에 +" + RET_EXP.errand + " EXP · 안 해도 불이익 없어요" : "보너스 · 안 해도 불이익 없어요, 도장 맛으로만"}</small>}</div>
       {picked.map(er => (
         <div key={er.id} className={"ty-errand-row" + (done[er.id] ? " done" : "")} onClick={() => stamp(er)}>
           <span>{er.icon}</span>
@@ -13494,7 +13498,7 @@ function PromotionCard() {
       <div className="ty-promo-row"><span>실제 완주</span><div className="ty-bar"><i style={{ width: pct(cnt, target.en) + "%" }} /></div><b>{cnt} / {target.en}일</b></div>
       <div className="ty-promo-row"><span>수집 표현</span><div className="ty-bar"><i style={{ width: pct(words, target.en) + "%" }} /></div><b>{words}개</b></div>
       <div className="ty-promo-row"><span>성실왕 배지</span><div className="ty-bar gold"><i style={{ width: Math.min(100, pw.n * 20) + "%" }} /></div><b>{pw.n}개</b></div>
-      {!_isDevNext() && <div className="ty-promo-note">{target.nm} 승진까지 완주 {Math.max(0, target.en - cnt)}일. 심사 기준은 하나, 진짜로 한 날만 셉니다.</div>}
+      {!_isClean() && <div className="ty-promo-note">{target.nm} 승진까지 완주 {Math.max(0, target.en - cnt)}일. 심사 기준은 하나, 진짜로 한 날만 셉니다.</div>}
     </div>
   );
 }
@@ -14006,7 +14010,7 @@ function SkillGrid({ user, onGoDay }) {
       </button>
 
       {sgOpen && (<>
-      {!_isDevNext() && <div className="skillgrid-lead">
+      {!_isClean() && <div className="skillgrid-lead">
         {isTf
           ? <>지금까지 <b>{clearedAreas}개 TF</b>를 수료했어요. 4개를 다 마치면 과장 승진 심사가 열려요.</>
           : gotAll === 0
@@ -14014,7 +14018,7 @@ function SkillGrid({ user, onGoDay }) {
             : <>표현 <b>{gotAll}개</b>를 모았어요{savedCount > 0 ? <>, 그중 <b>{savedCount}개</b>는 노트에 따로 담아뒀고요</> : null}. 5개 영역 중 <b>{rows.filter(r => r.got > 0).length}개</b>를 열었어요.</>}
       </div>}
 
-      <div className="skillgrid-cells" style={_isDevNext() ? { marginTop: 14 } : undefined}>{/* ★ 2026-12-04 개발 뷰: 요약 문장을 뺐으니 제목 아래 간격 */}
+      <div className="skillgrid-cells" style={_isClean() ? { marginTop: 14 } : undefined}>{/* ★ 2026-12-04 개발 뷰: 요약 문장을 뺐으니 제목 아래 간격 */}
         {rows.map(r => (
           <div key={r.key} className={"skill-cell " + r.state}>
             <div className="skill-cell-top">
@@ -14035,14 +14039,14 @@ function SkillGrid({ user, onGoDay }) {
             <span className="skill-emoji">🔒</span>
             <span className="skill-name">{isTf ? "과장 승진 종합 리포트" : "수습·사원 성장 리포트"}</span>
           </div>
-          {!_isDevNext() && <div className="skill-count"><em>{isTf ? "TF 4개 전부 수료하면 해제" : "5개 영역을 다 열면 해제"}</em></div>}
-          {!_isDevNext() && <div className="skill-desc">{isTf
+          {!_isClean() && <div className="skill-count"><em>{isTf ? "TF 4개 전부 수료하면 해제" : "5개 영역을 다 열면 해제"}</em></div>}
+          {!_isClean() && <div className="skill-desc">{isTf
             ? "4개 TF에서 쓴 표현과 문장을 한 번에 정리해줘요."
             : "내가 모은 표현이 실제로 살아남았는지 정리해서 보여줘요."}</div>}
         </div>
       </div>
 
-      {nextArea && !_isDevNext() && (
+      {nextArea && !_isClean() && (
         <button
           type="button"
           className="skill-next"
@@ -14141,7 +14145,7 @@ function SceneCard({ scenario, npc, onOpen, checkinDone, onStartDay, done, scena
             : <div className="scs-word">{scenario.word}</div>}
           {(!_isQuizLive() || !needCheckin)
             ? <div className="scs-mean">{scenario.meaning}</div>
-            : (_isDevNext() ? null : <div className="scs-mean scs-mean-hidden">뜻은 출근하고 맞혀봐요 · 틀려도 바로 알려드려요</div>)}
+            : (_isClean() ? null : <div className="scs-mean scs-mean-hidden">뜻은 출근하고 맞혀봐요 · 틀려도 바로 알려드려요</div>)}
           {!needCheckin && !done && !scenarioDone && (
             <button className="scs-msg" onClick={onOpen} title="탭해서 답하기">
               <span className="scs-msg-avatar" style={{ background: npc.color }}>{npc.avatar}<i className="scs-msg-dot" /></span>
@@ -14156,7 +14160,7 @@ function SceneCard({ scenario, npc, onOpen, checkinDone, onStartDay, done, scena
             {needCheckin ? (
               <>
                 <button className="btn btn-primary" onClick={onStartDay}>☀️ 오늘 일정 시작하기 →</button>
-                {!_isDevNext() && <span style={{ fontSize: _fs(11), color: "var(--ink-mute)" }}>출근 도장 + 오늘의 단어부터 받아요</span>}
+                {!_isClean() && <span style={{ fontSize: _fs(11), color: "var(--ink-mute)" }}>출근 도장 + 오늘의 단어부터 받아요</span>}
               </>
             ) : done ? (
               <button className="btn btn-ghost" onClick={onOpen}>✓ 오늘 문장 제출 완료 · 다시 보기</button>
@@ -14203,7 +14207,7 @@ function SceneCard({ scenario, npc, onOpen, checkinDone, onStartDay, done, scena
             {needCheckin ? (
               <>
                 <button className="btn btn-primary" onClick={onStartDay}>☀️ 오늘 일정 시작하기 →</button>
-                {!_isDevNext() && <span style={{ fontSize: _fs(11), color: "var(--ink-mute)" }}>출근 도장 + 오늘의 단어부터 받아요</span>}
+                {!_isClean() && <span style={{ fontSize: _fs(11), color: "var(--ink-mute)" }}>출근 도장 + 오늘의 단어부터 받아요</span>}
               </>
             ) : (
               <>
@@ -14244,7 +14248,7 @@ function _buddyTipText(scn) {
 function Postit({ mentor, text, word }) {
   return (
     <div className="postit">
-      {!_isDevNext() && <div className="postit-from">▶ {mentor.name} 사수의 메모{_isHomeLive() ? " · 언제 쓰는지" : ""}</div>}
+      {!_isClean() && <div className="postit-from">▶ {mentor.name} 사수의 메모{_isHomeLive() ? " · 언제 쓰는지" : ""}</div>}
       <div>오늘 단어 <b style={{ background: "rgba(255,255,255,0.5)", padding: "1px 5px" }}>{word}</b> 야. {text}</div>
       <div className="postit-sig">{mentor.name} ✍︎</div>
     </div>
@@ -14267,7 +14271,7 @@ function BuddyCard({ buddy, day, scn }) {
         <div className="buddy-avatar">{buddy.avatar}</div>
         <div className="buddy-meta">
           <div className="buddy-name">{buddy.name} <span className="buddy-online">● online</span></div>
-          {!_isDevNext() && <div className="buddy-role">{buddy.role}</div>}
+          {!_isClean() && <div className="buddy-role">{buddy.role}</div>}
         </div>
       </div>
       <div className="buddy-bubble" style={tip ? { whiteSpace: "pre-line" } : undefined}>
@@ -14277,7 +14281,7 @@ function BuddyCard({ buddy, day, scn }) {
       {showNudgeToo && (
         <div className="buddy-bubble" style={{ marginTop: 6 }}>{nudge.text}</div>
       )}
-      {!_isDevNext() && <div className="buddy-time">{tip ? "방금 · 쉽게 외우는 법" : "방금 · 오늘 한 마디"}</div>}
+      {!_isClean() && <div className="buddy-time">{tip ? "방금 · 쉽게 외우는 법" : "방금 · 오늘 한 마디"}</div>}
     </div>
   );
 }
@@ -16061,7 +16065,7 @@ function InboxPage({ openMemo }) {
         : <div className="ret-inbox-left"><div className="ret-board"><div className="ret-board-head"><div><b>🏆 WEEKLY BIZ SCORE</b><small>Day {_UNLOCK_AT.board || 2}에 열려요</small></div></div>
             <div className="ret-board-err">🔒 동기들과의 주간 EXP 순위는 <b>Day {_UNLOCK_AT.board || 2}</b>에 열려요.<br/><small>오늘 일정을 끝내면 EXP 가 쌓이기 시작해요.</small></div></div></div>)}
       {(<div className={ret ? "ret-inbox-right" : ""}>
-      {ret && <div className="ret-growth-head">📣 공지글 {!_isDevNext() && <small>인사팀·유버디가 올린 안내</small>}</div>}
+      {ret && <div className="ret-growth-head">📣 공지글 {!_isClean() && <small>인사팀·유버디가 올린 안내</small>}</div>}
 
       <div className="inbox-list">
         {NOTICES.map(n => {
@@ -16069,7 +16073,7 @@ function InboxPage({ openMemo }) {
           return (
             <button key={n.id} className={"inbox-row " + (n.unread ? "unread" : "")} onClick={() => openMemo(n)}>
               <div className="memo-from-avatar" style={{ background: c.color }}>{c.avatar}</div>
-              <div className="inbox-from">{c.name}{!_isDevNext() && <><br/><small style={{ color: "var(--ink-mute)", fontWeight: 500 }}>{c.role}</small></>}</div>
+              <div className="inbox-from">{c.name}{!_isClean() && <><br/><small style={{ color: "var(--ink-mute)", fontWeight: 500 }}>{c.role}</small></>}</div>
               <div className="inbox-subject">
                 <span className={"memo-tag " + (n.tag === "필수" ? "req" : "")}>{n.tag}</span>
                 {n.subject}
@@ -16903,7 +16907,7 @@ function MyPage({ setActive, setViewingDay }) {
           {!_cardEarned && <span style={{ fontWeight: 800, color: "var(--ink-mute)" }}>{_cardGraduated ? "🎓 수료한 직급" : `📌 완주 ${_cardPhaseDone} / ${_cardPhaseTotal}일 · 이어서 채울 수 있어요`}</span>}
         </div>
       </div>
-      {_cardDeck.length > 1 && !_isDevNext() && (
+      {_cardDeck.length > 1 && !_isClean() && (
         <div style={{ textAlign: "center", fontSize: _fs(11), color: "var(--ink-mute)", marginTop: 8 }}>
           ◀ ▶ 로 지나온 직급의 사원증을 다시 볼 수 있어요
         </div>
@@ -16955,7 +16959,7 @@ function MyPage({ setActive, setViewingDay }) {
           <div className="buddy-avatar">{CHARACTERS.buddy.avatar}</div>
           <div style={{ flex: 1 }}>
             <div className="buddy-name">{CHARACTERS.buddy.name} <span className="buddy-online">● 오늘도 출근 중</span></div>
-            {!_isDevNext() && <div className="buddy-role">{CHARACTERS.buddy.role}</div>}
+            {!_isClean() && <div className="buddy-role">{CHARACTERS.buddy.role}</div>}
             <div style={{ fontSize: _fs(12), color: "var(--ink-soft)", marginTop: 6, lineHeight: 1.55 }}>{CHARACTERS.buddy.note}</div>
           </div>
         </div>
@@ -17886,7 +17890,7 @@ function SceneModal({ scenario, onClose }) {
           <div style={{ fontSize: _fs(12), color: "var(--ink-mute)", marginTop: 4, fontWeight: 600 }}>{scenario.pos} · {scenario.phonetic}</div>
           <div style={{ fontSize: _fs(15), color: "var(--ink)", marginTop: 8, fontWeight: 700 }}>{scenario.meaning}</div>
           {/* 이미 아는 표현이면 설명 건너뛰고 바로 한 줄 쓰기 (2026-09-04, 개발 뷰). 아는 단어도 이 상황에서 쓸 수 있는지가 핵심 */}
-          {_isHomeLive() && !submitted && !_isDevNext() && (
+          {_isHomeLive() && !submitted && !_isClean() && (
             <button className="btn btn-ghost" style={{ marginTop: 10, fontSize: _fs(12), padding: "6px 12px" }}
               onClick={() => {
                 try {
@@ -17927,7 +17931,7 @@ function SceneModal({ scenario, onClose }) {
             // ★ 2026-11-24 (11/24 라이브): 메모(미션)를 입력창 위로 올리고 '내 상황으로 바꾸기' 를 붙였다.
             const _memoNote = (
                   <div className="scene-hint-note">
-                    <div className="scene-hint-eyebrow"><span>{_isDevNext() ? "" : "MEMO · " + CHARACTERS.mentor.name + " 사수"}</span><span className="scene-hint-chip"><b className="scene-hint-word">{scenario.word}</b> 꼭 넣기</span></div>
+                    <div className="scene-hint-eyebrow"><span>{_isClean() ? "" : "MEMO · " + CHARACTERS.mentor.name + " 사수"}</span><span className="scene-hint-chip"><b className="scene-hint-word">{scenario.word}</b> 꼭 넣기</span></div>
                     <div className="scene-hint-main">{(scenario.task && scenario.task.promptKo) || ("상황에 맞게 " + toShort + "에게 한 줄로 답하세요.")}</div>
                     {myKoOn ? (
                       <div style={{ display: "grid", gap: 6 }}>
@@ -17947,7 +17951,7 @@ function SceneModal({ scenario, onClose }) {
                           </div>
                         : <div className="scene-hint-quote">{scenario.task.koSentence}</div>))}
                     <div className="scene-hint-actions">
-                      {!_isDevNext() && <span className="scene-hint-sub">보내면 {CHARACTERS.mentor.name} 사수가 바로 첨삭해줘요</span>}
+                      {!_isClean() && <span className="scene-hint-sub">보내면 {CHARACTERS.mentor.name} 사수가 바로 첨삭해줘요</span>}
                       {/* 개발 뷰(scene-v2): 버튼 두 개를 메모 맨 아래 오른쪽에 나란히 둔다 */}
                       <span style={{ display: "inline-flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginLeft: "auto" }}>
                       {_isDevNext() && !myKoOn && scenario.task && scenario.task.koSentence ? <button className="btn btn-ghost btn-mini" onClick={() => setMyKoOn(true)}>✏️ 내 상황으로 바꾸기</button> : null}
@@ -18249,7 +18253,7 @@ function SceneModal({ scenario, onClose }) {
               <div className="buddy-avatar small">{buddy.avatar}</div>
               <div>
                 <div className="buddy-name">{buddy.name} <span className="buddy-online">● online</span></div>
-                {!_isDevNext() && <div className="buddy-role">모를 때 부담 없이 물어보세요 · 메신저 창으로 열려요</div>}
+                {!_isClean() && <div className="buddy-role">모를 때 부담 없이 물어보세요 · 메신저 창으로 열려요</div>}
               </div>
               {buddyMsgs.length > 0 && (
                 <button className="quick-q" style={{ marginLeft: "auto" }} onClick={() => setBuddyDockOpen(true)}>
@@ -18398,7 +18402,7 @@ function SceneModal({ scenario, onClose }) {
                       ))}
                     </div>
                   ) : (
-                    <div style={{ fontSize: _fs(12), color: "var(--ink-mute)", lineHeight: 1.6, display: _isDevNext() ? "none" : undefined }}>
+                    <div style={{ fontSize: _fs(12), color: "var(--ink-mute)", lineHeight: 1.6, display: _isClean() ? "none" : undefined }}>
                       아직 저장한 노트가 없어요. 위 피드백에서 저장하거나, 아래에 직접 메모를 적어보세요.
                     </div>
                   )}
@@ -19643,7 +19647,7 @@ function CheckinActivity({ today, item, onClose, onComplete }) {
               : <div style={{ fontSize: _fs(14), color: "var(--ink)", marginTop: 8, fontWeight: 700 }}>{today.meaning}</div>}
             <button className="btn btn-soft" style={{ marginTop: 14 }} onClick={speak}>🔊 한 번 들어보기</button>
           </div>
-          <div style={{ fontSize: _fs(12.5), color: "var(--ink-soft)", marginTop: 14, lineHeight: 1.6, display: _isDevNext() ? "none" : undefined }}>
+          <div style={{ fontSize: _fs(12.5), color: "var(--ink-soft)", marginTop: 14, lineHeight: 1.6, display: _isClean() ? "none" : undefined }}>
             {_isQuizLive() ? "먼저 뜻을 맞혀볼까요? 틀려도 괜찮아요, 바로 알려드려요." : "한 번 들어봤다면 다음, 진짜 외웠는지 가벼운 매칭 테스트 한 번."}
           </div>
           <div className="row" style={{ marginTop: 14, justifyContent: "flex-end" }}>
@@ -20841,7 +20845,7 @@ function WrapupScreen({ today, onDone }) {
       </div>
 
       {/* ★ 2026-12-04 (개발 뷰): 오늘 얻은 것 · 실전 체크는 빼고 내일 예고를 크게 */}
-      {!_isDevNext() && <div style={box}>
+      {!_isClean() && <div style={box}>
         <div style={head}>오늘 얻은 것</div>
         <div style={{ fontSize: _fs(13.5), lineHeight: 1.7, color: "var(--ink)" }}>
           <div>표현 1개 · <b style={{ background: "var(--highlight)", padding: "1px 6px" }}>{today.word}</b> <span style={{ color: "var(--ink-mute)", fontSize: _fs(12) }}>{today.meaning}</span></div>
@@ -20867,7 +20871,7 @@ function WrapupScreen({ today, onDone }) {
         </div>
       )}
 
-      {!_isDevNext() && <div style={box}>
+      {!_isClean() && <div style={box}>
         <div style={head}>실전 체크</div>
         <div style={{ fontSize: _fs(13), color: "var(--ink)", marginBottom: 8 }}>오늘 표현 <b>{today.word}</b>, 회사에서 쓸 자리가 있었나요?</div>
         <div style={{ display: "flex", gap: 8 }}>
@@ -20878,7 +20882,7 @@ function WrapupScreen({ today, onDone }) {
         {used === "0" && <div style={{ marginTop: 8, fontSize: _fs(12), color: "var(--ink-mute)" }}>괜찮아요. 내일 회의에서 한 번 노려봐요.</div>}
       </div>}
 
-      {_isDevNext() ? (
+      {_isClean() ? (
         <div style={{ ...box, background: "var(--cream)", borderColor: "var(--orange)", borderWidth: 2, padding: "22px 22px 20px" }}>
           <div style={{ ...head, fontSize: _fs(13), color: "var(--orange)", letterSpacing: ".12em" }}>내일 예고</div>
           <div style={{ fontSize: _fs(20), fontWeight: 800, color: "var(--ink)", lineHeight: 1.5, marginTop: 6 }}>
@@ -20998,7 +21002,7 @@ function JournalActivity({ today, item, onClose, onComplete }) {
       <span className="label-doc label-orange">▶ 17:00 · 오늘의 한 줄</span>
       <div style={{ marginTop: 10, fontSize: _fs(13), color: "var(--ink-soft)", lineHeight: 1.6 }}>
         오늘 단어 <b style={{ background: "var(--highlight)", padding: "1px 6px" }}>{today.word}</b>, 진짜 어디서 쓸 수 있을 것 같나요? 한 줄만.
-        <span style={{ display: _isDevNext() ? "none" : "block", marginTop: 6, fontSize: _fs(11.5), color: "var(--ink-mute)" }}>
+        <span style={{ display: _isClean() ? "none" : "block", marginTop: 6, fontSize: _fs(11.5), color: "var(--ink-mute)" }}>
           📒 작성한 내 시추에이션은 <b>업무노트 → 해당 날짜 카드</b>에서 다시 볼 수 있어요.
         </span>
       </div>
@@ -21782,7 +21786,7 @@ function QuizRunner({ questions, title, eyebrow, rd, onFinish, onClose, footerNo
         {questions.map((x, i) => <i key={i} style={{ flex: 1, height: 4, borderRadius: 2, background: i < idx ? (results[i] && results[i].ok ? "var(--green)" : "var(--stamp-red)") : i === idx ? "var(--ink-soft)" : "var(--line)" }} />)}
       </div>
       <QzQuestion key={q.id + ":" + idx} q={q} rd={rd} onAnswer={record} onNext={next} isLast={idx === total - 1} />
-      {footerNote && !_isDevNext() ? <div style={{ marginTop: 14, fontSize: _fs(11.5), color: "var(--ink-mute)", lineHeight: 1.5 }}>{footerNote}</div> : null}
+      {footerNote && !_isClean() ? <div style={{ marginTop: 14, fontSize: _fs(11.5), color: "var(--ink-mute)", lineHeight: 1.5 }}>{footerNote}</div> : null}
     </ActivityShell>
   );
 }
@@ -22165,9 +22169,9 @@ function ReviewQuizModal({ today, email, attemptNo, onClose, onFinished, afterAb
   if (!n) {
     return (
       <ActivityShell title="REVIEW QUIZ · 퇴근 후 SIDE PROJECT" onClose={onClose}>
-        <span className="label-doc label-orange" style={_isDevNext() ? { fontSize: _fs(10) } : undefined}>▶ 복습 일정에 맞춘 나만의 테스트</span>
+        <span className="label-doc label-orange" style={_isClean() ? { fontSize: _fs(10) } : undefined}>▶ 복습 일정에 맞춘 나만의 테스트</span>
         {/* ★ 2026-12-04 (개발 뷰): 설명 문구 교체 · 복습 예정 수 크게 · 보상 안내 박스와 하단 안내 빼고 '쉿' 예습 문구 */}
-        {_isDevNext() ? (
+        {_isClean() ? (
         <div style={{ marginTop: 12 }}>
           <div style={{ fontSize: _fs(14), fontWeight: 700, color: "var(--ink-soft)", lineHeight: 1.6 }}>무작위로 내는 퀴즈가 아니에요.<br/><span style={{ background: "var(--highlight)", padding: "0 4px" }}>망각곡선에 맞춰</span> 가장 최적의 타이밍에 복습해줘요.</div>
           <div style={{ marginTop: 12, fontSize: _fs(14), fontWeight: 700, color: "var(--ink-soft)" }}>오늘 복습 예정 표현 <b style={{ color: "var(--orange)", fontSize: _fs(16) }}>{dueCount}개</b>{attemptNo > 1 ? <span style={{ fontSize: _fs(13), fontWeight: 700, color: "var(--ink-mute)" }}>{` · 오늘 ${attemptNo}번째 응시`}</span> : null}</div>
@@ -22198,7 +22202,7 @@ function ReviewQuizModal({ today, email, attemptNo, onClose, onFinished, afterAb
             지금은 배운 표현이 적어서 최대 <b>{sizes[sizes.length - 1]}문제</b>예요. 같은 표현이 여러 번 나오지 않게 Day 하나당 최대 2문제만 내요. Day가 쌓이면 {sizes.indexOf(10) < 0 ? "10문제, 20문제로" : "20문제까지"} 늘어나요.
           </div>
         )}
-        {_isDevNext()
+        {_isClean()
           ? <div style={{ marginTop: 14, padding: "8px 12px", background: "var(--paper-warm)", borderRadius: 8, fontSize: _fs(12), fontWeight: 500, color: "var(--ink-mute)", lineHeight: 1.55 }}>🤫 쉿, 여기서만 알려드려요. 중간에 <b>내일 단어</b>가 몰래 한 문제 숨어 있어요. 점수엔 안 들어가니 편하게 찍어봐요.</div>
           : <div style={{ marginTop: 12, fontSize: _fs(11.5), color: "var(--ink-mute)", lineHeight: 1.5 }}>마지막 문제는 오늘 단어, 중간에 내일 단어가 예습으로 한 번 나와요 (점수 제외). 아직 안 배운 표현은 나오지 않아요.</div>}
       </ActivityShell>
