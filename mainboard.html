@@ -9797,12 +9797,12 @@ function HomePage({ setActive, openScene, openMemo, setViewingDay }) {
         today = {
           day: _tfViewDay, tags: raw.tags || ["leadership", _se.rank],
           word: raw.word, pos: raw.pos || "", meaning: raw.meaning, phonetic: "",
-          scene: `[${_se.emoji} ${_se.rank} / EP ${raw.ep} / DAY ${raw.epDay}/7] ` + raw.scene,
+          scene: raw.scene,
           npc: _nk, quote: raw.quote, quoteKo: raw.quoteKo || "",
           sampleAnswer: (raw.sampleAnswers || [])[0] || "", sampleAnswers: raw.sampleAnswers || [],
           mentorTip: raw.mentorTip, mentorNuance: raw.mentorNuance, mcOptions: raw.mcOptions, buddyAnswers: raw.buddyAnswers,
           task: { to: CHARACTERS[raw.to] ? raw.to : _nk, channel: "slack-dm", promptKo: (raw.task || {}).promptKo || "", koSentence: (raw.task || {}).koSentence || "" },
-          _tfInfo: { id: "mgr", name: _se.rank + " EP " + raw.ep, emoji: _se.emoji, tfDay: raw.epDay, of: 7, frame: raw.frame || "", revisit: !!raw.revisit, quizPrompt: raw.quizPrompt || "", quoteKo: raw.quoteKo || "" },
+          _tfInfo: { id: "mgr", name: _se.rank + " EP " + raw.ep, emoji: _se.emoji, rank: _se.rank, ep: raw.ep, epTitle: ((_md.episodes || []).find(e => e.ep === raw.ep) || {}).title || "", tfDay: raw.epDay, of: 7, frame: raw.frame || "", revisit: !!raw.revisit, quizPrompt: raw.quizPrompt || "", quoteKo: raw.quoteKo || "" },
         };
       } else if (today) {
         today = { ...today, scene: `[${_se.emoji} ${_se.rank}] 다음 화를 준비 중이에요. 도착하는 대로 여기에 떠요. (아래는 Day 90 내용이에요)` };
@@ -17951,7 +17951,22 @@ function SceneModal({ scenario, onClose }) {
 
           <hr className="divider" />
 
-          <div className="label-doc">📍 시추에이션</div>
+          {/* ★ 2026-12-08 (개발 뷰): 과장 시즌은 화 머리띠로 연다. 몇 화 며칠째인지 7칸으로 보여주고, 내가 먼저 보내는 차례라는 걸 알려준다 */}
+          {scenario._tfInfo && scenario._tfInfo.id === "mgr" ? (
+            <div style={{ border: "1.5px solid var(--ink)", background: "var(--cream)", padding: "12px 14px", boxShadow: "4px 4px 0 var(--ink)", marginBottom: 16 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+                <div>
+                  <div style={{ fontSize: _fs(11), fontWeight: 800, letterSpacing: "0.12em", color: "var(--orange)" }}>{scenario._tfInfo.emoji} {scenario._tfInfo.rank} / EP {scenario._tfInfo.ep}</div>
+                  <div style={{ fontSize: _fs(17), fontWeight: 900, letterSpacing: "-0.02em" }}>{scenario._tfInfo.epTitle}</div>
+                </div>
+                <div style={{ textAlign: "right" }}>
+                  <div style={{ display: "flex", gap: 4, justifyContent: "flex-end" }}>{[1, 2, 3, 4, 5, 6, 7].map(i => <span key={i} style={{ width: 16, height: 16, border: "1.5px solid var(--ink)", background: i < scenario._tfInfo.tfDay ? "var(--ink)" : (i === scenario._tfInfo.tfDay ? "var(--orange)" : "transparent") }} />)}</div>
+                  <div style={{ fontSize: _fs(10.5), fontWeight: 800, letterSpacing: "0.1em", color: "var(--ink-mute)", marginTop: 4 }}>DAY {scenario._tfInfo.tfDay} / 7</div>
+                </div>
+              </div>
+              <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px dashed var(--line)", fontSize: _fs(12.5), fontWeight: 700 }}>{scenario._tfInfo.revisit ? "🔁 예전에 배운 표현을 이번엔 윗자리에서 다시 써요." : "✉️ 과장부터는 답장이 아니라 내가 먼저 보내요."}</div>
+            </div>
+          ) : <div className="label-doc">📍 시추에이션</div>}
           <div style={{ fontSize: _fs(14), lineHeight: 1.6, color: "var(--ink-soft)", marginTop: 6 }}>{_sceneNoClock(scenario.scene)}</div>
 
           {/* ── 대화 스레드 (2026-09-14): 상대 메시지 바로 아래에 "내 답장" 말풍선.
@@ -17976,7 +17991,7 @@ function SceneModal({ scenario, onClose }) {
             // ★ 2026-11-24 (11/24 라이브): 메모(미션)를 입력창 위로 올리고 '내 상황으로 바꾸기' 를 붙였다.
             const _memoNote = (
                   <div className="scene-hint-note">
-                    <div className="scene-hint-eyebrow"><span>{_isClean() ? "" : "MEMO · " + CHARACTERS.mentor.name + " 사수"}</span><span className="scene-hint-chip"><b className="scene-hint-word">{scenario.word}</b> 꼭 넣기</span></div>
+                    <div className="scene-hint-eyebrow"><span>{_isClean() ? "" : "MEMO · " + CHARACTERS.mentor.name + " 사수"}</span><span className="scene-hint-chip"><b className="scene-hint-word">{(scenario._tfInfo && scenario._tfInfo.frame && !scenario._tfInfo.revisit) ? scenario._tfInfo.frame : scenario.word}</b> {(scenario._tfInfo && scenario._tfInfo.frame && !scenario._tfInfo.revisit) ? "틀로 쓰기" : "꼭 넣기"}</span></div>
                     <div className="scene-hint-main">{(scenario.task && scenario.task.promptKo) || ("상황에 맞게 " + toShort + "에게 한 줄로 답하세요.")}</div>
                     {myKoOn ? (
                       <div style={{ display: "grid", gap: 6 }}>
@@ -22707,7 +22722,7 @@ function _mgrLoad() {
   try {
     if (!_isDevNext() || window.__TF_SCN.mgr) return;
     window.__TF_SCN.mgr = 'loading';
-    fetch('data/mgr-scenarios.json?v=20261208a')
+    fetch('data/mgr-scenarios.json?v=20261208b')
       .then(r => r.ok ? r.json() : null)
       .then(d => { window.__TF_SCN.mgr = d || 'missing'; window.dispatchEvent(new Event('tf-scn-loaded')); })
       .catch(() => { window.__TF_SCN.mgr = 'missing'; window.dispatchEvent(new Event('tf-scn-loaded')); });
