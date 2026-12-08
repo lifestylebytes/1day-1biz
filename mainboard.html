@@ -22722,7 +22722,7 @@ function _mgrLoad() {
   try {
     if (!_isDevNext() || window.__TF_SCN.mgr) return;
     window.__TF_SCN.mgr = 'loading';
-    fetch('data/mgr-scenarios.json?v=20261208b')
+    fetch('data/mgr-scenarios.json?v=20261208c')
       .then(r => r.ok ? r.json() : null)
       .then(d => { window.__TF_SCN.mgr = d || 'missing'; window.dispatchEvent(new Event('tf-scn-loaded')); })
       .catch(() => { window.__TF_SCN.mgr = 'missing'; window.dispatchEvent(new Event('tf-scn-loaded')); });
