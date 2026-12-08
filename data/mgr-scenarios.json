@@ -51,7 +51,7 @@
   "mentor": "차윤아, 동료 (전 사수)",
   "daniel": "Daniel Park, 런던 본사 Director"
  },
- "principle": "퀴즈(mcOptions)와 영작 미션은 반드시 서로 다른 상황, 다른 문장을 쓴다. sampleAnswers[0]에는 word가 그대로 들어간다. tfDay = Day - 210. scene은 지문이 아니라 회사 안의 누군가가 나에게 건네는 한마디로 쓴다: 나를 향한 첫마디, 오늘 있었던 일, 감정 한 줄, 오늘 부탁 순서. 어미는 ~에요/~습니다/~네요/~해요를 섞는다.",
+ "principle": "퀴즈(mcOptions)와 영작 미션은 반드시 서로 다른 상황, 다른 문장을 쓴다. sampleAnswers[0]에는 word가 그대로 들어간다. tfDay = Day - 210. scene은 지문이 아니라 회사 안의 누군가가 나에게 건네는 한마디로 쓴다: 나를 향한 첫마디, 오늘 있었던 일, 감정 한 줄, 오늘 부탁 순서. 어미는 ~에요/~습니다/~네요/~해요를 섞는다. quote(영어 대사)는 전보처럼 끊어 쓰지 않는다. 실제로 말하듯 주어와 연결어를 다 넣고, I think / by the way / to be honest 같은 완충 표현을 섞는다.",
  "scenarios": [
   {
    "tfDay": 1,
@@ -65,8 +65,8 @@
    "scene": "축하합니다! 과장으로 발령받은 첫날 아침이에요. 오늘은 김 팀장님이 신규 입사자 정하준을 소개시켜줬습니다. 210일 전에는 내가 저 자리에 서 있었는데 신기할 따름이네요. 그럼 오늘 신입 온보딩 잘 부탁해요!",
    "npc": "manager",
    "to": "hajun",
-   "quote": "Hajun starts today, and he reports to you. Remember your own Day 1? Now it's your turn to do the welcoming.",
-   "quoteKo": "하준이 오늘 입사야, 네 팀원이고. 네 Day 1 기억나지? 이제 네가 맞아줄 차례야.",
+   "quote": "Hajun starts today, and he'll be reporting to you from now on. Do you remember your own Day 1? Haha, I think it's your turn to do the welcoming now.",
+   "quoteKo": "하준이 오늘부터 출근하고, 앞으로 네 밑에서 일하게 될 거야. 네 Day 1 기억나? 하하, 이제 네가 맞아줄 차례인 것 같네.",
    "task": {
     "promptKo": "하준에게 환영 인사를 하고, 오후에 프로젝트 현황을 알려주겠다고 먼저 보내세요.",
     "koSentence": "하준님, 환영해요. 오늘 오후에 프로젝트 현황을 알려드릴게요."
@@ -116,8 +116,8 @@
    "scene": "과장 이틀째네요! 그런데 하준 님이 한 시간째 같은 문서만 붙잡고 있다고 수민 님이 살짝 알려줬습니다. 물어봐도 되는지 몰라서 그러는 것 같아요. 먼저 말 한번 걸어주세요!",
    "npc": "rookie",
    "to": "hajun",
-   "quote": "Hajun's been staring at the same doc for an hour. I don't think he knows he's allowed to ask.",
-   "quoteKo": "하준 씨가 한 시간째 같은 문서만 보고 있어요. 물어봐도 된다는 걸 모르는 것 같아요.",
+   "quote": "Hey, I just wanted to let you know that Hajun has been staring at the same doc for about an hour now. I don't think he knows he's allowed to ask questions.",
+   "quoteKo": "저, 알려드리려고요. 하준 씨가 지금 한 시간째 같은 문서만 보고 있어요. 질문해도 된다는 걸 모르는 것 같아요.",
    "task": {
     "promptKo": "하준에게 모르는 건 언제든 물어봐도 된다고 먼저 말을 걸어주세요.",
     "koSentence": "모르는 게 있으면 언제든 편하게 물어봐요."
@@ -167,8 +167,8 @@
    "scene": "과장 사흘째예요. 런던의 Daniel이 주간 리포트를 이제 누가 맡는지 메일로 물어봤습니다. 지금까지는 내가 쓰던 건데, 넘겨줄 때가 됐네요. 하준 님에게 첫 담당 업무를 맡겨보세요!",
    "npc": "daniel",
    "to": "hajun",
-   "quote": "Quick one. Now that you've moved up, who's handling the weekly report on your side?",
-   "quoteKo": "짧게 하나만요. 승진하셨으니, 그쪽 주간 리포트는 이제 누가 맡나요?",
+   "quote": "Hi, just a quick question for you. Now that you've moved up, I was wondering who's going to handle the weekly report on your side.",
+   "quoteKo": "안녕하세요, 짧게 하나만 여쭤볼게요. 이제 승진하셨으니, 그쪽 주간 리포트는 누가 맡게 되는지 궁금해서요.",
    "task": {
     "promptKo": "하준에게 이번 주부터 주간 리포트 담당을 맡긴다고 알려주세요.",
     "koSentence": "이번 주부터 하준님이 주간 리포트 담당자예요."
@@ -218,8 +218,8 @@
    "scene": "목요일에 Sarah Chen 분기 리뷰 준비 회의가 잡혔습니다. 김 팀장님이 지나가다가 신입이 보기 딱 좋은 회의라고 귀띔해줬어요. 직접 하기엔 이르지만 옆에서 보는 건 지금이 제일 좋죠. 하준 님 자리를 하나 만들어주세요!",
    "npc": "manager",
    "to": "hajun",
-   "quote": "Thursday's QBR prep might be a good one for the new guy to watch. Your call.",
-   "quoteKo": "목요일 QBR 준비 회의, 신입이 지켜보기 딱 좋을 것 같은데. 네가 정해.",
+   "quote": "By the way, we've got the QBR prep on Thursday. I think it might be a good one for the new guy to sit in on and watch. It's totally your call, though.",
+   "quoteKo": "참, 목요일에 QBR 준비 회의 있잖아. 신입이 들어와서 지켜보기 좋은 회의 같은데. 물론 결정은 네가 해.",
    "task": {
     "promptKo": "하준에게 목요일 회의에서 수민을 따라다니며 지켜보라고 제안하세요.",
     "koSentence": "목요일 QBR 준비 회의에서 수민님 옆에서 지켜보는 게 어때요?"
@@ -270,8 +270,8 @@
    "scene": "오늘은 다시 만나는 표현이에요! 하준 님이 조심스럽게 질문을 보냈습니다. Day 1에 내가 처음 들었던 바로 그 단어라서 괜히 반갑네요. 이번엔 내가 설명해줄 차례예요!",
    "npc": "hajun",
    "to": "hajun",
-   "quote": "Sorry, quick question. Everyone keeps saying \"stakeholder.\" Who exactly do they mean?",
-   "quoteKo": "죄송한데 짧은 질문 하나만요. 다들 stakeholder라고 하시는데, 정확히 누구를 말하는 건가요?",
+   "quote": "I'm sorry to bother you, but I have a quick question. Everyone keeps saying \"stakeholder\" in meetings, and I'm not sure who exactly they mean.",
+   "quoteKo": "귀찮게 해서 죄송한데, 짧은 질문이 하나 있어요. 회의에서 다들 stakeholder라고 하시는데, 정확히 누구를 말하는 건지 잘 모르겠어요.",
    "task": {
     "promptKo": "Day 1에 배운 그 단어를 이번엔 네가 설명해주세요. 같이 지도를 그려보자는 제안까지.",
     "koSentence": "이해관계자는 이 프로젝트에 영향을 받는 사람 전부예요. 같이 정리해봐요."
@@ -321,8 +321,8 @@
    "scene": "오늘은 작은 사고가 있었어요. 하준 님이 Daniel에게 지난주 파일을 잘못 보냈고, 혼자 수습하느라 한 시간을 썼다고 합니다. 귀찮게 하기 싫어서 말을 못 했다니 마음이 쓰이네요. 혼내기보다 다음엔 바로 말해도 된다고 알려주세요!",
    "npc": "hajun",
    "to": "hajun",
-   "quote": "I'm so sorry about the wrong file. I didn't want to bother you with something this small.",
-   "quoteKo": "파일 잘못 보낸 거 정말 죄송합니다. 이런 사소한 걸로 귀찮게 해드리고 싶지 않았어요.",
+   "quote": "I'm so sorry about sending the wrong file. To be honest, I didn't want to bother you with something this small, so I tried to fix it on my own.",
+   "quoteKo": "파일을 잘못 보내서 정말 죄송합니다. 솔직히 이런 사소한 일로 귀찮게 해드리고 싶지 않아서 혼자 해결해보려고 했어요.",
    "task": {
     "promptKo": "혼내지 말고, 막히면 바로 연락하라고 말해주세요.",
     "koSentence": "막히면 주저 말고 연락해요. 그러라고 제가 있는 거예요."
@@ -372,8 +372,8 @@
    "scene": "벌써 과장 첫 주의 마지막 날이에요. 하준 님이 첫 주간 리포트를 올렸습니다. 손볼 곳은 있지만 뼈대가 꽤 좋네요. 기분 좋게 한 주 마무리해 주세요!",
    "npc": "hajun",
    "to": "hajun",
-   "quote": "Here's my first weekly report. I'm honestly not sure it's good enough.",
-   "quoteKo": "첫 주간 리포트 올렸습니다. 솔직히 이 정도면 되는지 잘 모르겠어요.",
+   "quote": "I've just uploaded my first weekly report. To be honest, I'm not really sure if it's good enough, so I'd love to hear what you think.",
+   "quoteKo": "방금 첫 주간 리포트를 올렸습니다. 솔직히 이 정도면 괜찮은 건지 잘 모르겠어서, 의견을 듣고 싶어요.",
    "task": {
     "promptKo": "첫 리포트를 구체적으로 칭찬하고 한 주를 마무리해주세요.",
     "koSentence": "이 리포트로 출발이 아주 좋아요. 다음 주도 이대로 가요."
