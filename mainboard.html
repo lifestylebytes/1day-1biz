@@ -6078,8 +6078,10 @@ try { [SCENARIOS, SCENARIOS_V2, LUNCH_SCRIPTS, LUNCH_SCRIPTS_V2, RECAP_DATA, REC
 // 운영자/Dev는 dayInCompany를 수동으로 +/- 가능 (operator.html 또는 dev 패널).
 const _todayKST = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' });
 window.__odLoadedAt = new Date().toISOString();   // 피드백 진단용: 이 화면을 연 시각
-const _signupKST = _localUser?.signupDate
-  ? new Date(_localUser.signupDate).toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' })
+// ★ 2026-12-08: 가입일이 로컬에 없으면 달력 Day 가 1 로 굳어 "완주했는데 다음 Day 가 없는" 상태가 된다. 다른 키(signup_date · agreedAt)도 본다.
+const _signupRaw = (_localUser && (_localUser.signupDate || _localUser.signup_date || _localUser.agreedAt || _localUser.agreed_at)) || null;
+const _signupKST = (_signupRaw && !isNaN(Date.parse(_signupRaw)))
+  ? new Date(_signupRaw).toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' })
   : _todayKST;
 // ── 첫 주 개정판 적용: 가입일(KST) >= CONTENT_CUTOVER 이거나 미리보기 플래그. Day 1~4 세트를 통째로 바꾼다.
 const _contentV2 = (() => {
@@ -26240,13 +26242,32 @@ window.SimApp = App;
               local.membership_cancel_at = u.membership_cancel_at || null;
               local.membershipCancelAt = u.membership_cancel_at || null;
               local.cohort = u.cohort;
+              // ★ 2026-12-08: 서버 가입일이 이 기기 가입일과 다르면(없거나 오늘로 잡혀 있으면) 서버 값으로 바꾸고 한 번 새로고침.
+              //   달력 Day(_autoDay)가 가입일에서 나오는데, 이게 1 로 굳으면 완주해도 다음 Day 가 영영 안 열린다 (12/8 Day 1 신고).
+              let _sdCal = 0;
+              try {
+                if (u.signup_date && !isNaN(Date.parse(u.signup_date))) {
+                  const _kst = (d) => new Date(d).toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' });
+                  const _sk = _kst(u.signup_date), _tk = _kst(new Date());
+                  _sdCal = Math.max(1, Math.floor((Date.parse(_tk) - Date.parse(_sk)) / 86400000) + 1);
+                  const _lraw = local.signupDate || local.signup_date || null;
+                  const _lk = (_lraw && !isNaN(Date.parse(_lraw))) ? _kst(_lraw) : null;
+                  if (_lk !== _sk) {
+                    local.signupDate = u.signup_date; local.signup_date = u.signup_date;
+                    localStorage.setItem("__OD_USER", JSON.stringify(local));
+                    const _f2 = "__OD_SD_RELOAD_" + local.email;
+                    if (!sessionStorage.getItem(_f2)) { sessionStorage.setItem(_f2, "1"); setTimeout(() => { try { location.reload(); } catch (e) {} }, 50); }
+                  }
+                }
+              } catch (e) {}
               // ★ 2026-11-03: 서버 real_day 도 내려받는다 (다른 기기에서 Day 가 1 로 돌아가는 버그 방지. 게이트가 읽음)
               if (u.real_day != null) {
                 local.realDay = u.real_day; local.real_day = u.real_day;
                 // 이 기기가 서버보다 뒤처져 있으면(캐시 지움 · 새 기기) 바닥값을 올리고 한 번만 새로고침해서 바로 그 Day 로 연다.
                 // 안 그러면 이 기기가 낮은 Day 를 서버에 다시 보내 다른 기기까지 끌어내린다.
                 try {
-                  const _cal = Number(window.__odAutoDay || 999), _rd = Math.min(Number(u.real_day) || 0, _cal), _cur = Number(USER.realCurrentDay || USER.currentDay || 1);
+                  // ★ 2026-12-08: 달력 상한은 이 기기 값과 서버 가입일로 계산한 값 중 큰 쪽 (로컬 가입일이 틀려도 서버 Day 를 받는다)
+                  const _cal = Math.max(Number(window.__odAutoDay || 0), _sdCal) || 999, _rd = Math.min(Number(u.real_day) || 0, _cal), _cur = Number(USER.realCurrentDay || USER.currentDay || 1);
                   const _flag = "__OD_RD_RELOAD_" + local.email;
                   if (_rd > _cur && !sessionStorage.getItem(_flag)) {
                     sessionStorage.setItem(_flag, "1");
