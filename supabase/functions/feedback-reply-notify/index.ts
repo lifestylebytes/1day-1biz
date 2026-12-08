@@ -106,9 +106,11 @@ Deno.serve(async (req) => {
     if (!email) return json({ ok: false, skipped: "no_email" });
 
     // 2) 쪽지가 방금(30분 안) 만들어진 것이어야 한다
-    const { data: nt } = await sb.from("notices").select("id, created_at, target_emails").eq("id", noticeId).maybeSingle();
+    // 2026-12-08: notices 테이블에는 created_at 이 없고 sent_at 만 있다. created_at 을 고르면 쿼리가 에러로 끝나 늘 notice_not_found 로 빠졌다
+    const { data: nt, error: ntErr } = await sb.from("notices").select("id, sent_at, target_emails").eq("id", noticeId).maybeSingle();
+    if (ntErr) throw ntErr;
     if (!nt) return json({ ok: false, skipped: "notice_not_found" });
-    const ageMin = (Date.now() - Date.parse(nt.created_at)) / 60000;
+    const ageMin = (Date.now() - Date.parse(nt.sent_at)) / 60000;
     if (!(ageMin >= 0 && ageMin <= WINDOW_MIN)) return json({ ok: false, skipped: "notice_too_old" });
     const targets: string[] = Array.isArray(nt.target_emails) ? nt.target_emails.map((x: string) => String(x).toLowerCase()) : [];
     if (!targets.includes(email)) return json({ ok: false, skipped: "notice_target_mismatch" });
