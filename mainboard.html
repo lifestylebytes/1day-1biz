@@ -1271,7 +1271,7 @@ span.ret-hud-item { cursor: default; }
 .ret-shop-ico { font-size: min(30px * var(--fs, 1), 30px + var(--fsk, 0px)); line-height: 1; }
 .ret-shop-name { font-size: min(15px * var(--fs, 1), 15px + var(--fsk, 0px)); font-weight: 900; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .ret-shop-have { font-size: min(10.5px * var(--fs, 1), 10.5px + var(--fsk, 0px)); font-weight: 800; color: var(--orange); background: rgba(216,90,42,0.10); padding: 1px 7px; border-radius: 999px; }
-/* ★ 2026-12-08 (개발 뷰): 오늘 결근을 막을 수 있는 아이템 표시 */
+/* ★ 2026-12-08 오늘 결근을 막을 수 있는 아이템 표시 */
 .ret-shop-now { font-size: min(10.5px * var(--fs, 1), 10.5px + var(--fsk, 0px)); font-weight: 800; color: #2f7a3a; background: rgba(47,122,58,0.12); padding: 1px 7px; border-radius: 999px; margin-left: 4px; white-space: nowrap; }
 .ret-shop-item.can-now { border-color: rgba(47,122,58,0.55); box-shadow: 0 0 0 2px rgba(47,122,58,0.12); }
 .ret-shop-desc { font-size: min(12.5px * var(--fs, 1), 12.5px + var(--fsk, 0px)); color: var(--ink-soft); line-height: 1.55; flex: 1; }
@@ -11505,7 +11505,7 @@ function _retNeedsQuizFirst(email) {
 }
 function _retMarkQuizDone(email) { const d = _retDebuff(email); if (d && d.date === _tyTodayISO()) _retDebuffPatch(email, { quizDone: true }); }
 
-// ── ★ 2026-12-08 (개발 뷰): 복지몰에서 '지금 사용하기' ──
+// ── ★ 2026-12-08 복지몰에서 '지금 사용하기' (개발 뷰 → 2026-12-10 회원 화면 라이브) ──
 //   배경: 결근 아이템은 접속할 때 뜨는 결근 팝업에서만 쓸 수 있었고, 그 팝업은 '내 목표 진행 중'인 사람에게만 떴다.
 //   그래서 목표를 막 달성한 직후 결근한 회원은 아이템을 사도 쓸 곳이 없었다 (12/8 1:1 문의).
 //   B) 오늘 결근 판정(1~7일)이 있고 아직 안 막았으면, 그날 자정까지 복지몰에서 바로 쓸 수 있다.
@@ -11515,7 +11515,7 @@ const _RET_DEF_FOR_LV = { 1: "extend", 2: "annual", 3: "vacay" };
 // 오늘 아이템으로 막을 수 있는 결근 판정 (없으면 null)
 function _retDefendableToday(email) {
   try {
-    if (!_isDevNext() || !_RET_ON()) return null;
+    if (!_RET_ON()) return null;   // ★ 2026-12-10: 회원 화면에도 적용 (개발 뷰 제한 해제)
     const d = _retDebuff(email || _retEmail());
     if (!d || d.date !== _tyTodayISO()) return null;
     if (!(d.level >= 1 && d.level <= 3) || !(d.gap >= 1 && d.gap <= 7)) return null;
@@ -12367,7 +12367,7 @@ function RetPerkShopPage({ setActive }) {
     setMsg(r.ok ? "✅ " + it.name + " 구매했어요" + (it.id === "pdf" ? " · 아래 'PDF 받기' 를 누르면 인쇄 창이 열려요" : it.note ? " · " + it.note.replace(/^⚠️ /, "") : "") : "⚠️ " + r.why);
     return !!r.ok;
   };
-  // ★ 2026-12-08 (개발 뷰): 오늘 결근을 복지몰에서 바로 막기. 더 높은 아이템이면 안내 팝업 먼저.
+  // ★ 2026-12-08 오늘 결근을 복지몰에서 바로 막기. 더 높은 아이템이면 안내 팝업 먼저.
   const [warn, setWarn] = React.useState(null);
   const useNow = (id, force) => {
     const d = _retDefendableToday(email); if (!d) { setMsg("⚠️ 오늘은 막을 결근이 없어요"); setWarn(null); return; }
@@ -23541,7 +23541,7 @@ function _pgCatalog2(email) {
       { label: "아이템 안 쓰고 → 복습 퀴즈", sub: "결근 뒤 5문제 고정", render: (c) => { const U = (window.__SIM || {}).USER || {}; const td = _qzScn(Number(U.realCurrentDay || U.currentDay) || 1) || ((window.__SIM || {}).SCENARIOS || [])[0]; return <ReviewQuizModal today={td} email={em} attemptNo={1} afterAbsence onFinished={() => {}} onClose={c} />; } },
       { label: "복귀 설문", sub: "줄 160 · 일정 뒤", render: (c) => <RetComebackSurvey rec={{ gap: 8, level: 3 }} hasNext onDone={c} /> },
       { label: "새 목표", sub: "줄 170", render: (c) => <RetNewGoalPopup step="2 / 2" onDone={c} /> }] },
-    { day: 0, name: "⚠️ 더 싼 아이템 안내 (복지몰 지금 사용하기)", when: "결근하고 들어온 날 자정까지, 복지몰에서 '지금 사용하기'를 눌렀을 때 (개발 뷰)", cond: "오늘 결근 판정이 1~7일이고 아직 안 막았을 때 맞는 아이템에 '지금 사용 가능' 표시. 결근 일수보다 높은 아이템(휴가로 1~2일, 연차로 1일)을 누르면 이 팝업이 먼저 떠요. '그래도 사용하기'를 누르면 그 아이템으로 막아요. 회원이 눌러야만 뜨는 팝업이라 줄 밖.", queue: "복지몰 (줄 밖)", v: [
+    { day: 0, name: "⚠️ 더 싼 아이템 안내 (복지몰 지금 사용하기)", when: "결근하고 들어온 날 자정까지, 복지몰에서 '지금 사용하기'를 눌렀을 때", cond: "오늘 결근 판정이 1~7일이고 아직 안 막았을 때 맞는 아이템에 '지금 사용 가능' 표시. 결근 일수보다 높은 아이템(휴가로 1~2일, 연차로 1일)을 누르면 이 팝업이 먼저 떠요. '그래도 사용하기'를 누르면 그 아이템으로 막아요. 회원이 눌러야만 뜨는 팝업이라 줄 밖.", queue: "복지몰 (줄 밖)", v: [
       { label: "휴가로 2일 결근", render: (c) => <RetUseNowWarn gap={2} useId="vacay" fitId="annual" fitOwned={1} onUse={c} onFit={c} onClose={c} /> },
       { label: "휴가로 1일 결근", render: (c) => <RetUseNowWarn gap={1} useId="vacay" fitId="extend" fitOwned={0} onUse={c} onFit={c} onClose={c} /> },
       { label: "연차로 1일 결근", render: (c) => <RetUseNowWarn gap={1} useId="annual" fitId="extend" fitOwned={0} onUse={c} onFit={c} onClose={c} /> }] },
