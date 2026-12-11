@@ -2575,7 +2575,11 @@ function App() {
   const [draftPopup, setDraftPopup] = useState(false);
   const [draftImages, setDraftImages] = useState([]);   // 첨부 사진 공개 주소 목록 (2026-10-22)
   const [imgUploading, setImgUploading] = useState(0);  // 올리는 중인 사진 수
-  const [editHadImages, setEditHadImages] = useState(false);  // 수정 중인 공지에 원래 사진이 있었는지
+  const [editHadImages, setEditHadImages] = useState(false);
+  // 예약 발송 (2026-12-11): 체크하면 정한 날짜·시간에 회원 화면에 나타난다 (sent_at = 예약 시각)
+  const [draftSchedule, setDraftSchedule] = useState(false);
+  const [draftSchedAt, setDraftSchedAt] = useState("");   // datetime-local 값 (이 기기 시간대, 한국 시간)
+  const [editWasScheduled, setEditWasScheduled] = useState(false);  // 수정 중인 공지가 아직 예약 상태였는지  // 수정 중인 공지에 원래 사진이 있었는지
   const [editingId, setEditingId] = useState(null);  // null이면 새 공지, 값 있으면 수정 중
   const [readCounts, setReadCounts] = useState({});   // { 'db-<id>': 확인자수 }
   const [previewNotice, setPreviewNotice] = useState(null);  // 사용자 팝업 미리보기
@@ -2906,7 +2910,7 @@ function App() {
   // DB(notices 테이블)에서 공지 목록 로드. 모든 사용자가 보는 실제 소스.
   const loadNotices = async () => {
     if (!window.OD || !window.OD.enabled || !window.OD.fetchNotices) return;
-    const r = await window.OD.fetchNotices(50);
+    const r = await window.OD.fetchNotices(50, null, { includeScheduled: true });  // 운영자는 예약 공지도 본다
     if (r.ok && r.notices) {
       const mapped = r.notices.map(n => ({
         id: n.id, type: n.type, title: n.title, body: n.body,
@@ -2941,6 +2945,28 @@ function App() {
     setEditingId(null); setDraftType("notice");
     setDraftTitle(""); setDraftBody(""); setDraftPopup(false);
     setDraftImages([]); setEditHadImages(false);
+    setDraftSchedule(false); setDraftSchedAt(""); setEditWasScheduled(false);
+  };
+
+  // ── 예약 발송 도우미 (2026-12-11) ──
+  // Date → datetime-local 입력칸 값 ("2026-12-12T09:00", 이 기기 시간 기준)
+  const toLocalInput = (d) => {
+    const p = (x) => String(x).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  };
+  // 아직 시각이 안 된 공지 = 예약 대기
+  const isScheduledNotice = (n) => !!(n && n.at && Date.parse(n.at) > Date.now());
+  const fmtSched = (iso) => {
+    try { return new Date(iso).toLocaleString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' }); }
+    catch (e) { return iso; }
+  };
+  // 예약 체크를 켜면 기본값은 내일 오전 9시
+  const toggleSchedule = (on) => {
+    setDraftSchedule(on);
+    if (on && !draftSchedAt) {
+      const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0);
+      setDraftSchedAt(toLocalInput(d));
+    }
   };
 
   // ── 공지 사진 첨부 (2026-10-22) ──
@@ -3001,6 +3027,10 @@ function App() {
     setDraftPopup(!!n.popup);
     setDraftImages(Array.isArray(n.images) ? n.images : []);
     setEditHadImages(Array.isArray(n.images) && n.images.length > 0);
+    const sch = isScheduledNotice(n);
+    setEditWasScheduled(sch);
+    setDraftSchedule(sch);
+    setDraftSchedAt(sch ? toLocalInput(new Date(n.at)) : "");
     showToast("수정 모드, 내용을 확인하고 고친 뒤 저장하세요");
     try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) {}
   };
@@ -3020,6 +3050,17 @@ function App() {
     // 사진: 붙였거나, 원래 있던 사진을 다 지운 경우에만 보낸다 (사진 안 쓰는 공지는 image_urls 컬럼을 건드리지 않음)
     if (draftImages.length > 0 || (editingId && editHadImages)) payload.imageUrls = draftImages;
     if (imgUploading > 0) { showToast("사진 올리는 중이에요. 잠시만요"); return; }
+    // 예약 발송: 정한 시각이 sent_at. 예약을 끈 채로 예약 공지를 저장하면 지금 바로 발송.
+    let schedLabel = "";
+    if (draftSchedule) {
+      const t = draftSchedAt ? new Date(draftSchedAt) : null;
+      if (!t || isNaN(t.getTime())) { showToast("예약 날짜와 시간을 골라주세요"); return; }
+      if (t.getTime() <= Date.now() + 60 * 1000) { showToast("예약 시간은 지금보다 뒤로 골라주세요"); return; }
+      payload.sentAt = t.toISOString();
+      schedLabel = fmtSched(payload.sentAt);
+    } else if (editingId && editWasScheduled) {
+      payload.sentAt = new Date().toISOString();
+    }
     let r;
     if (editingId) {
       r = await window.OD.updateNotice(editingId, payload);
@@ -3027,7 +3068,9 @@ function App() {
       r = await window.OD.sendNotice({ ...payload, fromName: "1일1비 기획팀" });
     }
     if (!r.ok) { showToast((editingId ? "수정" : "발송") + " 실패: " + (r.error || "알 수 없는 오류")); return; }
-    showToast(editingId ? "공지 수정됨 ✓" : "모든 입사자에게 공지 발송됨 ✓");
+    showToast(schedLabel
+      ? `⏰ ${schedLabel}에 발송되도록 예약됨 ✓`
+      : (editingId ? (editWasScheduled ? "예약 취소, 지금 바로 발송됨 ✓" : "공지 수정됨 ✓") : "모든 입사자에게 공지 발송됨 ✓"));
     resetDraft();
     loadNotices();
   };
@@ -3162,8 +3205,28 @@ function App() {
                 <input type="checkbox" checked={draftPopup} onChange={e => setDraftPopup(e.target.checked)} style={{ width: 16, height: 16 }} />
                 🔔 사용자 입장 시 팝업으로 띄우기
               </label>
-              <button className="btn primary" onClick={addNotice} disabled={!draftTitle.trim() || !draftBody.trim() || imgUploading > 0}>
-                {imgUploading > 0 ? "📷 사진 올리는 중…" : editingId ? "✏️ 수정 저장" : "📨 모든 입사자에게 발송"}
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: '#5C4A36', cursor: 'pointer', margin: '0 0 8px' }}>
+                <input type="checkbox" checked={draftSchedule} onChange={e => toggleSchedule(e.target.checked)} style={{ width: 16, height: 16 }} />
+                ⏰ 예약 발송 (날짜·시간 지정)
+              </label>
+              {draftSchedule && (
+                <div style={{ background: '#F3EEFB', border: '1px solid #D6C9EE', borderRadius: 6, padding: '10px 12px', margin: '0 0 12px' }}>
+                  <input type="datetime-local" value={draftSchedAt} min={toLocalInput(new Date())}
+                    onChange={e => setDraftSchedAt(e.target.value)}
+                    style={{ width: '100%', boxSizing: 'border-box', padding: '8px 10px', border: '1px solid #D9C9A8', borderRadius: 6, fontSize: 14, background: '#fff' }} />
+                  <div style={{ fontSize: 11, color: '#6B5A8E', marginTop: 6, lineHeight: 1.5 }}>
+                    {draftSchedAt && !isNaN(new Date(draftSchedAt).getTime())
+                      ? `${fmtSched(new Date(draftSchedAt).toISOString())}부터 회원 화면에 보여요.`
+                      : '날짜와 시간을 골라주세요.'}
+                    {' '}(그 시각 이후 앱을 열거나 새로고침한 회원에게 나타나요)
+                  </div>
+                </div>
+              )}
+              <button className="btn primary" onClick={addNotice} disabled={!draftTitle.trim() || !draftBody.trim() || imgUploading > 0 || (draftSchedule && !draftSchedAt)}>
+                {imgUploading > 0 ? "📷 사진 올리는 중…"
+                  : draftSchedule ? (editingId ? "⏰ 예약 내용 저장" : "⏰ 예약 발송 등록")
+                  : editingId ? (editWasScheduled ? "📨 예약 취소하고 지금 발송" : "✏️ 수정 저장")
+                  : "📨 모든 입사자에게 발송"}
               </button>
             </div>
             <div className="card">
@@ -3182,6 +3245,9 @@ function App() {
                   onClick={() => setPreviewNotice(n)}
                   style={{ position: 'relative', cursor: 'pointer', outline: editingId === n.id ? '2px solid #D8923A' : 'none' }}
                 >
+                  {isScheduledNotice(n) && (
+                    <div style={{ display: 'inline-block', fontSize: 11, fontWeight: 800, color: '#5B3FA0', background: '#EDE5FA', border: '1px solid #D6C9EE', borderRadius: 4, padding: '1px 7px', marginBottom: 4 }}>⏰ 예약 · {fmtSched(n.at)} 발송 예정</div>
+                  )}
                   <div className="meta">[{(Array.isArray(n.target_emails) && n.target_emails.length > 0) ? '1:1 메시지' : ({ notice: '전체 공지', announcement: '전체 공지', event: '이벤트' }[n.type] || n.type)}]{n.popup ? ' · 🔔팝업' : ''}{n.images && n.images.length > 0 ? ` · 📷${n.images.length}` : ''} · {n.at ? new Date(n.at).toLocaleString('ko-KR') : ''}</div>
                   <strong>{n.title}</strong>
                   <div style={{ color: '#5C4A36', marginTop: 4, fontSize: 12, lineHeight: 1.5 }}>{(n.body || '').slice(0, 100)}{(n.body || '').length > 100 ? "…" : ""}</div>
