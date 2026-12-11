@@ -106,6 +106,34 @@
       } catch (e) { return null; }
     }
 
+    // ── ★ 2026-12-11 (개발 뷰): 출입증(수파베이스 로그인)이 있을 때만 입장 ──
+    //   예전엔 회원 정보 메모(__OD_USER)나 쿠키 이름표만 있어도 입장시켰다. 그렇게 들어온 사람은 화면은 정상이지만
+    //   서버가 알아보지 못해 가입일·Day 를 못 받아왔다 (12/8 Day 1 고정 신고). 12/9 조회에서 출입증 기록 없이 쓰는 회원이 적지 않게 확인됐다.
+    //   이제 출입증이 이 기기에 없으면(또는 다른 계정 것이면) 6자리 코드 로그인으로 보낸다. 메모와 학습 기록은 지우지 않는다.
+    //   출입증은 이 기기 localStorage 에만 있으므로 네트워크 없이 바로 확인한다 (오프라인이어도 입장 가능).
+    //   라이브할 때 AUTH_STRICT_LIVE 를 true 로 (mainboard.html _OD_AUTH_STRICT_LIVE 와 같이).
+    var AUTH_STRICT_LIVE = false;
+    function _odAuthStrict() {
+      try { return AUTH_STRICT_LIVE || localStorage.getItem('__OD_NEXT') === '1'; } catch (e) { return AUTH_STRICT_LIVE; }
+    }
+    function _odSessionEmail() {
+      try {
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (!/^sb-.+-auth-token$/.test(k || '')) continue;
+          var v = JSON.parse(localStorage.getItem(k) || 'null');
+          var s = v && (v.currentSession || v);
+          if (s && s.refresh_token && s.user && s.user.email) return String(s.user.email).toLowerCase().trim();
+        }
+      } catch (e) {}
+      return null;
+    }
+    function _odToRelogin(email) {
+      try { localStorage.setItem('__OD_RELOGIN', JSON.stringify({ email: email || '', at: Date.now() })); } catch (e) {}
+      var q = _odKeepQuery();
+      location.replace('onboarding.html' + (q ? q + '&' : '?') + 'go=login');
+    }
+
     function routeUser(user) {
       _odSetIdCookie(user);
       if (user.isOperator) {
@@ -120,11 +148,19 @@
     // 1) localStorage에 사용자 있으면 즉시 분기 (빠른 경로, 세션 안 기다림)
     let user = null;
     try { user = JSON.parse(localStorage.getItem('__OD_USER') || 'null'); } catch (e) {}
-    if (user && user.email) { routeUser(user); return; }
+    var _strict = _odAuthStrict();
+    var _sessEmail = _strict ? _odSessionEmail() : null;
+    if (user && user.email) {
+      if (!_strict || _sessEmail === String(user.email).toLowerCase().trim()) { routeUser(user); return; }
+      // 출입증 없음, 또는 다른 계정 출입증 → 이 메모의 이메일로 코드 로그인 (메모·학습 기록은 그대로 둔다)
+      _odToRelogin(user.email); return;
+    }
 
     // 1.5) localStorage는 비었지만 쿠키에 신원 있으면 즉시 복원 (iOS 강제종료 대비)
+    //   ★ 2026-12-11 (개발 뷰): 출입증 기준 입장에서는 쿠키 이름표로 입장시키지 않는다. 이메일 미리 채우기에만 쓴다.
     var _ck = _odGetIdCookie();
-    if (_ck && _ck.email) {
+    if (_strict && !_sessEmail && _ck && _ck.email) { _odToRelogin(_ck.email); return; }
+    if (!_strict && _ck && _ck.email) {
       try {
         localStorage.setItem('__OD_USER', JSON.stringify(Object.assign({}, _ck, {
           signup_date: _ck.signupDate || null, emp_number: _ck.empNumber || null,
@@ -156,7 +192,7 @@
               const restored = {
                 email: u.email, name: u.name,
                 empNumber: u.emp_number, department: u.department, mentor: u.mentor,
-                level: u.level, signupDate: u.signup_date, signup_date: u.signup_date,
+                level: u.level, signupDate: u.signup_date, signup_date: u.signup_date, serverSignupDate: u.signup_date || null,
                 agreedAt: u.agreed_at, dayInCompany: u.day_in_company || 1, cohort: u.cohort,
                 realDay: u.real_day || null,   // ★ 2026-11-03: 서버 진짜 오늘 Day (다른 기기에서 Day 1 로 돌아가는 버그 방지)
                 unlocked: !!u.unlocked, isOperator: !!u.is_operator, isDevMode: !!u.is_dev_mode,

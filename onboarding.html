@@ -2502,7 +2502,15 @@ function LoginScreen({ onBack }) {
   // step: 'email' (이메일/비번 입력) → 'code' (6자리 코드) → 'setpw' (비번 설정)
   // 비밀번호가 있으면 email 화면에서 바로 로그인. 비번 잊으면 코드 인증 후 setpw로 재설정.
   const [step, setStep] = useState("email");
-  const [email, setEmail] = useState("");
+  // ★ 2026-12-11: 출입증(로그인) 없이 메모만으로 들어오던 회원을 한 번 로그인시킬 때, 이메일을 미리 채우고 안내 문구를 보여 준다 (index.html · mainboard.html 이 남김).
+  //   URL 에 이메일을 싣지 않으려고 localStorage 로 넘긴다. 하루 지나면 무시.
+  const [_relogin] = useState(() => {
+    try {
+      const r = JSON.parse(localStorage.getItem("__OD_RELOGIN") || "null");
+      return (r && r.at && Date.now() - r.at < 86400000) ? r : null;
+    } catch (e) { return null; }
+  });
+  const [email, setEmail] = useState(() => (_relogin && _relogin.email) || "");
   const [code, setCode] = useState("");
   const [pw, setPw] = useState("");            // 비밀번호 (로그인 또는 설정)
   const [pw2, setPw2] = useState("");          // 비밀번호 확인 (설정 시)
@@ -2530,6 +2538,7 @@ function LoginScreen({ onBack }) {
 
   // === 인증 성공(코드/비번) 후 공통: DB 사용자 → __OD_USER 채우고 mainboard 이동 ===
   const finishLogin = async (emailLower) => {
+    try { localStorage.removeItem("__OD_RELOGIN"); } catch (e) {}
     try {
       if (window.OD?.fetchByEmail) {
         const userRes = await window.OD.fetchByEmail(emailLower);
@@ -2547,6 +2556,7 @@ function LoginScreen({ onBack }) {
             level: u.level || existing.level,
             signupDate: u.signup_date || existing.signupDate,
             signup_date: u.signup_date,
+            serverSignupDate: u.signup_date || existing.serverSignupDate || null,   // ★ 2026-12-11: 서버 가입일 원본 (Day 상한 계산용, 기기 값과 따로 둔다)
             agreedAt: u.agreed_at || existing.agreedAt,
             dayInCompany: u.day_in_company || existing.dayInCompany || 1,
             realDay: u.real_day || existing.realDay || null,   // ★ 2026-11-03: 서버가 아는 진짜 오늘 Day (다른 기기에서 Day 1 로 돌아가는 버그 방지)
@@ -2875,10 +2885,17 @@ function LoginScreen({ onBack }) {
     <div className="card">
       <div className="eyebrow">YOUBUDDY KOREA · 로그인</div>
       <h1>다시 만나서 반가워요.<br/><em>출근하시죠.</em></h1>
-      <p className="lead">
-        가입 이메일로 들어가시면 진도가 그대로 이어져요.<br/>
-        <strong>비밀번호를 정해두면 다음부턴 바로 로그인</strong>할 수 있어요.
-      </p>
+      {_relogin ? (
+        <p className="lead">
+          보안 강화로 <strong>한 번만 다시 로그인</strong>해 주세요. 진도는 그대로예요.<br/>
+          메일로 받은 6자리 코드를 입력하면 이 기기에서는 다음부터 바로 출근할 수 있어요.
+        </p>
+      ) : (
+        <p className="lead">
+          가입 이메일로 들어가시면 진도가 그대로 이어져요.<br/>
+          <strong>비밀번호를 정해두면 다음부턴 바로 로그인</strong>할 수 있어요.
+        </p>
+      )}
 
       <div className="form-row" style={{ marginTop: 18 }}>
         <label>가입 이메일</label>
