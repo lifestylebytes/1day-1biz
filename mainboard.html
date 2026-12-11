@@ -6120,7 +6120,8 @@ const _signupRaw = (_localUser && (_localUser.signupDate || _localUser.signup_da
 //   옛 회원 구분(_GATE_EPOCH)에 쓰여서, 오늘로 잡히면 옛 회원도 새 회원처럼 처리됐다.
 //   가입일은 무조건 서버 값이 1순위다. 기기에 가입일이 없으면 화면을 띄우기 전에 서버 가입일을 먼저 기다린다(__odSignupPending → hydrate 대기 6초).
 //   서버 가입일이 오면 hydrate 가 기기 값을 서버 값으로 바꾸고 한 번 새로고침해서, 처음 보이는 화면부터 서버 가입일 기준이 된다(12/8 #144).
-//   아래 어림값(서버 Day · dayInCompany 로 거꾸로 계산)은 서버가 끝내 답하지 않을 때(오프라인 · 서버 오류)만 화면에 쓰이는 비상용이다.
+//   서버가 끝내 답하지 않으면(오프라인 · 서버 오류) 앱 대신 "다시 시도" 화면을 띄운다(SignupRetryScreen). 어림값으로 화면을 띄우지 않는다.
+//   아래 어림값은 그 전까지 다른 계산이 오늘 날짜로 굴러가지 않게 채워 두는 임시값일 뿐, 화면에는 쓰이지 않는다.
 const _signupEstDays = (() => {
   try { return Math.max(0, Number((_localUser && (_localUser.realDay || _localUser.real_day)) || 0) - 1, Number((_localUser && _localUser.dayInCompany) || 0) - 1); } catch (e) { return 0; }
 })();
@@ -6297,6 +6298,7 @@ function _computeGatedDay() {
   if (!_localUser || !_localUser.email) return Math.max(1, Math.min(_autoDay, (_localUser && Number(_localUser.dayInCompany)) || 1));
   const _GK = '__OD_DAYGATE_' + _localUser.email;
   let _floor = 1;
+  // ★ 2026-12-11 (개발 뷰): 서버 가입일을 받기 전(__odSignupPending)에는 바닥값을 저장하지 않는다. 임시 가입일로 '옛 회원' 판정이 굳는 일 방지.
   try {
     const _saved = JSON.parse(localStorage.getItem(_GK) || 'null');
     if (_saved && _saved.floor) {
@@ -6304,7 +6306,7 @@ function _computeGatedDay() {
     } else {
       // 게이트 도입 전에 가입한 회원만, 지금 진행 중인 day를 바닥값으로 1회 고정
       _floor = (_signupKST < _GATE_EPOCH) ? Math.max(1, _localUser.dayInCompany || 1) : 1;
-      localStorage.setItem(_GK, JSON.stringify({ floor: _floor, at: _todayKST }));
+      if (!window.__odSignupPending) localStorage.setItem(_GK, JSON.stringify({ floor: _floor, at: _todayKST }));
     }
   } catch (e) {}
   let _u = _localUser;
@@ -6318,7 +6320,7 @@ function _computeGatedDay() {
     if (_rd > _floor) {
       _floor = _rd;
       const _sv0 = JSON.parse(localStorage.getItem(_GK) || 'null') || {};
-      localStorage.setItem(_GK, JSON.stringify({ ..._sv0, floor: _floor, at: _todayKST, from: 'server_real_day' }));
+      if (!window.__odSignupPending) localStorage.setItem(_GK, JSON.stringify({ ..._sv0, floor: _floor, at: _todayKST, from: 'server_real_day' }));
     }
   } catch (e) {}
   // ★ 2026-08-26 수정: 게이트 = "floor에서 시작해, 완주한 날은 지나가고, 완주 못 한 첫 날에서 멈춤".
@@ -6339,7 +6341,7 @@ function _computeGatedDay() {
       // 기존 회원 마이그레이션: 지금까지 예전 규칙으로 이미 지나온 날은 눌렀던 것으로 본다.
       let _p = Math.max(1, Math.min(_floor, _gateCal));
       while (_p < _gateCal && _doneSet.has(_p)) { _ack.push(_p); _p++; }
-      localStorage.setItem(_GK, JSON.stringify({ ..._sv, floor: _sv.floor || _floor, acked: _ack }));
+      if (!window.__odSignupPending) localStorage.setItem(_GK, JSON.stringify({ ..._sv, floor: _sv.floor || _floor, acked: _ack }));
     }
   } catch (e) {}
   // ★ 2026-09-23: 어제(또는 그 전에) 끝낸 Day 는 버튼 없이 자동으로 넘어간다.
@@ -26286,6 +26288,28 @@ window.SimApp = App;
 })();
 
 /* --- 마운트, hydrate 완료 후에만. cross-device 동기화 보장 --- */
+// ★ 2026-12-11 (개발 뷰): 서버에서 가입일을 못 받았을 때 보여 주는 화면 (어림값으로 Day 를 계산하지 않으려고). 팝업이 아니라 앱 대신 뜨는 전체 화면.
+function SignupRetryScreen() {
+  const [busy, setBusy] = React.useState(false);
+  return (
+    <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, background: "var(--paper, #f6f1e7)" }}>
+      <div style={{ maxWidth: 360, width: "100%", background: "#fff", border: "1px solid var(--line, #e5ddcc)", borderRadius: 12, padding: "28px 24px", textAlign: "center", boxShadow: "0 6px 20px rgba(58,40,18,0.08)" }}>
+        <div style={{ fontSize: 34, lineHeight: 1 }}>🗂️</div>
+        <div style={{ marginTop: 14, fontSize: 17, fontWeight: 900, color: "var(--ink, #2a2118)" }}>출근 정보를 불러오지 못했어요</div>
+        <div style={{ marginTop: 8, fontSize: 13.5, lineHeight: 1.65, color: "var(--ink-soft, #6b5d4d)" }}>
+          인터넷 연결을 확인한 뒤 다시 시도해 주세요.<br/>진도와 출근 기록은 그대로예요.
+        </div>
+        <button
+          onClick={() => { setBusy(true); location.reload(); }}
+          disabled={busy}
+          style={{ marginTop: 18, width: "100%", padding: "12px 0", border: "none", borderRadius: 8, background: "var(--orange, #d85a2a)", color: "#fff", fontSize: 15, fontWeight: 800, cursor: "pointer", opacity: busy ? 0.6 : 1 }}
+        >{busy ? "불러오는 중..." : "다시 시도"}</button>
+        <div style={{ marginTop: 12, fontSize: 12, color: "var(--ink-mute, #9a8b78)" }}>계속 안 되면 1일1비 채널로 알려 주세요.</div>
+      </div>
+    </div>
+  );
+}
+
 (async function mountAfterHydrate() {
   // ★ 2026-12-11 (개발 뷰): 가입일을 아예 모르면(__odSignupPending) 서버 가입일이 올 때까지 조금 더 기다린다. Day 1 화면이 잠깐 떴다 바뀌는 일 방지.
   const MAX_WAIT_MS = window.__odSignupPending ? 6000 : 2500; // hydrate 최대 대기, 안 끝나도 그대로 마운트
@@ -26770,12 +26794,41 @@ window.SimApp = App;
     }
   } catch (e) {}
 
+  // 3.9) ★ 2026-12-11 (개발 뷰): 가입일은 서버 값만 쓴다. 기기에 가입일이 없어서 서버 답을 기다렸는데(__odSignupPending) 아직도 못 받았으면,
+  //   어림값으로 화면을 띄우지 않고 "다시 시도" 화면을 보여 준다. 띄우기 전에 회원 정보 조회로 한 번 더 받아 본다(최대 4초).
+  //   받으면 저장하고 새로고침, 못 받으면 다시 시도 화면. 진도·기록은 건드리지 않는다.
+  if (window.__odSignupPending) {
+    const _sdOk = (o) => !!(o && (o.signupDate || o.signup_date) && !isNaN(Date.parse(o.signupDate || o.signup_date)));
+    let _lu = null;
+    try { _lu = JSON.parse(localStorage.getItem("__OD_USER") || "null"); } catch (e) {}
+    if (!_sdOk(_lu)) {
+      try {
+        if (_lu && _lu.email && window.OD && window.OD.fetchByEmail) {
+          const _r = await Promise.race([
+            window.OD.fetchByEmail(_lu.email),
+            new Promise(res => setTimeout(() => res(null), 4000)),
+          ]);
+          const _sd = _r && _r.ok && _r.user && _r.user.signup_date;
+          if (_sd && !isNaN(Date.parse(_sd))) {
+            _lu.signupDate = _sd; _lu.signup_date = _sd; _lu.serverSignupDate = _sd;
+            localStorage.setItem("__OD_USER", JSON.stringify(_lu));
+            location.reload();
+            return;
+          }
+        }
+      } catch (e) {}
+      ReactDOM.createRoot(document.getElementById("root")).render(<SignupRetryScreen />);
+      return;
+    }
+  }
+
   // 4) 이제 마운트. USER 객체가 최신 localStorage 기반으로 만들어짐.
   ReactDOM.createRoot(document.getElementById("root")).render(<window.SimApp />);
 })();
 
 /* --- auto-day Supabase 동기화 (외부 사용자만), 새 RPC 경로 --- */
 (function syncDayToSupabase() {
+  if (window.__odSignupPending) return;   // ★ 2026-12-11: 서버 가입일을 받기 전 Day 는 서버로 보내지 않는다 (받으면 새로고침 후 보냄)
   const pending = window.__OD_PENDING_DAY_SYNC;
   if (!pending) return;
   let tries = 0;
@@ -26806,6 +26859,7 @@ window.SimApp = App;
   try {
     if (!_localUser || !_localUser.email) return;
     if (_isInternal && _localUser.devDayOverride === true) return;
+    if (window.__odSignupPending) return;   // ★ 2026-12-11: 서버 가입일을 받기 전 Day 는 서버로 보내지 않는다
     const day = Number(_resolvedDay) || 0;
     if (!day) return;
     // ★ 2026-12-08: 서버가 아는 Day 보다 낮은 값은 보내지 않는다 (기록 없는 새 브라우저/기기가 Day 1 을 올려 다른 기기까지 끌어내리던 구멍)
