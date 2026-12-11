@@ -6118,8 +6118,9 @@ window.__odAuthStrict = _odAuthStrict;
 const _signupRaw = (_localUser && (_localUser.signupDate || _localUser.signup_date || _localUser.agreedAt || _localUser.agreed_at)) || null;
 // ★ 2026-12-11 (개발 뷰): 가입일을 모를 때 "오늘 가입"으로 보지 않는다. 가입일은 Day 계산 말고도 콘텐츠 버전(Day 1~4 새/옛 세트)과
 //   옛 회원 구분(_GATE_EPOCH)에 쓰여서, 오늘로 잡히면 옛 회원도 새 회원처럼 처리됐다.
-//   서버가 알려준 Day(realDay) · dayInCompany 로 가입일을 거꾸로 어림하고, 그것도 없으면 서버 답을 기다린다(__odSignupPending → hydrate 대기 연장).
-//   서버 가입일이 오면 hydrate 가 기기 값을 서버 값으로 바꾸고 한 번 새로고침한다(12/8 #144).
+//   가입일은 무조건 서버 값이 1순위다. 기기에 가입일이 없으면 화면을 띄우기 전에 서버 가입일을 먼저 기다린다(__odSignupPending → hydrate 대기 6초).
+//   서버 가입일이 오면 hydrate 가 기기 값을 서버 값으로 바꾸고 한 번 새로고침해서, 처음 보이는 화면부터 서버 가입일 기준이 된다(12/8 #144).
+//   아래 어림값(서버 Day · dayInCompany 로 거꾸로 계산)은 서버가 끝내 답하지 않을 때(오프라인 · 서버 오류)만 화면에 쓰이는 비상용이다.
 const _signupEstDays = (() => {
   try { return Math.max(0, Number((_localUser && (_localUser.realDay || _localUser.real_day)) || 0) - 1, Number((_localUser && _localUser.dayInCompany) || 0) - 1); } catch (e) { return 0; }
 })();
@@ -6128,7 +6129,7 @@ const _signupKST = (_signupRaw && !isNaN(Date.parse(_signupRaw)))
   : ((_odAuthStrict && _signupEstDays > 0)
       ? new Date(Date.parse(_todayKST) - _signupEstDays * 86400000).toISOString().slice(0, 10)
       : _todayKST);
-window.__odSignupPending = !!(_odAuthStrict && !(_signupRaw && !isNaN(Date.parse(_signupRaw))) && !(_signupEstDays > 0));
+window.__odSignupPending = !!(_odAuthStrict && !(_signupRaw && !isNaN(Date.parse(_signupRaw))));   // ★ 12/11: 어림값이 있어도 서버 값을 먼저 기다린다
 // ── 첫 주 개정판 적용: 가입일(KST) >= CONTENT_CUTOVER 이거나 미리보기 플래그. Day 1~4 세트를 통째로 바꾼다.
 const _contentV2 = (() => {
   try { if (localStorage.getItem("__OD_CONTENT_V2") === "1") return true; } catch (e) {}
@@ -26380,7 +26381,9 @@ window.SimApp = App;
                 if (row) { _sd = row.signup_date || null; _rd = Number(row.real_day || 0); _dic = Number(row.day_in_company || 0); }
               }
             } catch (e) {}
-            if (!_sd) {
+            // ★ 2026-12-11 (개발 뷰): 서버 값 우선. 출입증 기준 입장에서는 기록 시각으로 가입일을 어림하지 않고,
+            //   아래 회원 정보 동기화(fetchByEmail)가 서버 users.signup_date 를 넣고 새로고침하게 둔다.
+            if (!_sd && !window.__odAuthStrict) {
               const ts = [];
               try { Object.keys(task_progress || {}).forEach(k => { const v = task_progress[k] && task_progress[k]._done_at; if (v) ts.push(Date.parse(v)); }); } catch (e) {}
               try { (submissions || []).forEach(s => { const v = s.submitted_at || s.created_at; if (v) ts.push(Date.parse(v)); }); } catch (e) {}
