@@ -106,13 +106,13 @@
       } catch (e) { return null; }
     }
 
-    // ── ★ 2026-12-11 (개발 뷰): 출입증(수파베이스 로그인)이 있을 때만 입장 ──
+    // ── ★ 2026-12-11 (12/12 라이브): 출입증(수파베이스 로그인)이 있을 때만 입장 ──
     //   예전엔 회원 정보 메모(__OD_USER)나 쿠키 이름표만 있어도 입장시켰다. 그렇게 들어온 사람은 화면은 정상이지만
     //   서버가 알아보지 못해 가입일·Day 를 못 받아왔다 (12/8 Day 1 고정 신고). 12/9 조회에서 출입증 기록 없이 쓰는 회원이 적지 않게 확인됐다.
     //   이제 출입증이 이 기기에 없으면(또는 다른 계정 것이면) 6자리 코드 로그인으로 보낸다. 메모와 학습 기록은 지우지 않는다.
     //   출입증은 이 기기 localStorage 에만 있으므로 네트워크 없이 바로 확인한다 (오프라인이어도 입장 가능).
     //   라이브할 때 AUTH_STRICT_LIVE 를 true 로 (mainboard.html _OD_AUTH_STRICT_LIVE 와 같이).
-    var AUTH_STRICT_LIVE = false;
+    var AUTH_STRICT_LIVE = true;   // 12/12 라이브
     function _odAuthStrict() {
       try { return AUTH_STRICT_LIVE || localStorage.getItem('__OD_NEXT') === '1'; } catch (e) { return AUTH_STRICT_LIVE; }
     }
@@ -157,7 +157,7 @@
     }
 
     // 1.5) localStorage는 비었지만 쿠키에 신원 있으면 즉시 복원 (iOS 강제종료 대비)
-    //   ★ 2026-12-11 (개발 뷰): 출입증 기준 입장에서는 쿠키 이름표로 입장시키지 않는다. 이메일 미리 채우기에만 쓴다.
+    //   ★ 2026-12-11 (12/12 라이브): 출입증 기준 입장에서는 쿠키 이름표로 입장시키지 않는다. 이메일 미리 채우기에만 쓴다.
     var _ck = _odGetIdCookie();
     if (_strict && !_sessEmail && _ck && _ck.email) { _odToRelogin(_ck.email); return; }
     if (!_strict && _ck && _ck.email) {
