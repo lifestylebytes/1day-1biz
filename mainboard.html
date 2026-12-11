@@ -2950,9 +2950,31 @@ body.od-modal-open { overflow: hidden !important; }
       u.isDevMode  === true ||
       u.unlocked   === true
     ));
+    // ★ 2026-12-11 (개발 뷰): 출입증(수파베이스 로그인)이 이 기기에 없으면 메모가 있어도 들여보내지 않고 코드 로그인으로.
+    //   index.html 과 같은 규칙 (카톡 알림 버튼은 mainboard.html 로 바로 들어와 index 를 거치지 않는다).
+    //   라이브할 때 _OD_AUTH_STRICT_LIVE(아래 본문)와 함께 true 로.
+    var AUTH_STRICT_LIVE = false;
+    var _strict = false;
+    try { _strict = AUTH_STRICT_LIVE || localStorage.getItem('__OD_NEXT') === '1'; } catch (e0) {}
+    var _sessEmail = null;
+    if (_strict) {
+      try {
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (!/^sb-.+-auth-token$/.test(k || '')) continue;
+          var sv = JSON.parse(localStorage.getItem(k) || 'null');
+          var ss = sv && (sv.currentSession || sv);
+          if (ss && ss.refresh_token && ss.user && ss.user.email) { _sessEmail = String(ss.user.email).toLowerCase().trim(); break; }
+        }
+      } catch (e1) {}
+    }
     // 정식 오픈 후, 미인증·미가입 사용자는 onboarding으로
     if (!allowed) {
       location.replace('onboarding.html');
+    } else if (_strict && _sessEmail !== String(u.email || '').toLowerCase().trim()) {
+      // 출입증 없음(또는 다른 계정 출입증) → 이 메모의 이메일로 코드 로그인 (이메일 미리 채우기). 메모·학습 기록은 지우지 않는다.
+      try { localStorage.setItem('__OD_RELOGIN', JSON.stringify({ email: u.email || '', at: Date.now() })); } catch (e2) {}
+      location.replace('onboarding.html?go=login');
     } else {
       // 로그인 유지 보강: 최소 신원을 쿠키에도 (iOS 강제종료로 localStorage 날아가도 복구). 토큰·비번 안 넣음.
       try {
@@ -6082,10 +6104,31 @@ try { [SCENARIOS, SCENARIOS_V2, LUNCH_SCRIPTS, LUNCH_SCRIPTS_V2, RECAP_DATA, REC
 const _todayKST = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' });
 window.__odLoadedAt = new Date().toISOString();   // 피드백 진단용: 이 화면을 연 시각
 // ★ 2026-12-08: 가입일이 로컬에 없으면 달력 Day 가 1 로 굳어 "완주했는데 다음 Day 가 없는" 상태가 된다. 다른 키(signup_date · agreedAt)도 본다.
+// ★ 2026-12-11 (개발 뷰): 출입증 기준 입장 + 가입일·Day 상한 서버 기준. 라이브할 때 true (index.html · 맨 위 접근 가드의 AUTH_STRICT_LIVE 와 같이).
+//   _isDevNext 는 아래(6500줄대)에 있어 여기선 못 쓰므로 같은 조건을 인라인으로 본다.
+const _OD_AUTH_STRICT_LIVE = false;
+const _odAuthStrict = (() => {
+  try {
+    if (_OD_AUTH_STRICT_LIVE) return true;
+    if (localStorage.getItem("__OD_NEXT") !== "1") return false;
+    return !!(_localUser && (_localUser.isOperator || _localUser.is_operator || _localUser.isDevMode || _localUser.is_dev_mode));
+  } catch (e) { return false; }
+})();
+window.__odAuthStrict = _odAuthStrict;
 const _signupRaw = (_localUser && (_localUser.signupDate || _localUser.signup_date || _localUser.agreedAt || _localUser.agreed_at)) || null;
+// ★ 2026-12-11 (개발 뷰): 가입일을 모를 때 "오늘 가입"으로 보지 않는다. 가입일은 Day 계산 말고도 콘텐츠 버전(Day 1~4 새/옛 세트)과
+//   옛 회원 구분(_GATE_EPOCH)에 쓰여서, 오늘로 잡히면 옛 회원도 새 회원처럼 처리됐다.
+//   서버가 알려준 Day(realDay) · dayInCompany 로 가입일을 거꾸로 어림하고, 그것도 없으면 서버 답을 기다린다(__odSignupPending → hydrate 대기 연장).
+//   서버 가입일이 오면 hydrate 가 기기 값을 서버 값으로 바꾸고 한 번 새로고침한다(12/8 #144).
+const _signupEstDays = (() => {
+  try { return Math.max(0, Number((_localUser && (_localUser.realDay || _localUser.real_day)) || 0) - 1, Number((_localUser && _localUser.dayInCompany) || 0) - 1); } catch (e) { return 0; }
+})();
 const _signupKST = (_signupRaw && !isNaN(Date.parse(_signupRaw)))
   ? new Date(_signupRaw).toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' })
-  : _todayKST;
+  : ((_odAuthStrict && _signupEstDays > 0)
+      ? new Date(Date.parse(_todayKST) - _signupEstDays * 86400000).toISOString().slice(0, 10)
+      : _todayKST);
+window.__odSignupPending = !!(_odAuthStrict && !(_signupRaw && !isNaN(Date.parse(_signupRaw))) && !(_signupEstDays > 0));
 // ── 첫 주 개정판 적용: 가입일(KST) >= CONTENT_CUTOVER 이거나 미리보기 플래그. Day 1~4 세트를 통째로 바꾼다.
 const _contentV2 = (() => {
   try { if (localStorage.getItem("__OD_CONTENT_V2") === "1") return true; } catch (e) {}
@@ -6142,6 +6185,19 @@ const _daysSince = _signupKnown
 })();
 // ★ 시즌 3: 코스 전체 상한 90일 (Day 1-30 수습 / 31-60 사원 / 61-90 대리)
 const _autoDay = Math.max(1, Math.min(240, _daysSince + 1));  // 90 + TF 4트랙×30 + 늦은 시작 여유 (표시 분모는 210)
+// ★ 2026-12-11 (개발 뷰): 서버 가입일로 계산한 달력 Day. 서버 Day(real_day)를 받을 때 이 값을 넘으면 깎는다 (폰 가입일이 틀려도 서버 기준).
+//   serverSignupDate 는 로그인 · 라우터 복원 · hydrate 가 서버 users.signup_date 를 그대로 넣는 칸. 없으면 0 (= 기존처럼 _autoDay 기준).
+const _srvCalDay = (() => {
+  try {
+    const raw = _localUser && _localUser.serverSignupDate;
+    if (!raw || isNaN(Date.parse(raw))) return 0;
+    const sk = new Date(raw).toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' });
+    return Math.max(1, Math.min(240, Math.floor((Date.parse(_todayKST) - Date.parse(sk)) / 86400000) + 1));
+  } catch (e) { return 0; }
+})();
+window.__odSrvCalDay = _srvCalDay;
+// 학습 게이트가 쓰는 달력 Day: 개발 뷰에서 서버 가입일을 알면 그 달력, 아니면 기존 _autoDay
+const _gateCal = (_odAuthStrict && _srvCalDay) ? _srvCalDay : _autoDay;
 
 // ── 학습 게이트 (2026-08-16 도입, 2026-08-24 재작성): 그날 학습을 마쳐야 다음 Day가 열림 ──
 // 규칙 하나로 단순화: 열리는 day = min(달력상 경과일, 완주한 날 수 + 1)
@@ -6255,7 +6311,9 @@ function _computeGatedDay() {
   // ★ 2026-11-03: 서버가 아는 진짜 오늘 Day(users.real_day, 로그인 때 realDay 로 내려옴)가 이 기기 바닥값보다 크면 그걸 쓴다.
   //   완주 기록은 이 기기 localStorage 에만 있어서, 다른 기기나 캐시 지운 브라우저에선 Day 1 로 돌아가던 버그 (11/3 신고: Day 3 인데 Day 1 만 보임).
   try {
-    const _rd = Math.min(Number((_u && (_u.realDay || _u.real_day)) || 0), _autoDay);   // 달력 Day 는 못 넘는다
+    // ★ 2026-12-11 (개발 뷰): 상한을 폰 가입일 달력이 아니라 서버 가입일 달력으로 (서버 가입일을 아직 모르면 기존처럼 _autoDay)
+    const _rdCap = _gateCal;
+    const _rd = Math.min(Number((_u && (_u.realDay || _u.real_day)) || 0), _rdCap);   // 달력 Day 는 못 넘는다
     if (_rd > _floor) {
       _floor = _rd;
       const _sv0 = JSON.parse(localStorage.getItem(_GK) || 'null') || {};
@@ -6267,7 +6325,7 @@ function _computeGatedDay() {
   //   완주 기록 수로는 floor를 영영 못 넘어 그 자리에 갇혔다 (매일 끝내도 같은 날 반복,
   //   TF 회원은 같은 단어가 계속 나오는 증상. 2026-08-26 정주혜님 신고).
   const _doneSet = _gateDoneSet(_u);
-  let _d = Math.max(1, Math.min(_floor, _autoDay));
+  let _d = Math.max(1, Math.min(_floor, _gateCal));
   // ★ 2026-09-11: 밀린 Day 를 따라잡을 때 "완주 → 새로고침 → 갑자기 다음 날" 로 훅 넘어가던 문제.
   //   이제는 본인이 '다음 Day 열기' 를 눌러야(ack) 넘어간다. 오늘 날짜까지 따라잡은 뒤엔
   //   어차피 _d === _autoDay 라 이 루프가 돌지 않으므로, 평소 흐름에는 영향이 없다.
@@ -6278,8 +6336,8 @@ function _computeGatedDay() {
       _ack = _sv.acked;
     } else {
       // 기존 회원 마이그레이션: 지금까지 예전 규칙으로 이미 지나온 날은 눌렀던 것으로 본다.
-      let _p = Math.max(1, Math.min(_floor, _autoDay));
-      while (_p < _autoDay && _doneSet.has(_p)) { _ack.push(_p); _p++; }
+      let _p = Math.max(1, Math.min(_floor, _gateCal));
+      while (_p < _gateCal && _doneSet.has(_p)) { _ack.push(_p); _p++; }
       localStorage.setItem(_GK, JSON.stringify({ ..._sv, floor: _sv.floor || _floor, acked: _ack }));
     }
   } catch (e) {}
@@ -6294,7 +6352,7 @@ function _computeGatedDay() {
       return k < _todayKST;
     } catch (e) { return true; }
   };
-  while (_d < _autoDay && _doneSet.has(_d) && !_odEvalBlocked(_d, _u) && (_ack.indexOf(_d) >= 0 || _doneBeforeToday(_d))) _d++;
+  while (_d < _gateCal && _doneSet.has(_d) && !_odEvalBlocked(_d, _u) && (_ack.indexOf(_d) >= 0 || _doneBeforeToday(_d))) _d++;
   // ★ 안전장치: 어떤 경로로도 "완주한 가장 큰 Day + 1" 을 넘지 못한다 (floor 가 잘못 커진 경우 포함. 게이트 도입 전 회원의 floor 는 예외)
   try { const _maxDone = _doneSet.size ? Math.max(..._doneSet) : 0; const _cap = Math.max(_floor, _maxDone + 1); if (_signupKST >= _GATE_EPOCH && _d > _cap) _d = _cap; } catch (e) {}
   return _d;
@@ -6305,7 +6363,7 @@ function _odNeedsAdvance() {
   try {
     if (!_localUser || !_localUser.email) return 0;
     const _d = _computeGatedDay();
-    if (_d >= _autoDay) return 0;
+    if (_d >= _gateCal) return 0;
     let _u = _localUser;
     try { _u = JSON.parse(localStorage.getItem('__OD_USER') || 'null') || _localUser; } catch (e) {}
     if (_odEvalBlocked(_d, _u)) return 0;   // 진급 평가를 봐야 넘어간다 (다음 Day 열기 버튼 대신 평가 안내)
@@ -26228,7 +26286,8 @@ window.SimApp = App;
 
 /* --- 마운트, hydrate 완료 후에만. cross-device 동기화 보장 --- */
 (async function mountAfterHydrate() {
-  const MAX_WAIT_MS = 2500; // hydrate 최대 대기, 안 끝나도 그대로 마운트
+  // ★ 2026-12-11 (개발 뷰): 가입일을 아예 모르면(__odSignupPending) 서버 가입일이 올 때까지 조금 더 기다린다. Day 1 화면이 잠깐 떴다 바뀌는 일 방지.
+  const MAX_WAIT_MS = window.__odSignupPending ? 6000 : 2500; // hydrate 최대 대기, 안 끝나도 그대로 마운트
   const start = Date.now();
 
   // 1) Supabase 헬퍼 준비 대기
@@ -26437,6 +26496,8 @@ window.SimApp = App;
                   const _kst = (d) => new Date(d).toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' });
                   const _sk = _kst(u.signup_date), _tk = _kst(new Date());
                   _sdCal = Math.max(1, Math.floor((Date.parse(_tk) - Date.parse(_sk)) / 86400000) + 1);
+                  // ★ 2026-12-11: 서버 가입일 원본을 따로 둔다 (Day 상한 계산용). 바뀐 경우만 저장.
+                  if (local.serverSignupDate !== u.signup_date) { local.serverSignupDate = u.signup_date; localStorage.setItem("__OD_USER", JSON.stringify(local)); }
                   const _lraw = local.signupDate || local.signup_date || null;
                   const _lk = (_lraw && !isNaN(Date.parse(_lraw))) ? _kst(_lraw) : null;
                   if (_lk !== _sk) {
@@ -26454,7 +26515,7 @@ window.SimApp = App;
                 // 안 그러면 이 기기가 낮은 Day 를 서버에 다시 보내 다른 기기까지 끌어내린다.
                 try {
                   // ★ 2026-12-08: 달력 상한은 이 기기 값과 서버 가입일로 계산한 값 중 큰 쪽 (로컬 가입일이 틀려도 서버 Day 를 받는다)
-                  const _cal = Math.max(Number(window.__odAutoDay || 0), _sdCal) || 999, _rd = Math.min(Number(u.real_day) || 0, _cal), _cur = Number(USER.realCurrentDay || USER.currentDay || 1);
+                  const _cal = ((window.__odAuthStrict && _sdCal) ? _sdCal : Math.max(Number(window.__odAutoDay || 0), _sdCal)) || 999, _rd = Math.min(Number(u.real_day) || 0, _cal), _cur = Number(USER.realCurrentDay || USER.currentDay || 1);
                   const _flag = "__OD_RD_RELOAD_" + local.email;
                   if (_rd > _cur && !sessionStorage.getItem(_flag)) {
                     sessionStorage.setItem(_flag, "1");
