@@ -13733,6 +13733,95 @@ function PromotionCard() {
 // 멤버십: 유비챌 입장 = 상세페이지로 이동 (_TY_UBCHALL_URL은 위 _NOTICES_ALL 앞에서 정의)
 function _tyOpenUbchall() { try { window.open(_TY_UBCHALL_URL, "_blank", "noopener"); _tyErrandProof("ubchall"); } catch (e) {} }
 // (2026-09-04 사용 안 함: '구독에 유비챌 포함'은 사실이 아니라 홈에서 제거. 유비챌 진입은 사이드바 버튼/공지로만)
+// ★ 2026-12-12 (개발 뷰): 구독 만료 화면 개편. '휴직' 대신 '구독 만료', 기록 2개월 보관 + 삭제 예정일 안내,
+//   '내 학습 기록 보관함' 은 이 화면 안에서만 열리는 간단 보관함: 끝낸 Day 까지의 표현(뜻) + 내가 쓴 문장. 기록은 2개월 보관.
+//   다른 화면으로는 못 나간다. 라이브는 _LEAVE_V2_LIVE 를 true 로. 개발 뷰 미리보기: 운영자 + 개발 뷰 + ?leavepv=1
+const _LEAVE_V2_LIVE = true;   // 2026-12-12 버디님 OK, 회원 라이브
+function LeaveScreenV2({ user, endsAt, payUrl }) {
+  const [view, setView] = React.useState("main");
+  const u = user || {};
+  const base = (endsAt && isFinite(endsAt.getTime()) && endsAt.getTime() < Date.now()) ? endsAt : new Date();
+  const del = new Date(base.getTime()); del.setMonth(del.getMonth() + 2);
+  const fmt = (d) => d.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
+  const gone = Date.now() >= del.getTime();   // 보관 2개월이 지났으면 보관함을 닫고, 복직하면 Day 1 부터라고 안내한다
+  const st = (() => {
+    try {
+      const days = new Set();
+      (u.scenariosCompleted || []).forEach(x => { if (x && x.day) days.add(Number(x.day)); });
+      Object.keys(u.dailyJournals || {}).forEach(k => { const n = Number(k); if (n) days.add(n); });
+      try { Object.keys(localStorage).filter(k => k.startsWith("__OD_TASKS_DAY_") && !k.endsWith("_ts")).forEach(k => {
+        const t = JSON.parse(localStorage.getItem(k) || "{}");
+        if (Object.entries(t).filter(([kk, v]) => v && !String(kk).startsWith("_")).length >= 4) { const n = Number(k.replace("__OD_TASKS_DAY_", "")); if (n) days.add(n); }
+      }); } catch (e) {}
+      const list = [...days].filter(d => d >= 1).sort((a, b) => a - b);
+      let att = 0; try { att = _retActivityDates(u.email || "").size; } catch (e) {}
+      const mine = {}; (u.scenariosCompleted || []).forEach(x => { if (x && x.day && x.sentence && String(x.sentence).trim()) mine[Number(x.day)] = String(x.sentence).trim(); });
+      const words = list.map(d => { const sc = (typeof SCENARIOS !== "undefined" && SCENARIOS.find(x => x.day === d)) || null; return sc && sc.word ? { day: d, word: sc.word, meaning: sc.meaning || "", mine: mine[d] || "" } : null; }).filter(Boolean);
+      const last = list.length ? list[list.length - 1] : 0;
+      const rank = last >= 91 ? "대리" : last >= 31 ? "사원" : "수습";
+      return { att: Math.max(att, list.length), words, last, rank };
+    } catch (e) { return { att: 0, words: [], last: 0, rank: "수습" }; }
+  })();
+  const card = { background: "var(--paper)", border: "2px solid var(--ink)", padding: "32px 26px 22px", maxWidth: 460, width: "100%", textAlign: "center", maxHeight: "92vh", overflowY: "auto" };
+  const btnMain = { display: "block", width: "100%", padding: "14px 0", background: "var(--ink)", color: "var(--paper)", textDecoration: "none", fontSize: _fs(14), fontWeight: 700, marginBottom: 10, boxSizing: "border-box", border: "none", fontFamily: "inherit", cursor: "pointer" };
+  const btnSub = { display: "block", width: "100%", padding: "12px 0", background: "transparent", color: "var(--ink-soft)", border: "1px solid var(--line)", fontSize: _fs(13), fontWeight: 600, cursor: "pointer", fontFamily: "inherit", textDecoration: "none", boxSizing: "border-box", marginBottom: 10 };
+  return (
+    <div className="office" style={{ filter: "saturate(0.5) brightness(0.95)" }}>
+      <main className="desk">
+        <div data-testid="leave-v2" style={{ position: "fixed", inset: 0, zIndex: 9000, background: "linear-gradient(180deg, rgba(232,223,203,0.96) 0%, rgba(219,207,180,0.96) 100%)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+          {(view === "main" || gone) ? (
+            <div style={card}>
+              <div style={{ display: "inline-block", fontSize: _fs(14), letterSpacing: "0.2em", fontWeight: 900, color: "#993C1D", border: "3px solid #993C1D", padding: "10px 20px", marginBottom: 20 }}>구독 만료</div>
+              <div style={{ fontSize: _fs(11), letterSpacing: "0.22em", fontWeight: 800, color: "#993C1D", marginBottom: 12 }}>YOUBUDDY KOREA · HR</div>
+              <h1 style={{ fontSize: _fs(22), fontWeight: 900, lineHeight: 1.4, marginBottom: 14, color: "var(--ink)" }}>{gone ? "구독이 만료되었어요." : <>구독이 만료되었어요.<br/>자리는 그대로 있어요.</>}</h1>
+              <p style={{ fontSize: _fs(14), color: "var(--ink-soft)", lineHeight: 1.75, marginBottom: 20 }}>
+                {endsAt ? fmt(endsAt) + "자로 구독이 만료되었어요." : "구독이 만료되었어요."}<br/>
+                {gone ? <>보관 기간 2개월이 지나 <b style={{ color: "var(--ink)" }}>학습 기록이 지워졌어요</b>.</> : <>지금까지의 학습 기록은 <b style={{ color: "var(--ink)" }}>2개월간 보관</b>돼요.</>}
+              </p>
+              <div style={{ background: "var(--paper-warm)", padding: "14px 16px", marginBottom: 20, fontSize: _fs(12.5), color: "var(--ink-soft)", lineHeight: 1.7 }}>
+                {gone ? <>지금 복직 신청하면 <b style={{ color: "var(--ink)" }}>Day 1부터 새로 시작</b>해요.</> : <>
+                <b style={{ color: "var(--ink)" }}>2개월 안에 복직 신청</b>하면 하던 Day 그대로 이어집니다.<br/>
+                2개월이 지나면 기록이 지워지고 Day 1부터 새로 시작해요.<br/>
+                보관 마감일은 <b style={{ color: "#993C1D" }}>{fmt(del)}</b>이에요.</>}
+              </div>
+              <a href={payUrl} target="_blank" rel="noopener" style={btnMain}>복직 신청하기 →</a>
+              {!gone && <button type="button" onClick={() => setView("archive")} style={btnSub}>내 학습 기록 보관함 보기</button>}
+              <a href="http://pf.kakao.com/_RXxcxaX/chat" target="_blank" rel="noopener" style={btnSub}>💬 유버디 1:1 챗</a>
+              <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px dashed var(--line)", fontSize: _fs(11), color: "var(--ink-mute)" }}>1일1비 드림</div>
+            </div>
+          ) : (
+            <div style={card}>
+              <div style={{ fontSize: _fs(11), letterSpacing: "0.22em", fontWeight: 800, color: "#993C1D", marginBottom: 10 }}>RECORDS · 보관함</div>
+              <h1 style={{ fontSize: _fs(21), fontWeight: 900, lineHeight: 1.4, marginBottom: 8, color: "var(--ink)" }}>내 학습 기록 보관함</h1>
+              <p style={{ fontSize: _fs(12.5), color: "var(--ink-soft)", lineHeight: 1.65, marginBottom: 16 }}><b style={{ color: "#993C1D" }}>{fmt(del)}</b>까지 볼 수 있어요. 그 뒤에는 기록이 지워져요.</p>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", border: "2px solid var(--ink)", marginBottom: 14 }}>
+                {[["출근", st.att + "일"], ["쌓은 표현", st.words.length + "개"], ["마지막 Day", st.last ? "Day " + st.last : "-"]].map((c, i) => (
+                  <div key={c[0]} style={{ padding: "12px 4px", borderLeft: i ? "2px solid var(--ink)" : "none" }}>
+                    <div style={{ fontSize: _fs(11), fontWeight: 700, color: "var(--ink-soft)", marginBottom: 4 }}>{c[0]}</div>
+                    <div style={{ fontSize: _fs(17), fontWeight: 900, color: "var(--ink)" }}>{c[1]}</div>
+                  </div>
+                ))}
+              </div>
+              <div style={{ fontSize: _fs(12.5), color: "var(--ink)", fontWeight: 700, marginBottom: 12 }}>만료 당시 직급은 {st.rank}이에요.</div>
+              <div style={{ textAlign: "left", border: "1px solid var(--line)", padding: "12px 12px 8px", marginBottom: 10, maxHeight: 340, overflowY: "auto" }}>
+                <div style={{ fontSize: _fs(11.5), fontWeight: 800, color: "var(--ink-soft)", marginBottom: 8 }}>내가 쌓은 표현과 내가 쓴 문장</div>
+                {st.words.length ? st.words.map(w => (
+                  <div key={w.day} style={{ padding: "8px 0", borderTop: "1px dashed var(--line)" }}>
+                    <div style={{ fontSize: _fs(13), color: "var(--ink)" }}><span style={{ color: "var(--ink-mute)", fontWeight: 700, fontSize: _fs(11) }}>Day {w.day}</span> <b>{w.word}</b>{w.meaning ? <span style={{ color: "var(--ink-soft)" }}> / {w.meaning}</span> : null}</div>
+                    {w.mine ? <div style={{ fontSize: _fs(12), color: "var(--ink-soft)", marginTop: 3, lineHeight: 1.5 }}>✍️ {w.mine}</div> : null}
+                  </div>
+                )) : <div style={{ fontSize: _fs(12), color: "var(--ink-mute)" }}>아직 끝낸 Day 가 없어요.</div>}
+              </div>
+              <div style={{ marginBottom: 6 }} />
+              <a href={payUrl} target="_blank" rel="noopener" style={btnMain}>복직 신청하기 →</a>
+              <button type="button" onClick={() => setView("main")} style={btnSub}>← 돌아가기</button>
+            </div>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}
 function MembershipCard() {
   return (
     <div className="ty-member">
@@ -25843,10 +25932,12 @@ function App() {
   // ── 멤버십 만료 (퇴직 완료) 화면 ──
   // ★ 2026-11-24 개발 뷰 미리보기: 운영자/Dev 가 ?trialend=1 로 체험 완료 화면을 본다.
   const _trialEndPv = _isInternalUser && _isDevNext() && (() => { try { return new URLSearchParams(location.search).get('trialend') === '1'; } catch (e) { return false; } })();
-  if (_membershipExpired || _trialEndPv) {
+  // ★ 2026-12-12 개발 뷰 미리보기: 운영자/Dev 가 ?leavepv=1 로 새 구독 만료 화면(LeaveScreenV2)을 본다.
+  const _leavePv = _isInternalUser && _isDevNext() && (() => { try { return new URLSearchParams(location.search).get('leavepv') === '1'; } catch (e) { return false; } })();
+  if (_membershipExpired || _trialEndPv || _leavePv) {
     const endDateStr = _endsAt ? _endsAt.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' }) : '';
     // ★ 2026-10-12 체험 코드(UBC10-7DAYS 등) 회원: '휴직' 대신 '체험 완료' 화면. 결제하면 다음 07:00 시트 동기화가 member 로 바꿔 열린다.
-    const _isTrialUser = _trialEndPv || (typeof _localUserNow?.cohort === 'string' && _localUserNow.cohort.startsWith('trial'));
+    const _isTrialUser = !_leavePv && (_trialEndPv || (typeof _localUserNow?.cohort === 'string' && _localUserNow.cohort.startsWith('trial')));
     if (_isTrialUser) {
       const _trialName = _localUserNow.cohort === 'trial-ubc10' ? '유비챌 10기 7일 체험' : _localUserNow.cohort === 'trial-ubc10g' ? '유비챌 10기 수료 1개월권' : _localUserNow.cohort === 'trial-7d' ? '7일 무료 체험' : '7일 체험';
       const _trialSpan = _localUserNow.cohort === 'trial-ubc10g' ? '지난 한 달처럼' : '지난 7일처럼';
@@ -25946,6 +26037,7 @@ function App() {
         </div>
       );
     }
+    if (_LEAVE_V2_LIVE || _leavePv) return <LeaveScreenV2 user={_localUserNow} endsAt={_leavePv && !_membershipExpired ? null : _endsAt} payUrl={LATPEED_MEMBERSHIP_URL} />;
     return (
       <div className="office" style={{ filter: "saturate(0.5) brightness(0.95)" }}>
         <main className="desk">
