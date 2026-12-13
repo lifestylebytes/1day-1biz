@@ -10920,12 +10920,21 @@ const _TY_ERRANDS_BASE = [
 //   cond: 그날 뽑을 때 할 수 있는 상태인지 (건너뛴 Day 가 하나도 없으면 안 뽑는다)
 const _TY_ERRANDS_DEV = {
   day1:    { id: "skipday", icon: "🗓️", t: "출근 달력에서 건너뛴 Day 하나 눌러보기 (그날 학습을 채울 수 있어요)", verify: true, nav: "mypage", sel: ".acx-left", minDay: 3,
-             cond: (email) => { try { const c = _acxCache[email]; return !c || _acxLeft(c.data).missed.length > 0; } catch (e) { return true; } } },
+             cond: (email) => _skipdayOk(email) },
   inbox:   { id: "inbox",   icon: "🏆", t: "사내 게시판 열어보기", verify: true, nav: "inbox" },
   inbox2:  { id: "inbox2",  icon: "📌", t: "사내 게시판에서 안 읽은 공지글 하나 읽기", verify: true, nav: "inbox" },
   mynotes: { id: "calbig",  icon: "📅", t: "출근 달력 크게 보기 (날짜별 기록을 볼 수 있어요)", verify: true, nav: "mypage", sel: "#acx-big", minDay: 3 },
 };
 function _errandsV2Live() { return true; }
+// ★ 2026-12-13 개발 뷰: 건너뛴 Day 가 없는 회원에게는 '건너뛴 Day 눌러보기' 심부름을 안 띄운다.
+//   출근 기록을 아직 못 읽었으면 개발 뷰는 안 뽑고(회원 화면은 예전처럼 뽑음), 이미 뽑혀 있어도 건너뛴 Day 가 없으면 빼고 다른 걸로 채운다.
+function _skipdayOk(email) {
+  try {
+    const c = _acxCache[email];
+    if (!c) return !_isDevNext();
+    return _acxLeft(c.data).missed.length > 0;
+  } catch (e) { return !_isDevNext(); }
+}
 const _TY_ERRANDS = _TY_ERRANDS_BASE.map(e => ((_errandsV2Live() || _isDevNext()) && _TY_ERRANDS_DEV[e.id]) || e).filter(e => !e.devOnly || _isDevNext());
 const _tyErrandHistKey = (email) => "__OD_ERRAND_HIST_" + (email || "guest");
 // ★ 심부름 증빙 (2026-09-14): verify 가 붙은 심부름은 누른다고 도장이 안 찍힌다. 실제 그 행동이 일어난 곳에서 _tyErrandProof(id) 를 부르면 그날 심부름에 있을 때만 도장.
@@ -10951,7 +10960,8 @@ function _tyPickErrands(email, today, rd, n) {
   // ★ 2026-11-04: 오늘 뽑힌 심부름 중 빠진 것(개발 뷰 전용 등)이 있으면 남은 건 그대로 두고 빈자리만 새로 채운다
   let keep = [];
   if (saved) {
-    const got = (saved.ids || []).map(id => _TY_ERRANDS.find(e => e.id === id)).filter(Boolean);
+    const got = (saved.ids || []).map(id => _TY_ERRANDS.find(e => e.id === id)).filter(Boolean)
+      .filter(e => !(_isDevNext() && e.id === "skipday" && !_skipdayOk(email)));   // ★ 2026-12-13 개발 뷰: 건너뛴 Day 없으면 뺀다
     if (got.length && got.length >= (saved.ids || []).length) return got;
     keep = got;
   }
@@ -13638,7 +13648,9 @@ function ErrandsCard({ setActive, toast }) {
   const today = _tyTodayISO();
   const rd = USER.realCurrentDay || USER.currentDay || 1;
   const K = "__OD_ERRAND_" + today + "_" + email;
-  const picked = React.useMemo(() => _tyPickErrands(email, today, rd, 2), [email, today, rd]);
+  const [attTick, setAttTick] = React.useState(0);   // ★ 2026-12-13 출근 기록(건너뛴 Day)이 읽히면 심부름 다시 확인
+  React.useEffect(() => { if (!_isDevNext()) return; const h = () => setAttTick(t => t + 1); window.addEventListener("od-attcal", h); return () => window.removeEventListener("od-attcal", h); }, []);
+  const picked = React.useMemo(() => _tyPickErrands(email, today, rd, 2), [email, today, rd, attTick]);
   const [done, setDone] = React.useState(() => { try { return JSON.parse(localStorage.getItem(K) || "{}"); } catch (e) { return {}; } });
   const scrollTo = (sel) => { try { const el = document.querySelector(sel); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); _odFlash(el.closest(".hr-row, .hr-section, .ot-card, .unlock-ladder, .skillgrid, .attendance, .s2-welcome, .locker-link") || el); return true; } } catch (e) {} return false; };
   const go = (er) => {
@@ -15877,7 +15889,7 @@ function _libCount(user) {
   try { const SC = (window.__SIM && window.__SIM.SCENARIOS) || []; const U = (window.__SIM && window.__SIM.USER) || user || {};
     return SC.filter(x => x.day <= (U.wordsCollected || 0)).length + _tfRowsFor(U).length; } catch (e) { return user.studiedDays; }
 }
-function LibraryPage({ openScene }) {
+function LibraryPage({ openScene, setViewingDay, setActive }) {
   const { SCENARIOS, CHARACTERS, USER } = window.__SIM;
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
@@ -16012,7 +16024,18 @@ function LibraryPage({ openScene }) {
                         </div>
                         {_isNextFeature() && <LibReviewInline s={s} myAnswer={myAnswer} savedNotes={savedNotes} myJournal={myJournal} />}
                         <div className="lib-detail-actions">
-                          <button className="btn btn-primary" onClick={(e) => { e.stopPropagation(); openScene(s); }}>시추에이션 다시 열기 →</button>
+                          <button className="btn btn-primary" onClick={(e) => {
+                            e.stopPropagation();
+                            // ★ 2026-12-13 개발 뷰: 시추에이션 다시 열기 = 그 Day 화면으로 이동 (출근 달력에서 지난 Day 누른 것과 같음). 회원 화면은 그대로 팝업.
+                            if (_isDevNext() && setViewingDay && setActive) {
+                              const rdNow = USER.realCurrentDay || USER.currentDay || 1;
+                              setViewingDay(s.day < rdNow ? s.day : null);
+                              setActive("home");
+                              try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e2) {}
+                              return;
+                            }
+                            openScene(s);
+                          }}>시추에이션 다시 열기 →</button>
                           {!_isNextFeature() && (savedNotes.length > 0 || (myJournal && myJournal.text)) && (
                             <span>📒 이 표현에 내 노트 {savedNotes.length + ((myJournal && myJournal.text) ? 1 : 0)}개 · 나만의 노트에서 봐요</span>
                           )}
@@ -26270,7 +26293,7 @@ function App() {
           ? <WeekendHomePage kind={weekend} setActive={setActive} openMemo={handleOpenMemo} />
           : <HomePage setActive={setActive} openScene={setScene} openMemo={handleOpenMemo} setViewingDay={setViewingDay} />
         )}
-        {active === "library" && <LibraryPage openScene={setScene} setViewingDay={setViewingDay} />}
+        {active === "library" && <LibraryPage openScene={setScene} setViewingDay={setViewingDay} setActive={setActive} />}
         {active === "mynotes" && (_RET_ON() && _RET_SOON.mynotes) && <RetReportsSoonPage setActive={setActive} />}
         {false && <RetComingSoonPage title="성장 리포트" desc="진급 리포트와 사수 리포트가 쌓이고, 표현 카드를 기억 강도별로 복습하는 곳이에요. 지금은 준비 중이에요. 그동안 쓴 문장과 복기는 업무 노트에서 그대로 볼 수 있어요." setActive={setActive} />}
         {active === "mynotes" && !(_RET_ON() && _RET_SOON.mynotes) && ((_isNextFeature() && _myNotesOpen(USER)) ? <WordBookPage openScene={setScene} /> : <MyNotesPage openScene={setScene} />)}
