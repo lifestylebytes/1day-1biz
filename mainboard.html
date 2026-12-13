@@ -19570,7 +19570,7 @@ function TrialDay5Survey({ email, onClose, preview }) {
 // ── 7일차: 체험 마지막 날 ──
 function TrialDay7Survey({ email, onClose, onLater, preview }) {
   const [step, setStep] = useState(1);
-  const [a, setA] = useState({ rating: 0, best: [], stay: "", block: "", note: "" });
+  const [a, setA] = useState({ rating: 5, best: [], stay: "pay", block: "", note: "" });   // ★ 2026-12-13: 5점 · 바로 결제 기본
   const set = (k, v) => setA(p => Object.assign({}, p, { [k]: v }));
   const toggleBest = (o) => setA(p => {
     let b = p.best.includes(o) ? p.best.filter(x => x !== o) : p.best.concat([o]);
@@ -19886,7 +19886,7 @@ function PaidReasonSurvey({ email, info, onClose, preview }) {
 // SurveyModal, Day 2 진입 시 1일차 후기 받기
 // ============================================================
 function SurveyModal({ email, onClose }) {
-  const [rating, setRating] = useState(0);
+  const [rating, setRating] = useState(5);   // ★ 2026-12-13: 별 5개 기본
   const [feeling, setFeeling] = useState("");
   const [match, setMatch] = useState("");
   const [improvement, setImprovement] = useState("");
