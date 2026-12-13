@@ -13642,6 +13642,33 @@ function RetNegoResultCard({ r, fresh }) {
   );
 }
 
+// ★ 2026-12-13: 심부름 "데려가기"를 밖으로 뺐다. 홈 심부름 카드와 개발 뷰 심부름 모아보기가 같은 길로 데려간다.
+// setActive가 없으면(모아보기처럼 카드 밖에서 부를 때) od-goto 이벤트로 탭을 바꾼다.
+function _errandScrollTo(sel) { try { const el = document.querySelector(sel); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); _odFlash(el.closest(".hr-row, .hr-section, .ot-card, .unlock-ladder, .skillgrid, .attendance, .s2-welcome, .locker-link") || el); return true; } } catch (e) {} return false; }
+function _errandGo(er, setActive) {
+  const setTab = setActive || ((t) => { try { window.dispatchEvent(new CustomEvent("od-goto", { detail: t })); } catch (e) {} });
+  const scrollTo = _errandScrollTo;
+  // 접혀 있어서 데려가도 안 보이는 것들은 먼저 펴준다
+  if (er.id === "fwc") { try { localStorage.setItem("__OD_FWC_OPEN", "1"); } catch (e) {} }
+  const fire = () => { if (er.evt) { try { window.dispatchEvent(new Event(er.evt)); } catch (e) {} } };
+  if (er.nav) {
+    setTab(er.nav);
+    setTimeout(fire, 200);
+    if (er.sel) setTimeout(() => scrollTo(er.sel), 450);
+    return;
+  }
+  if (er.sel) {
+    fire();
+    if (scrollTo(er.sel)) return;
+    // 지금 화면에 없으면 홈 → 사원증 순으로 (모바일은 출근부·마일스톤·역량 스탯이 사원증 탭에 있다)
+    setTab("home");
+    setTimeout(() => {
+      if (scrollTo(er.sel)) return;
+      setTab("mypage");
+      setTimeout(() => { fire(); setTimeout(() => scrollTo(er.sel), 220); }, 400);
+    }, 400);
+  }
+}
 function ErrandsCard({ setActive, toast }) {
   const USER = (window.__SIM && window.__SIM.USER) || {};
   const email = USER.email || "";
@@ -13652,30 +13679,7 @@ function ErrandsCard({ setActive, toast }) {
   React.useEffect(() => { if (!_isDevNext()) return; const h = () => setAttTick(t => t + 1); window.addEventListener("od-attcal", h); return () => window.removeEventListener("od-attcal", h); }, []);
   const picked = React.useMemo(() => _tyPickErrands(email, today, rd, 2), [email, today, rd, attTick]);
   const [done, setDone] = React.useState(() => { try { return JSON.parse(localStorage.getItem(K) || "{}"); } catch (e) { return {}; } });
-  const scrollTo = (sel) => { try { const el = document.querySelector(sel); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); _odFlash(el.closest(".hr-row, .hr-section, .ot-card, .unlock-ladder, .skillgrid, .attendance, .s2-welcome, .locker-link") || el); return true; } } catch (e) {} return false; };
-  const go = (er) => {
-    // 접혀 있어서 데려가도 안 보이는 것들은 먼저 펴준다
-    if (er.id === "fwc") { try { localStorage.setItem("__OD_FWC_OPEN", "1"); } catch (e) {} }
-    const fire = () => { if (er.evt) { try { window.dispatchEvent(new Event(er.evt)); } catch (e) {} } };
-    if (er.nav) {
-      if (setActive) setActive(er.nav);
-      setTimeout(fire, 200);
-      if (er.sel) setTimeout(() => scrollTo(er.sel), 450);
-      return;
-    }
-    if (er.sel) {
-      fire();
-      if (scrollTo(er.sel)) return;
-      if (!setActive) return;
-      // 지금 화면에 없으면 홈 → 사원증 순으로 (모바일은 출근부·마일스톤·역량 스탯이 사원증 탭에 있다)
-      setActive("home");
-      setTimeout(() => {
-        if (scrollTo(er.sel)) return;
-        setActive("mypage");
-        setTimeout(() => { fire(); setTimeout(() => scrollTo(er.sel), 220); }, 400);
-      }, 400);
-    }
-  };
+  const go = (er) => _errandGo(er, setActive);
   React.useEffect(() => {
     const h = (ev) => { try { const cur = JSON.parse(localStorage.getItem(K) || "{}"); setDone(cur); const id = ev && ev.detail && ev.detail.id; const er = picked.find(x => x.id === id); if (er && toast) toast(picked.every(x => cur[x.id]) ? "🎖️ 오늘 심부름 완료! 가벼운 것도 챙기는 게 프로예요" : "✅ 심부름 도장! " + er.t, 2600); } catch (e) {} };
     window.addEventListener("od-errand-proof", h); return () => window.removeEventListener("od-errand-proof", h);
@@ -23882,6 +23886,8 @@ function ErrandGalleryDev({ onClose }) {
     } catch (e) {}
     setTick(t => t + 1);
   };
+  // ★ 2026-12-13: 줄을 누르면 (이미 도장 찍은 것도) 실제 심부름처럼 그 화면으로 데려간다. 도장은 안 찍는다.
+  const goRow = (e) => { onClose(); setTimeout(() => _errandGo(e), 60); };
   const pill = (t, c, solid) => <span style={{ fontSize: _fs(10.5), fontWeight: 800, color: solid ? "#fff" : c, background: solid ? c : "transparent", border: "1px solid " + c, borderRadius: 999, padding: "1px 7px", whiteSpace: "nowrap" }}>{t}</span>;
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 9990, background: "rgba(20,15,8,0.55)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }} onClick={onClose}>
@@ -23895,7 +23901,8 @@ function ErrandGalleryDev({ onClose }) {
           홈 · 하루 <b>2개</b>, 하나에 <b>+{RET_EXP.errand} EXP</b>. 안 해도 불이익은 없어요.<br />
           심부름이 열린 첫날은 🔔 푸시 + 💌 카톡 알림, 둘째 날은 📣 공지방 + 🏆 사내 게시판으로 고정. 그 뒤로는 랜덤이에요.<br />
           최근 6일에 나온 것과 이미 도장 찍은 것은 다시 안 나와요. 다 돌면 처음부터 다시 나와요.<br />
-          <b>실제로 해야</b>: 그 화면에 가서 직접 해야 도장이 찍혀요. <b>눌러서</b>: '했어요'를 누르면 바로 도장이 찍혀요.
+          <b>실제로 해야</b>: 그 화면에 가서 직접 해야 도장이 찍혀요. <b>눌러서</b>: '했어요'를 누르면 바로 도장이 찍혀요.<br />
+          👉 아래 줄을 누르면 (이미 도장 찍은 것도) 그 화면으로 바로 가요. 여기서 눌러 가는 건 도장이 안 찍혀요.
         </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 12, flexWrap: "wrap" }}>
           <label style={{ fontSize: _fs(12), display: "flex", gap: 4, alignItems: "center" }}><input type="checkbox" checked={onlyOpen} onChange={e => setOnlyOpen(e.target.checked)} />지금 Day 에 열린 것만</label>
@@ -23903,7 +23910,7 @@ function ErrandGalleryDev({ onClose }) {
         </div>
         <div style={{ marginTop: 10, display: "grid", gap: 6 }}>
           {shown.map(({ e, locked, st }) => (
-            <div key={e.id} style={{ display: "grid", gridTemplateColumns: "34px 1fr auto", gap: 10, alignItems: "center", padding: "9px 12px", border: "1px solid " + (info.picked.has(e.id) ? "var(--orange)" : "var(--line)"), borderRadius: 10, background: info.picked.has(e.id) ? "var(--orange-soft)" : locked ? "var(--paper-warm)" : "var(--paper)", opacity: locked ? 0.7 : 1 }}>
+            <div key={e.id} role="button" tabIndex={0} title="누르면 실제 심부름처럼 그 화면으로 데려가요 (도장은 안 찍혀요)" onClick={() => goRow(e)} onKeyDown={ev => { if (ev.key === "Enter") goRow(e); }} style={{ cursor: "pointer", display: "grid", gridTemplateColumns: "34px 1fr auto", gap: 10, alignItems: "center", padding: "9px 12px", border: "1px solid " + (info.picked.has(e.id) ? "var(--orange)" : "var(--line)"), borderRadius: 10, background: info.picked.has(e.id) ? "var(--orange-soft)" : locked ? "var(--paper-warm)" : "var(--paper)", opacity: locked ? 0.7 : 1 }}>
               <div style={{ fontSize: _fs(20), textAlign: "center" }}>{e.icon}</div>
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontWeight: 800, fontSize: _fs(13.5), display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
