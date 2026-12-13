@@ -1181,9 +1181,13 @@ span.ret-hud-item { cursor: default; }
 .desk-sub { margin-top: 4px; font-size: min(10.5px * var(--fs, 1), 10.5px + var(--fsk, 0px)); color: var(--ink-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .desk-sub b { color: var(--ink); font-weight: 800; }
 /* ★ 2026-12-13 (개발 뷰): 진급 평가 날 시추에이션 카드 위 평가 박스 */
-.eval-cta-box { margin: 0 0 12px; border: 1.5px solid var(--orange, #d85a2a); border-radius: 12px; background: var(--paper); padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.eval-cta-title { font-weight: 900; font-size: 15px; color: var(--ink); }
-.eval-cta-btn { white-space: nowrap; }
+.eval-cta-box { display: block; width: 100%; margin: 0 0 14px; padding: 16px 18px; text-align: left; cursor: pointer; font-family: inherit;
+  background: var(--green, #2E7D4F); color: #fff; border: 2px solid var(--ink); border-radius: 12px; box-shadow: 4px 4px 0 var(--ink);
+  animation: retNextBlink 1.4s ease-in-out infinite; }
+.eval-cta-box:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink); }
+.eval-cta-main { display: block; font-size: min(17px * var(--fs, 1), 17px + var(--fsk, 0px)); font-weight: 900; letter-spacing: -0.01em; }
+.eval-cta-main small { font-size: min(12px * var(--fs, 1), 12px + var(--fsk, 0px)); font-weight: 800; opacity: 0.9; margin-left: 6px; background: rgba(255,255,255,0.18); padding: 2px 8px; border-radius: 999px; }
+.eval-cta-sub { display: block; margin-top: 4px; font-size: min(12.5px * var(--fs, 1), 12.5px + var(--fsk, 0px)); font-weight: 700; opacity: 0.92; }
 .ret-side-row { margin: 0 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); padding: 10px 14px; display: grid; gap: 8px; }
 .desk-catch { display: block; width: fit-content; margin-top: 6px; padding: 3px 10px; border-radius: 999px; background: rgba(74,124,89,0.12); border: 1px solid rgba(74,124,89,0.45); color: var(--green); font-size: min(11.5px * var(--fs, 1), 11.5px + var(--fsk, 0px)); font-weight: 700; white-space: nowrap; }
 .desk-catch b { color: var(--green); font-weight: 900; }
@@ -14438,13 +14442,12 @@ function _odEvalCta(USER) {
 // 시추에이션 카드 위에 따로 놓는 평가 박스 (2026-12-13 개발 뷰)
 function EvalCtaBox({ cta, onEval }) {
   if (!cta) return null;
+  // ★ 2026-12-13: '고정 풀고 Day N로' 초록 박스(ret-nextday)와 같은 모양. 박스 전체가 버튼
   return (
-    <div className="eval-cta-box" data-testid="eval-cta">
-      <div className="eval-cta-text">
-        <div className="eval-cta-title">📋 Day {cta.evalDay + 1}은 {cta.title} 뒤에 열려요</div>
-      </div>
-      <button className="btn btn-primary eval-cta-btn" onClick={onEval}>{cta.kind === "tf" ? "수료 평가" : "진급 평가"} 보러 가기 →</button>
-    </div>
+    <button type="button" className="eval-cta-box" data-testid="eval-cta" onClick={onEval}>
+      <span className="eval-cta-main">📋 {cta.kind === "tf" ? "수료 평가" : "진급 평가"} 보러 가기 → <small>{cta.title}</small></span>
+      <span className="eval-cta-sub">Day {cta.evalDay + 1}은 {cta.title} 뒤에 열려요</span>
+    </button>
   );
 }
 function SceneCard({ scenario, npc, onOpen, checkinDone, onStartDay, done, scenarioDone }) {
