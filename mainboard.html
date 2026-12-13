@@ -23715,9 +23715,10 @@ function _pgCatalog2(email) {
     { day: 3, name: "📌 공지 자동 팝업", when: "Day 3부터, 접속 1번에 1개", cond: "개인 공지(줄 20) → 전체 공지(180) → 푸시 안내(210) · 공지방(220) · 커리큘럼(230). 사내 게시판 메모 창으로 열려서 미리보기 대신 게시판에서 봐요.", queue: "20 · 180 · 210~230", tm: "개인 공지는 접속하자마자 · 나머지는 일정 끝낸 뒤" },
     { day: 7, name: "🌱 수습 마일스톤 (인포그래픽)", when: "출근(완주) 7 · 15 · 21일째", cond: "달력이 아니라 끝낸 날 수 기준. 여러 개를 한꺼번에 넘기면 제일 높은 것 하나만.", queue: 130, v: [7, 15, 21].map(at => ({ label: at + "일째", render: (c) => <PPMilestone at={at} total={30} {..._ppMilestoneData(at)} onClose={c} /> })) },
     { day: 8, name: "🙋 요즘 어떠세요? (의견 설문)", when: "Day 8 이상 + 출근 5일 이상", cond: "계정당 1번. 체험 출신 결제 회원도 이걸 따로 받아요 (결제 직후 설문엔 안 붙음).", queue: 240, v: [{ label: "설문", render: (c) => <PulseSurveyModal surveyKey={"__OD_PULSE_PREVIEW"} onClose={c} /> }] },
-    { day: 29, name: "🎓 사원 진급 흐름 (인포그래픽)", when: "Day 29 예고 → Day 30 면담", cond: "Day 30 일정을 끝내면 면담이 떠요. 회고 → 진급 테스트(분기 평가 탭) → 한마디 → 발령 → 리포트. 평가를 봐야 Day 31이 열려요.", queue: "134 · 135 · 140 · 25", tm: "예고 · 면담 · 밀린 평가는 일정 끝낸 뒤 · 평가 결과는 마친 바로 뒤", v: [
+    { day: 29, name: "🎓 사원 진급 흐름 (인포그래픽)", when: "Day 29 예고 → Day 30 면담", cond: "Day 30 일정을 끝내면 면담이 떠요. 회고 → 진급 테스트(분기 평가 탭) → 한마디 → 발령 → 리포트. 평가를 봐야 Day 31이 열려요.", queue: "45 · 134 · 135 · 140 · 25", tm: "예고 · 면담 · 밀린 평가는 일정 끝낸 뒤 · 안 넘어감은 접속하자마자 · 평가 결과는 마친 바로 뒤", v: [
       { label: "Day 29 · 내일 면담", sub: "줄 140 · 일정 뒤", render: (c) => <PPEve kind="p30" onClose={c} /> },
       { label: "Day 30 · 면담 시작", sub: "줄 135 · 일정 뒤", render: (c) => <PPEvalIntro T={T30} onGo={c} onReview={c} onClose={c} /> },
+      { label: "평가 날 다음 접속 · 안 넘어감", sub: "줄 45 · 접속하자마자 · Day 30 일정을 어제 이전에 끝냈는데 면담을 안 봤을 때 · 볼 때까지 접속마다", render: (c) => <PPEvalIntro T={Object.assign({}, T30, { wait: true })} onGo={c} onReview={c} onClose={c} /> },
       { label: "밀린 평가 · Day 31+ 수습", sub: "줄 134 · 일정 뒤 · 볼 때까지 접속마다", render: (c) => <PPEvalIntro T={Object.assign({}, T30, { late: 3 })} onGo={c} onReview={c} onClose={c} /> },
       { label: "1 / 5 회고", render: (c) => <PPReview30 D={R30.D} extra={R30.ex} onGo={c} onClose={c} /> },
       { label: "2 / 5 진급 테스트", sub: "분기 평가 탭에서 풀어요", render: () => <div style={{ color: "#F4EFE3", fontSize: _fs(26), padding: 40, lineHeight: 1.6 }}>진급 테스트는 분기 평가 탭에서 15문항으로 풀어요.<br/>(분기 평가 탭 · 연습은 Preview Ticket)</div> },
@@ -23735,9 +23736,10 @@ function _pgCatalog2(email) {
       { label: "대리 심사", sub: "Day 90~119", render: (c) => <PPRetroIntro T={{ kind: "p90", evalDay: 90, from: 31, to: 90 }} onGo={c} onReview={c} onClose={c} /> },
       { label: "TF 수료 평가", sub: "Day 120+", render: (c) => <PPRetroIntro T={{ kind: "tf", evalDay: 150, from: 121, to: 150, tfName: "미팅 TF" }} onGo={c} onReview={c} onClose={c} /> },
       { label: "보고 나면 · 새 리포트", sub: "흐름 줄 25 · 평가 마친 직후", render: (c) => <PPReportIssued kind="p30" from={1} to={30} ok={13} total={15} retro onOpen={c} onClose={c} /> }] },
-    { day: 89, name: "🏅 대리 진급 흐름 (인포그래픽)", when: "Day 89 예고 → Day 90 심사", cond: "Day 90 일정을 끝내면 심사가 떠요. 심사(분기 평가 탭) → 한마디 → 발령 → 리포트 → TF 신청서 → 발령 완료. 심사를 봐야 Day 91이 열려요.", queue: "130 · 135 · 50", tm: "예고 · 심사는 일정 끝낸 뒤 · TF 신청서는 접속하자마자", v: [
+    { day: 89, name: "🏅 대리 진급 흐름 (인포그래픽)", when: "Day 89 예고 → Day 90 심사", cond: "Day 90 일정을 끝내면 심사가 떠요. 심사(분기 평가 탭) → 한마디 → 발령 → 리포트 → TF 신청서 → 발령 완료. 심사를 봐야 Day 91이 열려요.", queue: "45 · 130 · 135 · 50", tm: "예고 · 심사는 일정 끝낸 뒤 · 안 넘어감 · TF 신청서는 접속하자마자", v: [
       { label: "Day 89 · 내일 심사", sub: "줄 130", render: (c) => <PPEve kind="p90" onClose={c} /> },
       { label: "Day 90 · 심사실", sub: "줄 135", render: (c) => <PPEvalIntro T={T90} onGo={c} onReview={c} onClose={c} /> },
+      { label: "평가 날 다음 접속 · 안 넘어감", sub: "줄 45 · 접속하자마자 · Day 90 일정을 어제 이전에 끝냈는데 심사를 안 봤을 때 · 볼 때까지 접속마다", render: (c) => <PPEvalIntro T={Object.assign({}, T90, { wait: true })} onGo={c} onReview={c} onClose={c} /> },
       { label: "밀린 평가 · Day 90+ 수습", sub: "줄 134 · 일정 뒤 · 대리 심사 하나만", render: (c) => <PPEvalIntro T={Object.assign({}, T90, { late: 12, skip30: true })} onGo={c} onReview={c} onClose={c} /> },
       { label: "2 / 4 한마디", render: (c) => <PPWord kind="p90" evalDay={90} onNext={c} onClose={c} /> },
       { label: "3 / 4 발령", render: (c) => <PPAppoint kind="p90" ok={13} total={15} miss={["scope creep"]} onNext={c} onClose={c} /> },
@@ -24122,6 +24124,9 @@ function _promoLateOn() {
   try { return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" }) >= _PROMO_LATE_FROM; } catch (e) { return false; }   // ★ 라이브 날부터 (사용자 요청)
 }
 function PPEvalIntro({ T, onGo, onReview, onClose }) {
+  // ★ 2026-12-13 (개발 뷰): 사원 · 대리 평가 날 일정을 어제 이전에 끝냈는데 아직 평가를 안 본 사람. 줄 45 · 접속하자마자 · 볼 때까지 접속마다.
+  //   TF 수료 평가의 '안 넘어감' 팝업과 같은 모양. 회원 화면은 아래 예전 모양 그대로.
+  if (T.wait && (T.kind === "p30" || T.kind === "p90") && (() => { try { return _isDevNext(); } catch (e) { return false; } })()) return <PPEvalWait T={T} onGo={onGo} onReview={onReview} onClose={onClose} />;
   if (T.kind === "p30") {
     const svg = _ppSvg(150, _ppT(24, 32, "면담 15분 · 다섯 단계", 13, 800) + _ppT(376, 32, "0 / 5", 13, 800, _PPK.OR, "end") + _ppSteps(44, 78, 312, ["회고", "테스트", "한마디", "발령", "리포트"], 0)
       + '<rect x="24" y="122" width="352" height="8" rx="4" fill="#fff"/><rect x="24" y="122" width="12" height="8" rx="4" fill="' + _PPK.OR + '"/>');
@@ -24202,8 +24207,28 @@ function _ppReviewData(from, to) {
   return { D, ex };
 }
 // 사수에게 한마디 (면담 3 / 5)
+// 사원 · 대리 평가 안 넘어감 (개발 뷰 · 줄 45)
+function PPEvalWait({ T, onGo, onReview, onClose }) {
+  const p30 = T.kind === "p30", n = p30 ? 30 : 60, nd = T.evalDay + 1;
+  const steps = p30 ? ["회고", "테스트", "한마디", "발령", "리포트"] : ["심사", "한마디", "발령", "리포트"];
+  const svg = _ppSvg(160, _ppT(24, 28, (p30 ? "수습" : "사원") + " Day " + n + "칸", 13, 800) + _ppT(376, 28, n + " / " + n, 13, 900, _PPK.OR, "end")
+    + _ppCells(24, 40, n, () => true, 30, 9.8, 2, n - 1, 2) + _ppSteps(p30 ? 44 : 60, 110, p30 ? 312 : 280, steps, 0));
+  return (
+    <PPShell onClose={onClose}>
+      <PpIll svg={svg} />
+      <div className="hd" style={{ paddingTop: 12 }}><span className="eb">DAY {nd} 열기 전 · {p30 ? "사원 진급 면담" : "대리 진급 심사"}</span><h2>Day {nd}까지<br/><em>{p30 ? "면담" : "심사"} 하나 남았어요.</em></h2><p className="lede">{p30 ? "회고, 진급 테스트 15문항, 사수에게 한마디. 마치면 사원증과 진급 리포트가 나와요." : "심사위원 셋과 15문항, 사수에게 한마디. 마치면 대리 발령과 진급 리포트가 나와요."}</p></div>
+      <div className="bd">
+        <div className="steps">{steps.map((l, i) => <React.Fragment key={l}>{i ? "→" : null}{i ? <span>{i + 1} {l}</span> : <b>{i + 1} {l}</b>}</React.Fragment>)}</div>
+        <button className="btn t" onClick={onGo}>{p30 ? "진급 면담 보러 가기" : "진급 심사 보러 가기"}</button>
+        {onReview && <div className="lnk"><button onClick={onReview}>업무 노트 복습 먼저</button><button onClick={onClose}>나중에</button></div>}
+        <div className="sub">Day {T.evalDay}까지 다 끝냈어요. {p30 ? "면담을" : "심사를"} 마무리까지 내면 {p30 ? "사원이" : "대리가"} 되고 Day {nd}이 열려요</div>
+      </div>
+    </PPShell>
+  );
+}
 function PPWord({ kind, evalDay, onNext, onClose }) {
-  const [rating, setRating] = React.useState(4);
+  // ★ 2026-12-13 (개발 뷰): 별점 기본값 5개. 회원 화면은 그대로 4개.
+  const [rating, setRating] = React.useState(() => { try { return _isDevNext() ? 5 : 4; } catch (e) { return 4; } });
   const [text, setText] = React.useState("");
   const days = kind === "p90" ? 60 : 30; const step = kind === "p90" ? "2 / 4" : "3 / 5";
   const mentor = ((window.__SIM && window.__SIM.CHARACTERS && window.__SIM.CHARACTERS.mentor) || {}).name || "사수";
@@ -24296,6 +24321,24 @@ function PPMgrAppoint({ onClose }) {
   );
 }
 function PPReportIssued({ kind, from, to, ok, total, tfName, retro, onOpen, onClose }) {
+  // ★ 2026-12-13 (개발 뷰): 리포트 도착 팝업을 '진급 리포트 도착(일괄)'과 같은 봉투 + 꽃가루 모양으로. 회원 화면은 아래 예전 모양 그대로.
+  if ((() => { try { return _isDevNext(); } catch (e) { return false; } })()) {
+    const x = { id: kind, kind, from, to, tfName };
+    const step = retro ? "늦게 열린 평가 · 새 리포트" : kind === "p30" ? "5 / 5 · 진급 리포트" : kind === "p90" ? "4 / 4 · 진급 리포트" : "TF 수료 리포트";
+    const nm = kind === "tf" ? (tfName || "TF") + " 수료 리포트" : "진급 리포트";
+    return (
+      <PPShell onClose={onClose}>
+        <style>{_PP_CF_CSS}</style>
+        <PpIll svg={_ppEnvSvg([x], kind === "tf" ? "✦ 수료 ✦" : "✦ 진급 ✦")} />
+        <div className="hd" style={{ paddingTop: 12 }}><span className="eb">NEW · {step}</span><h2>{nm}가<br/>도착했어요! 🎉</h2><p className="lede">사수가 Day {from}~{to}를 한 권으로 정리했어요. 출근부, 잘 쓴 문장, {kind === "tf" ? "수료 평가" : "진급 테스트"} {ok != null ? ok : "-"}/{total || 15}, 사수 편지까지.</p></div>
+        <div className="bd">
+          <div className="pbl"><span>📑 {kind === "tf" ? (tfName || "TF") + " 수료" : _ppLab(x)[0]}</span></div>
+          <button className="btn t" onClick={onOpen}>봉투 열어보기</button>
+          <div className="sub">닫아도 성장 리포트 탭에 그대로 있어요{kind === "p90" ? " · 닫으면 TF 신청서가 떠요" : kind === "tf" ? " · 닫으면 다음 TF 신청서가 떠요" : ""}</div>
+        </div>
+      </PPShell>
+    );
+  }
   let D = {}; try { D = _agData({ from, to }); } catch (e) {}
   const items = [["출근부", (D.doneN || 0) + "칸"], ["모은 표현", String(D.doneN || 0)], ["잘 쓴 문장", String((D.best || []).length)], [kind === "tf" ? "수료 평가" : "진급 테스트", (ok != null ? ok : "-") + "/" + (total || 15)], ["사수 편지", "1통"]];
   const svg = _ppSvg(150, _ppT(24, 30, "리포트 한 권에 든 것", 13, 800) + items.map(([k, v], i) => '<rect x="' + (24 + i * 72) + '" y="46" width="64" height="80" rx="10" fill="' + (i < 4 ? "#fff" : _PPK.OR) + '" stroke="' + (i < 4 ? _PPK.LN : _PPK.OR) + '"/>' + _ppT(56 + i * 72, 86, v, 17, 900, i < 4 ? _PPK.INK : "#fff", "middle") + _ppT(56 + i * 72, 110, k, 10.5, 600, i < 4 ? _PPK.MU : "#fff", "middle")).join(""));
@@ -24440,9 +24483,10 @@ function _promoBatch(email) {
 }
 function _pbSeen(email) { try { const b = _retLoad("PBATCH", email, null); if (b && b.at) { b.seen = true; _retSave("PBATCH", email, b); } } catch (e) {} }
 // 일괄 발급 도착 팝업 (업데이트 축하 톤)
-function PPBatchArrived({ issued, onOpen, onClose }) {
-  const L = (issued || []).slice(0, 4);
-  const lab = (x) => x.kind === "p30" ? ["수습 → 사원", "사원"] : x.kind === "p90" ? ["사원 → 대리", "대리"] : [x.tfName || "TF", "수료"];
+// 봉투 + 꽃가루 그림 (리포트 도착 팝업 공용). badge = 위 검정 띠 글자
+function _ppLab(x) { return x.kind === "p30" ? ["수습 → 사원", "사원"] : x.kind === "p90" ? ["사원 → 대리", "대리"] : [x.tfName || "TF", "수료"]; }
+function _ppEnvSvg(L, badge) {
+  const lab = _ppLab;
   const cols = ["#E0562B", "#E8A400", "#2F7A4C", "#3D4DA8", "#241B13", "#D9367A"];
   let conf = ""; for (let i = 0; i < 64; i++) { const x = 6 + (i * 61) % 388, y = 4 + (i * 29) % 64 + (i % 4 === 0 ? 120 : 0), c = cols[i % cols.length], r = (i * 37) % 180, w = 6 + (i % 3) * 2;
     conf += (i % 5 === 0 ? '<circle class="cf" style="animation-delay:' + ((i % 9) * 0.1).toFixed(2) + 's" cx="' + x + '" cy="' + y + '" r="' + (w / 2.2).toFixed(1) + '" fill="' + c + '"/>' : '<rect class="cf" style="animation-delay:' + ((i % 9) * 0.1).toFixed(2) + 's" x="' + x + '" y="' + y + '" width="' + w + '" height="' + (w * 1.7).toFixed(1) + '" rx="1.5" fill="' + c + '" transform="rotate(' + r + ' ' + (x + 3) + ' ' + (y + 5) + ')"/>'); }
@@ -24451,10 +24495,16 @@ function PPBatchArrived({ issued, onOpen, onClose }) {
   const n = Math.max(1, L.length), W = n >= 3 ? 100 : 112, gap = n >= 3 ? 12 : 16, x0 = 200 - (n * W + (n - 1) * gap) / 2;
   const envs = L.map((x, i) => { const [t, st] = lab(x), ex = x0 + i * (W + gap), rot = (i - (n - 1) / 2) * 5;
     return '<g transform="rotate(' + rot + ' ' + (ex + W / 2) + ' 140)"><rect x="' + (ex + 3) + '" y="73" width="' + W + '" height="96" rx="9" fill="' + _PPK.INK + '" opacity=".18"/><rect x="' + ex + '" y="70" width="' + W + '" height="96" rx="9" fill="#fff" stroke="' + _PPK.INK + '" stroke-width="2"/><path d="M' + ex + ' 72 L' + (ex + W / 2) + ' 112 L' + (ex + W) + ' 72" fill="none" stroke="' + _PPK.LN + '" stroke-width="2"/>' + _ppT(ex + W / 2, 136, t, 11.5, 900, _PPK.INK, "middle") + _ppT(ex + W / 2, 152, "Day " + x.from + "–" + x.to, 10, 600, _PPK.MU, "middle") + '<circle cx="' + (ex + W - 16) + '" cy="88" r="15" fill="#fff" stroke="#B0291A" stroke-width="2"/>' + _ppT(ex + W - 16, 92, st, 9.5, 900, "#B0291A", "middle") + '</g>'; }).join("");
-  const svg = _ppSvg(190, conf + '<rect x="146" y="22" width="108" height="26" rx="13" fill="' + _PPK.INK + '"/>' + _ppT(200, 40, "✦ UPDATE ✦", 12, 900, "#F4D97A", "middle") + envs);
+  return _ppSvg(190, conf + '<rect x="146" y="22" width="108" height="26" rx="13" fill="' + _PPK.INK + '"/>' + _ppT(200, 40, badge || "✦ UPDATE ✦", 12, 900, "#F4D97A", "middle") + envs);
+}
+const _PP_CF_CSS = `.ppx .cf{animation:ppcf 1.6s ease-out both}@keyframes ppcf{from{opacity:0;transform:translateY(-26px)}to{opacity:1}}@media (prefers-reduced-motion:reduce){.ppx .cf{animation:none}}.ppx .pbl{display:flex;flex-wrap:wrap;gap:6px}.ppx .pbl span{border:1.5px solid var(--tom);color:var(--tom);border-radius:999px;padding:2px 10px;font-size:min(12px * var(--fs, 1), 12px + var(--fsk, 0px));font-weight:800;background:#fff}`;
+function PPBatchArrived({ issued, onOpen, onClose }) {
+  const L = (issued || []).slice(0, 4);
+  const lab = _ppLab;
+  const svg = _ppEnvSvg(L);
   return (
     <PPShell onClose={onClose}>
-      <style>{`.ppx .cf{animation:ppcf 1.6s ease-out both}@keyframes ppcf{from{opacity:0;transform:translateY(-26px)}to{opacity:1}}@media (prefers-reduced-motion:reduce){.ppx .cf{animation:none}}.ppx .pbl{display:flex;flex-wrap:wrap;gap:6px}.ppx .pbl span{border:1.5px solid var(--tom);color:var(--tom);border-radius:999px;padding:2px 10px;font-size:min(12px * var(--fs, 1), 12px + var(--fsk, 0px));font-weight:800;background:#fff}`}</style>
+      <style>{_PP_CF_CSS}</style>
       <PpIll svg={svg} />
       <div className="hd" style={{ paddingTop: 12 }}><span className="eb">NEW · 진급 리포트 업데이트</span><h2>진급 리포트 <em>{L.length}부</em>가<br/>도착했어요! 🎉</h2><p className="lede">그동안 채운 Day가 사수가 쓴 리포트로 나왔어요. 출근부, 잘 쓴 문장, 사수 편지까지 한 부에 한 권씩.</p></div>
       <div className="bd">
