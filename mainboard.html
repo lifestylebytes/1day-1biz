@@ -1180,6 +1180,10 @@ span.ret-hud-item { cursor: default; }
 .desk-meta.with-mini .desk-catch { margin-top: 0; font-size: min(10.5px * var(--fs, 1), 10.5px + var(--fsk, 0px)); padding: 2px 8px; }
 .desk-sub { margin-top: 4px; font-size: min(10.5px * var(--fs, 1), 10.5px + var(--fsk, 0px)); color: var(--ink-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .desk-sub b { color: var(--ink); font-weight: 800; }
+/* ★ 2026-12-13 (개발 뷰): 진급 평가 날 시추에이션 카드 위 평가 박스 */
+.eval-cta-box { margin: 0 0 12px; border: 1.5px solid var(--orange, #d85a2a); border-radius: 12px; background: var(--paper); padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.eval-cta-title { font-weight: 900; font-size: 15px; color: var(--ink); }
+.eval-cta-btn { white-space: nowrap; }
 .ret-side-row { margin: 0 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); padding: 10px 14px; display: grid; gap: 8px; }
 .desk-catch { display: block; width: fit-content; margin-top: 6px; padding: 3px 10px; border-radius: 999px; background: rgba(74,124,89,0.12); border: 1px solid rgba(74,124,89,0.45); color: var(--green); font-size: min(11.5px * var(--fs, 1), 11.5px + var(--fsk, 0px)); font-weight: 700; white-space: nowrap; }
 .desk-catch b { color: var(--green); font-weight: 900; }
@@ -2725,6 +2729,8 @@ body.od-modal-open { overflow: hidden !important; }
   .desk-grid.next-home.ret-home .ret-nextday { order: 1; margin: 0; }
   .desk-grid.next-home.ret-home .desk-tips { order: 2; }
   .desk-grid.next-home.ret-home .ret-side-row { order: -5; margin: 0; }   /* 시추에이션(-3) 위 */
+  .desk-grid .eval-cta-box { order: -1; margin: 0; }
+  .desk-grid.next-home .eval-cta-box { order: -4; }   /* 평가 박스: 시추에이션(-3) 바로 위 */
   .desk-tips-head {
     display: flex; align-items: center; gap: 8px; width: 100%;
     padding: 11px 14px;
@@ -10287,6 +10293,7 @@ function HomePage({ setActive, openScene, openMemo, setViewingDay }) {
               <OfficeTodayStrip sib />
             </div>
           )}
+          <EvalCtaBox cta={_odEvalCta(USER)} onEval={() => setActive("test")} />
           {_isHomeLive() && !USER.isViewingPast && !!doneTasks.checkin && (
             <PreReveal key={"pre-" + USER.currentDay} today={today} email={USER.email} />
           )}
@@ -10298,8 +10305,6 @@ function HomePage({ setActive, openScene, openMemo, setViewingDay }) {
             onStartDay={() => handleScheduleClick(scheduleWithStatus[0], 0)}
             done={_sceneDone}
             scenarioDone={!!doneTasks.scenario}
-            evalCta={_odEvalCta(USER)}
-            onEval={() => setActive("test")}
           />
           <div className={"schedule" + (_RET_ON() && !USER.isViewingPast && _nextRow ? " schedule-live" : "")} style={_lockedNext("schedule", _rdNow, USER.isViewingPast) ? { display: "none" } : undefined}>
             <div className="schedule-head">
@@ -14430,7 +14435,19 @@ function _odEvalCta(USER) {
     return { evalDay: T.evalDay, title: T.title, kind: T.kind };
   } catch (e) { return null; }
 }
-function SceneCard({ scenario, npc, onOpen, checkinDone, onStartDay, done, scenarioDone, evalCta, onEval }) {
+// 시추에이션 카드 위에 따로 놓는 평가 박스 (2026-12-13 개발 뷰)
+function EvalCtaBox({ cta, onEval }) {
+  if (!cta) return null;
+  return (
+    <div className="eval-cta-box" data-testid="eval-cta">
+      <div className="eval-cta-text">
+        <div className="eval-cta-title">📋 Day {cta.evalDay + 1}은 {cta.title} 뒤에 열려요</div>
+      </div>
+      <button className="btn btn-primary eval-cta-btn" onClick={onEval}>{cta.kind === "tf" ? "수료 평가" : "진급 평가"} 보러 가기 →</button>
+    </div>
+  );
+}
+function SceneCard({ scenario, npc, onOpen, checkinDone, onStartDay, done, scenarioDone }) {
   // ★ 피드백 #15 후속 (정주혜): 출근(단어 받기) 전엔 '오늘 일정 시작하기'로 안내.
   //   하루의 첫 동선이 출근 → 단어 → 시추에이션 순서로 자연스럽게 잡히도록.
   const needCheckin = checkinDone === false && typeof onStartDay === "function";
@@ -14466,12 +14483,6 @@ function SceneCard({ scenario, npc, onOpen, checkinDone, onStartDay, done, scena
         <div className="scene-card-tag">{scenario._tfInfo ? `오늘의 시추에이션 · ${scenario._tfInfo.name} DAY ${scenario._tfInfo.tfDay}/${scenario._tfInfo.of || 30}` : `오늘의 시추에이션 · DAY ${scenario.day}`}</div>
         {scenario._tfInfo && scenario._tfInfo.frame ? <div style={{ margin: "8px 28px 0", fontSize: _fs(12.5), fontWeight: 700, color: "var(--orange)" }}>{scenario._tfInfo.revisit ? "다시 만나는 표현" : "오늘의 틀"} : <b>{scenario._tfInfo.frame}</b></div> : null}
         <div className="scene-card-body">
-          {evalCta && typeof onEval === "function" && (
-            <div data-testid="eval-cta" style={{ marginBottom: 18 }}>
-              <button className="btn btn-primary" onClick={onEval}>📋 {evalCta.kind === "tf" ? "수료 평가" : "진급 평가"} 보러 가기 →</button>
-              <div style={{ marginTop: 6, fontSize: _fs(12), color: "var(--ink-mute)" }}>Day {evalCta.evalDay + 1}은 {evalCta.title} 뒤에 열려요</div>
-            </div>
-          )}
           <div className="scs-label">오늘의 표현</div>
           {scenario.word
             ? <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
