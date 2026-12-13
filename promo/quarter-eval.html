@@ -166,7 +166,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
   var q={};location.search.replace(/^\?/,'').split('&').forEach(function(x){if(!x)return;var p=x.split('=');q[p[0]]=decodeURIComponent(p[1]||'');});if(q.dev==='1')document.body.classList.add('dev');
   function send(m){try{parent.postMessage(m,'*');}catch(e){}}
   function show(s){document.querySelectorAll('.pane').forEach(function(p){p.hidden=p.dataset.s!==s;});if(s==='practice'){var f=document.getElementById('pfr');if(f&&!f.getAttribute('src'))f.setAttribute('src',f.dataset.src+(q.pq?'?'+q.pq:''));}setTimeout(ph,50);}
-  function ph(){send({qe:{ph:document.documentElement.scrollHeight}});}
+  function ph(){send({qe:{ph:(function(){var b=document.body,s=getComputedStyle(b),m=0;for(var i=0;i<b.children.length;i++){var c=b.children[i];if(c.tagName==='SCRIPT'||c.tagName==='STYLE')continue;var r=c.getBoundingClientRect();if(!r.height)continue;m=Math.max(m,r.bottom+parseFloat(getComputedStyle(c).marginBottom||0));}return Math.ceil(m+window.scrollY+parseFloat(s.paddingBottom||0));})()}});}
   if(q.dleft!=null&&q.dleft!=='')document.querySelectorAll('[data-dleft]').forEach(function(e){e.textContent='D-'+q.dleft;});
   function swap(root,R){var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n;while(n=w.nextNode()){var t=n.nodeValue;R.forEach(function(r){t=t.split(r[0]).join(r[1]);});if(t!==n.nodeValue)n.nodeValue=t;}}
   if(q.r==='tf'){document.querySelectorAll('.pane[data-s="open"],.pane[data-s="peek"]').forEach(function(op2){swap(op2,[['사원 진급 평가','TF 수료 평가'],['Day 1~30','이번 TF Day 1~30'],['· 심사위원 3)','· 심사위원 3) + G 롤플레이 8턴'],['사원증과 진급 리포트가','TF 수료증이'],['Day 30에 열려요','TF Day 30에 열려요']]);});}
