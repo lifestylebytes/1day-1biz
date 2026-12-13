@@ -24783,7 +24783,7 @@ async function _pulseSurveyDoneOnServer(email, surveyKey) {
 function PulseSurveyModal({ surveyKey, onClose }) {
   const local = (() => { try { return JSON.parse(localStorage.getItem("__OD_USER") || "null") || {}; } catch (e) { return {}; } })();
   const name = local.name || "사원";
-  const [rating, setRating] = useState(0);
+  const [rating, setRating] = useState(5);   // ★ 2026-12-13: 별 5개 기본
   const [oneLiner, setOneLiner] = useState("");
   const [quit, setQuit] = useState("");
   const [keep, setKeep] = useState("");
