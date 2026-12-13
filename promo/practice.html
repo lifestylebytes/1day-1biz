@@ -1330,7 +1330,7 @@ var LW=[{"w": "stakeholder", "d": 1, "m": "이해관계자"}, {"w": "deadline", 
       roots[PS].querySelector('.pfoot').hidden=rq?!(cur>=PS&&cur<N&&panelDoneNow()):!(PS<N&&(function(){for(var q=PS;q<N;q++)if(ans[q]==null)return false;return true;})());
       var pf=roots[PS].querySelector('.pfoot button');if(pf)pf.textContent=window.PNEXT();
       tft.hidden=ans[TFI]==null;tft.querySelector('button').textContent=window.PNEXT();
-      try{parent.postMessage({ph:document.documentElement.scrollHeight},'*');}catch(e){}}
+      try{parent.postMessage({ph:(function(){var b=document.body,s=getComputedStyle(b),m=0;for(var i=0;i<b.children.length;i++){var c=b.children[i];if(c.tagName==='SCRIPT'||c.tagName==='STYLE')continue;var r=c.getBoundingClientRect();if(!r.height)continue;m=Math.max(m,r.bottom+parseFloat(getComputedStyle(c).marginBottom||0));}return Math.ceil(m+window.scrollY+parseFloat(s.paddingBottom||0));})()},'*');}catch(e){}}
     // 심사위원 화면: 지금 질문하는 심사위원 = 지금 문항
     setInterval(function(){if(!done&&cur>=PS&&cur<N&&typeof jIdx==='number'&&PS+jIdx!==cur&&!retryP){cur=PS+jIdx;draw();}
       if(ans[TFI]==null&&tRoot.querySelector('.endc')){ans[TFI]=true;draw();}
@@ -1379,7 +1379,7 @@ var LW=[{"w": "stakeholder", "d": 1, "m": "이해관계자"}, {"w": "deadline", 
         if(w0.length){rq=w0;cur=rq[0];remount(cur);}else done=true;}
       else{var q0=nextUnanswered(total()-1);cur=q0<0?0:q0;}
     }}catch(e){}
-    draw();setInterval(function(){try{parent.postMessage({ph:document.documentElement.scrollHeight},'*');}catch(e){}},800);
+    draw();setInterval(function(){try{parent.postMessage({ph:(function(){var b=document.body,s=getComputedStyle(b),m=0;for(var i=0;i<b.children.length;i++){var c=b.children[i];if(c.tagName==='SCRIPT'||c.tagName==='STYLE')continue;var r=c.getBoundingClientRect();if(!r.height)continue;m=Math.max(m,r.bottom+parseFloat(getComputedStyle(c).marginBottom||0));}return Math.ceil(m+window.scrollY+parseFloat(s.paddingBottom||0));})()},'*');}catch(e){}},800);
   })();}
 })();
 </script>
