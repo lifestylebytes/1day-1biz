@@ -24124,9 +24124,9 @@ function _promoLateOn() {
   try { return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" }) >= _PROMO_LATE_FROM; } catch (e) { return false; }   // ★ 라이브 날부터 (사용자 요청)
 }
 function PPEvalIntro({ T, onGo, onReview, onClose }) {
-  // ★ 2026-12-13 (개발 뷰): 사원 · 대리 평가 날 일정을 어제 이전에 끝냈는데 아직 평가를 안 본 사람. 줄 45 · 접속하자마자 · 볼 때까지 접속마다.
-  //   TF 수료 평가의 '안 넘어감' 팝업과 같은 모양. 회원 화면은 아래 예전 모양 그대로.
-  if (T.wait && (T.kind === "p30" || T.kind === "p90") && (() => { try { return _isDevNext(); } catch (e) { return false; } })()) return <PPEvalWait T={T} onGo={onGo} onReview={onReview} onClose={onClose} />;
+  // ★ 2026-12-13: 사원 · 대리 평가 날 일정을 어제 이전에 끝냈는데 아직 평가를 안 본 사람. 줄 45 · 접속하자마자 · 볼 때까지 접속마다.
+  //   TF 수료 평가의 '안 넘어감' 팝업과 같은 모양. (개발 뷰에서 먼저 → 같은 날 회원 화면 적용)
+  if (T.wait && (T.kind === "p30" || T.kind === "p90")) return <PPEvalWait T={T} onGo={onGo} onReview={onReview} onClose={onClose} />;
   if (T.kind === "p30") {
     const svg = _ppSvg(150, _ppT(24, 32, "면담 15분 · 다섯 단계", 13, 800) + _ppT(376, 32, "0 / 5", 13, 800, _PPK.OR, "end") + _ppSteps(44, 78, 312, ["회고", "테스트", "한마디", "발령", "리포트"], 0)
       + '<rect x="24" y="122" width="352" height="8" rx="4" fill="#fff"/><rect x="24" y="122" width="12" height="8" rx="4" fill="' + _PPK.OR + '"/>');
@@ -24227,8 +24227,8 @@ function PPEvalWait({ T, onGo, onReview, onClose }) {
   );
 }
 function PPWord({ kind, evalDay, onNext, onClose }) {
-  // ★ 2026-12-13 (개발 뷰): 별점 기본값 5개. 회원 화면은 그대로 4개.
-  const [rating, setRating] = React.useState(() => { try { return _isDevNext() ? 5 : 4; } catch (e) { return 4; } });
+  // ★ 2026-12-13: 별점 기본값 5개 (예전 4개).
+  const [rating, setRating] = React.useState(5);
   const [text, setText] = React.useState("");
   const days = kind === "p90" ? 60 : 30; const step = kind === "p90" ? "2 / 4" : "3 / 5";
   const mentor = ((window.__SIM && window.__SIM.CHARACTERS && window.__SIM.CHARACTERS.mentor) || {}).name || "사수";
@@ -24321,8 +24321,8 @@ function PPMgrAppoint({ onClose }) {
   );
 }
 function PPReportIssued({ kind, from, to, ok, total, tfName, retro, onOpen, onClose }) {
-  // ★ 2026-12-13 (개발 뷰): 리포트 도착 팝업을 '진급 리포트 도착(일괄)'과 같은 봉투 + 꽃가루 모양으로. 회원 화면은 아래 예전 모양 그대로.
-  if ((() => { try { return _isDevNext(); } catch (e) { return false; } })()) {
+  // ★ 2026-12-13: 리포트 도착 팝업을 '진급 리포트 도착(일괄)'과 같은 봉투 + 꽃가루 모양으로. (개발 뷰에서 먼저 → 같은 날 회원 화면 적용)
+  {
     const x = { id: kind, kind, from, to, tfName };
     const step = retro ? "늦게 열린 평가 · 새 리포트" : kind === "p30" ? "5 / 5 · 진급 리포트" : kind === "p90" ? "4 / 4 · 진급 리포트" : "TF 수료 리포트";
     const nm = kind === "tf" ? (tfName || "TF") + " 수료 리포트" : "진급 리포트";
@@ -24339,20 +24339,6 @@ function PPReportIssued({ kind, from, to, ok, total, tfName, retro, onOpen, onCl
       </PPShell>
     );
   }
-  let D = {}; try { D = _agData({ from, to }); } catch (e) {}
-  const items = [["출근부", (D.doneN || 0) + "칸"], ["모은 표현", String(D.doneN || 0)], ["잘 쓴 문장", String((D.best || []).length)], [kind === "tf" ? "수료 평가" : "진급 테스트", (ok != null ? ok : "-") + "/" + (total || 15)], ["사수 편지", "1통"]];
-  const svg = _ppSvg(150, _ppT(24, 30, "리포트 한 권에 든 것", 13, 800) + items.map(([k, v], i) => '<rect x="' + (24 + i * 72) + '" y="46" width="64" height="80" rx="10" fill="' + (i < 4 ? "#fff" : _PPK.OR) + '" stroke="' + (i < 4 ? _PPK.LN : _PPK.OR) + '"/>' + _ppT(56 + i * 72, 86, v, 17, 900, i < 4 ? _PPK.INK : "#fff", "middle") + _ppT(56 + i * 72, 110, k, 10.5, 600, i < 4 ? _PPK.MU : "#fff", "middle")).join(""));
-  const step = retro ? "늦게 열린 평가 · 새 리포트 발급" : kind === "p30" ? "5 / 5 · 진급 리포트 발급" : kind === "p90" ? "4 / 4 · 진급 리포트 발급" : "TF 수료 리포트 발급";
-  return (
-    <PPShell onClose={onClose}>
-      <PpIll svg={svg} />
-      <div className="hd" style={{ paddingTop: 12 }}><span className="eb">{step}</span><h2>사수가 쓴 <em>{kind === "tf" ? (tfName || "TF") + " 수료 리포트" : "진급 리포트"}</em>가 왔어요</h2><p className="lede">출근부, 모은 표현, 잘 쓴 문장, {kind === "tf" ? "수료 평가" : "진급 테스트"}, 사수 편지까지 한 권으로.</p></div>
-      <div className="bd">
-        <button className="btn t" onClick={onOpen}>지금 열어보기</button>
-        <div className="sub">닫아도 성장 리포트 보관함에 그대로 있어요{kind === "p90" ? " · 닫으면 TF 신청서가 떠요" : kind === "tf" ? " · 닫으면 다음 TF 신청서가 떠요" : ""}</div>
-      </div>
-    </PPShell>
-  );
 }
 // Day 60 설문 (대리 진급 리포트에 넣을 질문 3개)
 function PPDay60({ onClose }) {
