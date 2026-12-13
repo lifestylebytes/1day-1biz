@@ -10926,14 +10926,14 @@ const _TY_ERRANDS_DEV = {
   mynotes: { id: "calbig",  icon: "📅", t: "출근 달력 크게 보기 (날짜별 기록을 볼 수 있어요)", verify: true, nav: "mypage", sel: "#acx-big", minDay: 3 },
 };
 function _errandsV2Live() { return true; }
-// ★ 2026-12-13 개발 뷰: 건너뛴 Day 가 없는 회원에게는 '건너뛴 Day 눌러보기' 심부름을 안 띄운다.
-//   출근 기록을 아직 못 읽었으면 개발 뷰는 안 뽑고(회원 화면은 예전처럼 뽑음), 이미 뽑혀 있어도 건너뛴 Day 가 없으면 빼고 다른 걸로 채운다.
+// ★ 2026-12-13 건너뛴 Day 가 없는 회원에게는 '건너뛴 Day 눌러보기' 심부름을 안 띄운다. (같은 날 회원 화면까지 라이브)
+//   출근 기록을 아직 못 읽었으면 안 뽑고, 이미 뽑혀 있어도 건너뛴 Day 가 없으면 빼고 다른 걸로 채운다.
 function _skipdayOk(email) {
   try {
     const c = _acxCache[email];
-    if (!c) return !_isDevNext();
+    if (!c) return false;
     return _acxLeft(c.data).missed.length > 0;
-  } catch (e) { return !_isDevNext(); }
+  } catch (e) { return false; }
 }
 const _TY_ERRANDS = _TY_ERRANDS_BASE.map(e => ((_errandsV2Live() || _isDevNext()) && _TY_ERRANDS_DEV[e.id]) || e).filter(e => !e.devOnly || _isDevNext());
 const _tyErrandHistKey = (email) => "__OD_ERRAND_HIST_" + (email || "guest");
@@ -10961,7 +10961,7 @@ function _tyPickErrands(email, today, rd, n) {
   let keep = [];
   if (saved) {
     const got = (saved.ids || []).map(id => _TY_ERRANDS.find(e => e.id === id)).filter(Boolean)
-      .filter(e => !(_isDevNext() && e.id === "skipday" && !_skipdayOk(email)));   // ★ 2026-12-13 개발 뷰: 건너뛴 Day 없으면 뺀다
+      .filter(e => !(e.id === "skipday" && !_skipdayOk(email)));   // ★ 2026-12-13: 건너뛴 Day 없으면 뺀다
     if (got.length && got.length >= (saved.ids || []).length) return got;
     keep = got;
   }
@@ -13676,7 +13676,8 @@ function ErrandsCard({ setActive, toast }) {
   const rd = USER.realCurrentDay || USER.currentDay || 1;
   const K = "__OD_ERRAND_" + today + "_" + email;
   const [attTick, setAttTick] = React.useState(0);   // ★ 2026-12-13 출근 기록(건너뛴 Day)이 읽히면 심부름 다시 확인
-  React.useEffect(() => { if (!_isDevNext()) return; const h = () => setAttTick(t => t + 1); window.addEventListener("od-attcal", h); return () => window.removeEventListener("od-attcal", h); }, []);
+  _useAttCal(0);   // ★ 2026-12-13 모바일 홈처럼 출근 달력이 없는 화면에서도 건너뛴 Day 를 알 수 있게 직접 읽어 온다
+  React.useEffect(() => { const h = () => setAttTick(t => t + 1); window.addEventListener("od-attcal", h); return () => window.removeEventListener("od-attcal", h); }, []);
   const picked = React.useMemo(() => _tyPickErrands(email, today, rd, 2), [email, today, rd, attTick]);
   const [done, setDone] = React.useState(() => { try { return JSON.parse(localStorage.getItem(K) || "{}"); } catch (e) { return {}; } });
   const go = (er) => _errandGo(er, setActive);
@@ -16030,8 +16031,8 @@ function LibraryPage({ openScene, setViewingDay, setActive }) {
                         <div className="lib-detail-actions">
                           <button className="btn btn-primary" onClick={(e) => {
                             e.stopPropagation();
-                            // ★ 2026-12-13 개발 뷰: 시추에이션 다시 열기 = 그 Day 화면으로 이동 (출근 달력에서 지난 Day 누른 것과 같음). 회원 화면은 그대로 팝업.
-                            if (_isDevNext() && setViewingDay && setActive) {
+                            // ★ 2026-12-13: 시추에이션 다시 열기 = 그 Day 화면으로 이동 (출근 달력에서 지난 Day 누른 것과 같음). 같은 날 회원 화면까지 라이브.
+                            if (setViewingDay && setActive) {
                               const rdNow = USER.realCurrentDay || USER.currentDay || 1;
                               setViewingDay(s.day < rdNow ? s.day : null);
                               setActive("home");
