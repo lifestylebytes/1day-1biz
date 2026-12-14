@@ -14444,7 +14444,7 @@ function _hlQuote(quote, word) {
 //   평가를 봐야 다음 Day 가 열리는데, 안내 팝업을 닫으면 홈 어디에도 평가 얘기가 없어서 "왜 안 넘어가요" 문의가 반복됐다 (12/13 Day 30 문의).
 //   조건은 평가 안내 팝업(_peT)과 같다: 오늘 Day >= 평가 Day 이고 그 평가를 아직 안 봤을 때. 늦게 열린 평가(retro)는 다음 Day 를 막지 않아서 제외.
 //   라이브할 때 _EVAL_CTA_LIVE 를 true 로.
-const _EVAL_CTA_LIVE = false;
+const _EVAL_CTA_LIVE = true;   // 2026-12-14 회원 화면 라이브 (대표님 컨펌)
 function _odEvalCta(USER) {
   try {
     if (!(_EVAL_CTA_LIVE || _isDevNext())) return null;
