@@ -23105,7 +23105,7 @@ function _mgrLoad() {
   try {
     if (!_MGR_LIVE || window.__TF_SCN.mgr) return;
     window.__TF_SCN.mgr = 'loading';
-    fetch('data/mgr-scenarios.json?v=20261215a')
+    fetch('data/mgr-scenarios.json?v=20261215b')
       .then(r => r.ok ? r.json() : null)
       .then(d => { window.__TF_SCN.mgr = d || 'missing'; window.dispatchEvent(new Event('tf-scn-loaded')); })
       .catch(() => { window.__TF_SCN.mgr = 'missing'; window.dispatchEvent(new Event('tf-scn-loaded')); });
@@ -24305,7 +24305,7 @@ function PPMgrAppoint({ onClose }) {
   const rows = [
     ["✉️", "이제는 내가 먼저 보내요", "팀원에게 일을 맡기고, 피드백을 주고, 본사에 보고해요."],
     ["🧩", "하루에 문장 틀 하나를 익혀요", "리더는 어려운 단어보다 말을 꺼내는 틀로 일해요."],
-    ["🎬", "7 Day가 한 화로 이어져요", "한 화가 사건 하나예요. 5일째에는 예전 표현을 다시 만나요."],
+    ["🎬", "7 Day가 한 화로 이어져요", "한 화가 사건 하나예요. 일곱 날 동안 그 사건을 끝까지 따라가요."],
     ["🪜", "시즌마다 승진 심사가 있어요", "과장, 차장, 부장, 임원 순서로 Day 365까지 올라가요."],
   ];
   return (
