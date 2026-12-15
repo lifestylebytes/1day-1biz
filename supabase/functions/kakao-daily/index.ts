@@ -73,7 +73,7 @@ const GATE_EPOCH = "2026-08-16";
 type Gate = { gated: number; autoDay: number; backlog: number; streak: number };
 function computeGate(u: any, doneSet: Set<number>, now: Date): Gate {
   const daysSince = Math.max(0, daysBetweenKST(u.signup_date, now));
-  const autoDay = Math.max(1, Math.min(240, daysSince + 1));
+  const autoDay = Math.max(1, Math.min(365, daysSince + 1));   // 2026-12-15: 과장~임원 시즌 라이브로 상한 240 -> 365 (앱과 동일)
   const signupKst = kstDateStr(new Date(u.signup_date));
   const floor = signupKst < GATE_EPOCH ? Math.max(1, Number(u.day_in_company) || 1) : 1;
   let d = Math.max(1, Math.min(floor, autoDay));

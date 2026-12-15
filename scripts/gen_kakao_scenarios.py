@@ -93,6 +93,26 @@ for _tid in TF_IDS:
     _rows.sort(key=lambda x: x["day"])
     tf[_tid] = _rows
 
+# ── Day 211+ 과장~임원 시즌 (data/mgr-scenarios.json). TF 4개를 다 끝낸 회원만. 2026-12-15 회원 라이브 ──
+mgr = []
+try:
+    _md = json.load(io.open("data/mgr-scenarios.json", encoding="utf-8"))
+    for _s in (_md.get("scenarios") or []):
+        _scene = re.split(r"(?<=[.!?])\s", (_s.get("scene") or "").strip())[0].strip()
+        if len(_scene) > 120: _scene = _scene[:117].rstrip() + "..."
+        _w = _s.get("word") or ""
+        mgr.append({
+            "day": 210 + int(_s.get("tfDay")),
+            "word": _w,
+            "meaning": (_s.get("meaning") or "").strip(),
+            "scene": _scene,
+            "quoteKo": (_s.get("quoteKo") or "").strip(),
+            "hint": HINTS.get(_w) or hint_of(_s.get("mentorNuance") or "", _w),
+        })
+    mgr.sort(key=lambda x: x["day"])
+except IOError:
+    pass
+
 ts = "// 자동 생성: scripts/gen_kakao_scenarios.py (수정 금지, mainboard.html 이 원본)\n"
 ts += "export type Scn = { day: number; word: string; meaning: string; scene: string; quoteKo: string; hint?: string };\n"
 ts += "export const SCENARIOS: Scn[] = " + json.dumps(rows, ensure_ascii=False, indent=1) + ";\n"
@@ -101,6 +121,9 @@ ts += "export const CONTENT_CUTOVER = " + json.dumps(cutover) + ";\n"
 ts += "export const SCENARIOS_V2: Scn[] = " + json.dumps(v2, ensure_ascii=False, indent=1) + ";\n"
 ts += "// Day 91+ TF 트랙 (트랙당 30일). 트랙 시작 day = 91 + 30 * (완주한 트랙 수)\n"
 ts += "export const TF_SCENARIOS: Record<string, Scn[]> = " + json.dumps(tf, ensure_ascii=False, indent=1) + ";\n"
+ts += "// Day 211+ 과장~임원 시즌. TF 4개를 다 끝내고 트랙이 비어 있는 회원만. 표현 = MGR_SCENARIOS[day - 211]\n"
+ts += "export const MGR_SCENARIOS: Scn[] = " + json.dumps(mgr, ensure_ascii=False, indent=1) + ";\n"
+ts += "export const MGR_START = 211;\n"
 ts += "export const TF_LEN = 30;\n"
 ts += "export const TF_START = 91;\n"
 ts += """
@@ -110,6 +133,8 @@ export function scenarioFor(day: number, signupKst?: string, tfTrack?: string | 
   const d = Math.max(1, day);
   if (d >= TF_START) {
     const doneN = Array.isArray(tfDone) ? tfDone.length : 0;
+    // Day 211+ 이고 TF 4개를 다 끝냈으면(트랙 비어 있음) 과장~임원 시즌 표현. 앱(mainboard.html)의 _MGR_LIVE 분기와 같은 조건.
+    if (d >= MGR_START && doneN >= 4 && !tfTrack) return MGR_SCENARIOS[d - MGR_START] || null;
     const list = tfTrack ? TF_SCENARIOS[tfTrack] : null;
     if (!list || !list.length) return null;
     const idx = d - (TF_START + TF_LEN * doneN);
@@ -121,5 +146,5 @@ export function scenarioFor(day: number, signupKst?: string, tfTrack?: string | 
 }
 """
 io.open("supabase/functions/kakao-daily/scenarios.ts", "w", encoding="utf-8").write(ts)
-print("tf:", {k: len(v) for k, v in tf.items()})
+print("tf:", {k: len(v) for k, v in tf.items()}, "mgr:", len(mgr))
 print("days:", len(rows), "with scene:", sum(1 for r in rows if r["scene"]), "range", rows[0]["day"], "-", rows[-1]["day"], "| v2:", [(r["day"], r["word"]) for r in v2], "cutover", cutover)
