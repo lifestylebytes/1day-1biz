@@ -6197,7 +6197,7 @@ const _daysSince = _signupKnown
   setInterval(_check, 60000);
 })();
 // ★ 시즌 3: 코스 전체 상한 90일 (Day 1-30 수습 / 31-60 사원 / 61-90 대리)
-const _autoDay = Math.max(1, Math.min(240, _daysSince + 1));  // 90 + TF 4트랙×30 + 늦은 시작 여유 (표시 분모는 210)
+const _autoDay = Math.max(1, Math.min(365, _daysSince + 1));   // ★ 2026-12-15 과장~임원 시즌 라이브: 상한 240 → 365  // 90 + TF 4트랙×30 + 늦은 시작 여유 (표시 분모는 210)
 // ★ 2026-12-11 (12/12 라이브): 서버 가입일로 계산한 달력 Day. 서버 Day(real_day)를 받을 때 이 값을 넘으면 깎는다 (폰 가입일이 틀려도 서버 기준).
 //   serverSignupDate 는 로그인 · 라우터 복원 · hydrate 가 서버 users.signup_date 를 그대로 넣는 칸. 없으면 0 (= 기존처럼 _autoDay 기준).
 const _srvCalDay = (() => {
@@ -6205,7 +6205,7 @@ const _srvCalDay = (() => {
     const raw = _localUser && _localUser.serverSignupDate;
     if (!raw || isNaN(Date.parse(raw))) return 0;
     const sk = new Date(raw).toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' });
-    return Math.max(1, Math.min(240, Math.floor((Date.parse(_todayKST) - Date.parse(sk)) / 86400000) + 1));
+    return Math.max(1, Math.min(365, Math.floor((Date.parse(_todayKST) - Date.parse(sk)) / 86400000) + 1));
   } catch (e) { return 0; }
 })();
 window.__odSrvCalDay = _srvCalDay;
@@ -6440,7 +6440,8 @@ const _resolvedDay = (_isInternal && _localUser?.devDayOverride === true)
 // 랭크: 수습(1-30) → 사원(31-89) → Day 90 완주 시 대리 승진.
 // ★ 대리(Day 91+)부터는 TF 시대 포함 근속 분모 210 (90 + 4트랙x30)
 // ★ 2026-12-08 (개발 뷰): Day 211+ 과장 시즌. 분모를 365로 (회원 화면은 그대로 210)
-const _mgrDevOn = (() => { try { return _isInternal && localStorage.getItem("__OD_NEXT") === "1"; } catch (e) { return false; } })();
+const _mgrDevOn = true;   // ★ 2026-12-15 버디님 OK: Day 211+ 과장~임원 시즌 회원 라이브 (되돌리려면 false 로, 아래 _MGR_LIVE 도 같이)
+const _MGR_LIVE = true;
 const _dayCap = _resolvedDay <= 30 ? 30 : (_resolvedDay <= 60 ? 60 : (_resolvedDay <= 90 ? 90 : ((_resolvedDay > 210 && _mgrDevOn) ? 365 : 210)));
 const _progressRankId = _resolvedDay >= 90 ? "senior" : (_resolvedDay >= 31 ? "fulltime" : "probation");
 // ★ 직급 유지 원칙 (2026-08-25): DB에서 이미 승급된 회원(level.id)은 진도가 뒤처져도
@@ -8762,7 +8763,7 @@ function MilestoneCard() {
         }
         const _s3 = _rd > 60;   // 시즌 3 (Day 61-90, 대리 승진 트랙)
         // ★ 2026-12-08 (개발 뷰): Day 211+ 는 과장~임원 시즌 카드로. 시즌 끝 승진 심사까지 남은 Day 를 보여준다
-        const _mg = (_isDevNext() && _rd > 210) ? (() => { const n = _rd - 210; const S = [{ r: "과장", nx: "차장", f: 1, t: 42, e: 1 }, { r: "차장", nx: "부장", f: 43, t: 84, e: 7 }, { r: "부장", nx: "임원", f: 85, t: 119, e: 13 }, { r: "임원", nx: "최종", f: 120, t: 155, e: 18 }]; const x = S.find(q => n <= q.t) || S[3]; return Object.assign({}, x, { base: 210 + x.f - 1, target: 210 + x.t, third: (x.t - x.f + 1) >= 42 ? 35 : 28 }); })() : null;
+        const _mg = (_MGR_LIVE && _rd > 210 && !_tfNow.track && (_tfNow.done || []).length >= 4) ? (() => { const n = _rd - 210; const S = [{ r: "과장", nx: "차장", f: 1, t: 42, e: 1 }, { r: "차장", nx: "부장", f: 43, t: 84, e: 7 }, { r: "부장", nx: "임원", f: 85, t: 119, e: 13 }, { r: "임원", nx: "최종", f: 120, t: 155, e: 18 }]; const x = S.find(q => n <= q.t) || S[3]; return Object.assign({}, x, { base: 210 + x.f - 1, target: 210 + x.t, third: (x.t - x.f + 1) >= 42 ? 35 : 28 }); })() : null;
         const _target = _mg ? _mg.target : (_s3 ? 90 : 60);
         const _base = _mg ? _mg.base : (_s3 ? 60 : 30);
         const _pct = Math.max(3, Math.min(100, Math.round((_rd - _base) / (_mg ? (_target - _base) : 30) * 100)));
@@ -9894,7 +9895,7 @@ function HomePage({ setActive, openScene, openMemo, setViewingDay }) {
   }
   // ── ★ 2026-12-08 (개발 뷰): Day 211+ 과장~임원 시즌. TF 4개를 다 끝낸 뒤에는 data/mgr-scenarios.json 에서 오늘 콘텐츠를 가져온다.
   //    한 화 = 7 Day. tfDay = Day - 210. 회원 화면은 그대로 (예전처럼 Day 90 폴백).
-  if (_isDevNext() && !_tfNow2.track && _tfViewDay > 210) {
+  if (_MGR_LIVE && !_tfNow2.track && (_tfNow2.done || []).length >= 4 && _tfViewDay > 210) {
     try { _mgrLoad(); } catch (e) {}
     const _md = window.__TF_SCN.mgr; const _mN = _tfViewDay - 210;
     if (_md && typeof _md === "object" && _md.scenarios) {
@@ -10780,7 +10781,7 @@ function _tyWeek(offsetWeeks) {
   let due = 0, att = 0;
   for (let ts = Math.max(mon, s0); ts <= end; ts += _TY_DAY) {
     const d = Math.round((ts - s0) / _TY_DAY) + 1;
-    if (d < 1 || d > 240) continue;
+    if (d < 1 || d > 365) continue;
     due++;
     if (dates ? dates.has(new Date(ts).toISOString().slice(0, 10)) : done.has(d)) att++;
   }
@@ -14340,7 +14341,7 @@ function SkillGrid({ user, onGoDay }) {
   const clearedAreas = rows.filter(r => r.state === "done").length;
 
   // ── 다음 예고 (스포일러 없이 영역만) ──
-  const nextDayNum = Math.min(isTf ? 240 : 90, rd + 1);
+  const nextDayNum = Math.min(isTf ? 365 : 90, rd + 1);
   const nextArea = !isTf && nextDayNum <= 90 ? AREA_META.find(a => a.id === _areaOf(nextDayNum)) : null;
 
   // 접기/펼치기 (2026-09-04): 기본은 접힘. 헤더 한 줄(제목 + 수집 숫자)만 보이고 누르면 펼쳐진다.
@@ -23102,7 +23103,7 @@ _tfLoadScenarios();
 // ★ 2026-12-08 (개발 뷰): Day 211+ 과장~임원 시즌 콘텐츠. TF 와 같은 저장소(__TF_SCN.mgr)에 넣어 미니미션 보기 풀도 그대로 쓴다.
 function _mgrLoad() {
   try {
-    if (!_isDevNext() || window.__TF_SCN.mgr) return;
+    if (!_MGR_LIVE || window.__TF_SCN.mgr) return;
     window.__TF_SCN.mgr = 'loading';
     fetch('data/mgr-scenarios.json?v=20261208e')
       .then(r => r.ok ? r.json() : null)
@@ -23745,7 +23746,7 @@ function _pgCatalog2(email) {
       { label: "3 / 4 발령", render: (c) => <PPAppoint kind="p90" ok={13} total={15} miss={["scope creep"]} onNext={c} onClose={c} /> },
       { label: "4 / 4 진급 리포트", render: (c) => <PPReportIssued kind="p90" from={31} to={90} ok={13} total={15} onOpen={c} onClose={c} /> },
       { label: "TF 신청서 · 첫 TF", sub: "줄 50 · 접속하자마자", render: (c) => <PPTfPick done={[]} onClose={c} /> }] },
-    { day: 211, name: "🧭 과장 발령 (Day 211)", when: "Day 211 첫 접속, 1번", cond: "개발 뷰 전용. TF 4개를 다 끝내고 Day 211에 들어오면 떠요. 닫으면 다시 안 떠요. 과장 시즌이 Day 210까지와 무엇이 다른지 알려줘요.", queue: 52, tm: "in", v: [
+    { day: 211, name: "🧭 과장 발령 (Day 211)", when: "Day 211 첫 접속, 1번", cond: "회원 라이브(2026-12-15). TF 4개를 다 끝내고 Day 211에 들어오면 떠요. 닫으면 다시 안 떠요. 과장 시즌이 Day 210까지와 무엇이 다른지 알려줘요.", queue: 52, tm: "in", v: [
       { label: "과장 발령", sub: "줄 52 / 접속하자마자", render: (c) => <PPMgrAppoint onClose={c} /> }] },
     { day: 120, name: "🤝 TF 수료 흐름 (인포그래픽)", when: "TF 마지막 날(120 · 150 · 180 · 210) → 다음 날 신청서", cond: "그날 일정을 끝내면 수료 평가가 떠요. 평가(15문항 + 롤플레이) → 수료 → 수료 리포트. 다음 날(121 · 151 · 181) 다음 TF 신청서.", queue: "135 · 50", tm: "수료 평가는 일정 끝낸 뒤 · 다음 TF 신청서는 접속하자마자", v: [
       { label: "TF Day 30 · 수료 평가", sub: "줄 135", render: (c) => <PPEvalIntro T={TTF} onGo={c} onReview={c} onClose={c} /> },
@@ -26022,7 +26023,7 @@ function App() {
   // ★ 2026-12-08 (개발 뷰): Day 211 과장 발령 안내. 접속하자마자 줄(52), 한 번만.
   const _MGR_AP_KEY = "__OD_MGR_APPOINT_" + ((_localUserNow && _localUserNow.email) || "guest");
   const [_mgrApSeen, _setMgrApSeen] = useState(() => { try { return localStorage.getItem(_MGR_AP_KEY) === "1"; } catch (e) { return true; } });
-  const _showMgrAp = _isDevNext() && !!_localUserNow && _realDay >= 211 && !_mgrApSeen && !_tf.track && (_tf.done || []).length >= 4;
+  const _showMgrAp = _MGR_LIVE && !!_localUserNow && _realDay >= 211 && !_mgrApSeen && !_tf.track && (_tf.done || []).length >= 4;
   const _slMgrAp = usePopSlot("mgr-appoint", _showMgrAp);
   const _closeMgrAp = () => { try { localStorage.setItem(_MGR_AP_KEY, "1"); } catch (e) {} _setMgrApSeen(true); };
   const _slFwp = usePopSlot((_isDevNext() && !_fwpForce) ? "first-week-done" : "first-week", !!_fwpDay);   // ★ 2026-10-24 개발 뷰: 오늘 일정 끝낸 뒤 (118)
