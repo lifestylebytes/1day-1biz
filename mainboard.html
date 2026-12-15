@@ -14213,7 +14213,7 @@ function Gift48Banner({ user }) {
         <span style={{ marginLeft: "auto", fontSize: 23, fontWeight: 900, letterSpacing: "0.03em", color: urgent ? "#FFC9A6" : "#FFFDF7", fontVariantNumeric: "tabular-nums" }}>{t}</span>
       </div>
       <div style={{ fontSize: 12, color: "#D9CDB8", marginTop: 10, lineHeight: 1.7 }}>
-        1일1비 상반기 영어 달력 (A2) (3종 중 택1) 15,000원 상당 (3개월권 제외). 패스트트랙·임원 트랙은 <b style={{ color: "#FFFDF7" }}>WorkBook 50,000원 상당</b>도 함께.<br />
+        1일1비 상반기 영어 달력 (A2) (3종 중 택1) 15,000원 상당 (3개월권 제외). 승진 패스트트랙은 <b style={{ color: "#FFFDF7" }}>WorkBook 50,000원 상당</b>도 함께.<br />
         남은 체험 날짜는 만료일에 그대로 더해드려요.
       </div>
       <a href={GIFT48_URL} target="_blank" rel="noopener" style={{
@@ -26094,7 +26094,7 @@ function App() {
                 </div>
                 <div data-app-hide="1" style={{ fontSize: _fs(12), fontWeight: 800, color: "var(--ink)", textAlign: "left", marginBottom: 6 }}>복직 플랜을 골라요 <span style={{ fontWeight: 600, color: "var(--ink-mute)" }}>(전부 1회 결제)</span></div>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginBottom: 14, textAlign: "left" }}>
-                  {[["인턴 3개월", "월 16,900원", "총 50,700원"], ["정규직 6개월", "월 16,316원", "총 97,900원 / 달력"], ["⭐ 승진 패스트트랙", "월 15,633원", "총 182,900원 / 유비챌 + WorkBook", true], ["임원 트랙 12개월", "월 16,900원", "총 291,900원 / 유비챌 + WorkBook"]].map(p => (
+                  {[["인턴 3개월", "월 16,900원", "총 50,700원"], ["정규직 6개월", "월 16,316원", "총 97,900원 / 달력"], ["⭐ 승진 패스트트랙", "월 15,633원", "총 182,900원 / 유비챌 + WorkBook", true]].map(p => (
                     <a key={p[0]} href={_upUrl} target="_blank" rel="noopener" style={{ display: "block", textDecoration: "none", background: p[3] ? "#FFF3EA" : "transparent", border: p[3] ? "2px solid var(--accent)" : "1.5px solid var(--ink)", padding: "8px 10px", lineHeight: 1.45 }}>
                       <div style={{ fontSize: _fs(12), fontWeight: 800, color: "var(--ink)" }}>{p[0]}</div>
                       <div style={{ fontSize: _fs(13) }}><b style={{ color: "var(--accent)" }}>{p[1]}</b></div>
@@ -26124,7 +26124,7 @@ function App() {
                 <div style={{ display: "inline-block", fontSize: _fs(11), fontWeight: 900, color: "#fff", background: "#C0392B", borderRadius: 999, padding: "4px 11px", marginBottom: 12 }}>📈 4차 공채부터 가격 인상 · 지금은 3차 가격</div>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginBottom: 16, textAlign: "left" }}>
                   {/* ★ 2026-10-30: 상세페이지와 같은 월 환산가. [이름, 월가, 총액 설명, 강조] */}
-                  {[["인턴 3개월", "월 16,900원", "총 50,700원"], ["정규직 6개월", "월 16,316원", "총 97,900원"], ["⭐ 승진 패스트트랙", "월 15,633원", "총 182,900원 / 유비챌 + WorkBook", true], ["임원 트랙 12개월", "월 16,900원", "총 291,900원 / 유비챌 + WorkBook"]].map(p => (
+                  {[["인턴 3개월", "월 16,900원", "총 50,700원"], ["정규직 6개월", "월 16,316원", "총 97,900원"], ["⭐ 승진 패스트트랙", "월 15,633원", "총 182,900원 / 유비챌 + WorkBook", true]].map(p => (
                     <div key={p[0]} style={{ background: p[3] ? "#FFF3EA" : "#FFF8F2", border: p[3] ? "2px solid rgba(216,90,42,0.8)" : "1px solid var(--line)", borderRadius: 8, padding: "7px 9px", lineHeight: 1.45 }}>
                       <div style={{ fontSize: _fs(12), fontWeight: 800, color: "var(--ink)" }}>{p[0]}</div>
                       <div style={{ fontSize: _fs(12.5) }}><b style={{ color: "var(--accent)" }}>{p[1]}</b></div>

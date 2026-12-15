@@ -1454,7 +1454,7 @@ function WhyMock({ kind }) {
     );
   };
 
-  const TICKER = "YOUBUDDY KOREA\u2003 NOW HIRING\u2003·\u2003신입 공채 접수 중\u2003·\u2003하루 5분 출근\u2003·\u20031:1 사수 코칭\u2003·\u2003Day 90 대리 승진\u2003·\u2003구독료 인상 예정 · 기존 회원 가격 유지\u2003·\u2003";
+  const TICKER = "📢 임원 트랙 1년권 마감\u2003·\u2003YOUBUDDY KOREA\u2003 NOW HIRING\u2003·\u2003신입 공채 접수 중\u2003·\u2003하루 5분 출근\u2003·\u2003📢 임원 트랙 1년권 마감\u2003·\u20031:1 사수 코칭\u2003·\u2003Day 90 대리 승진\u2003·\u2003구독료 인상 예정 · 기존 회원 가격 유지\u2003·\u2003";
 
   return (
     <>
@@ -1503,7 +1503,7 @@ function WhyMock({ kind }) {
       </div>
       <div style={{ background: "var(--paper, #F5EEDD)", borderBottom: "1.5px solid var(--line, #E2D8C4)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "8px 14px", boxShadow: "0 6px 18px -12px rgba(58,40,18,0.35)" }}>
         <div className="od-bar-title" style={{ fontSize: 12.5, fontWeight: 800, color: "var(--ink)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-          1일1비 <span className="od-bar-sub" style={{ fontWeight: 600, color: "var(--ink-mute)" }}>· 신입 공채 접수 중</span>
+          1일1비 <span className="od-bar-sub" style={{ fontWeight: 600, color: "var(--ink-mute)" }}>· 신입 공채 접수 중 / 1년권 마감</span>
         </div>
         <button onClick={() => setShowEnter(true)} className="od-bar-enter"
           style={{ flexShrink: 0, background: "transparent", color: "var(--ink)", border: "1.5px solid var(--ink)", borderRadius: 8, padding: "8px 14px", fontSize: 12, fontWeight: 800, cursor: "pointer", fontFamily: "inherit", marginLeft: "auto", whiteSpace: "nowrap" }}>
@@ -2047,7 +2047,7 @@ function WhyMock({ kind }) {
       {/* 2026-11-02: 웰컴 키트 한정 수량 (1차 WorkBook 10부 · 달력 30부, 선착순). 남은 수량 숫자는 보여주지 않음 */}
       <div style={{ display: "grid", gap: 8, marginBottom: 8 }}>
         {[
-          { tag: "GIFT 01", nm: "1일1비 WorkBook", val: "50,000원 상당", lim: "1차 10부 한정", who: "🎯 패스트트랙 · 임원 트랙",
+          { tag: "GIFT 01", nm: "1일1비 WorkBook", val: "50,000원 상당", lim: "1차 10부 한정", who: "🎯 승진 패스트트랙",
             li: "Day 1~90 표현이 한 쪽에 하나씩. 빈칸에 <b>내 문장</b>을 채우다 보면 90일 뒤엔 내가 쓴 책이 돼요." },
           { tag: "GIFT 02", nm: "상반기 영어 달력 (A2)", val: "15,000원 상당", lim: "1차 30부 한정", who: "⏳ 가입 48시간 안 결제",
             li: "책상 앞에 붙여두기만 해도 <b>매일 오늘의 표현이 눈에 들어와요.</b> 세 가지 디자인 중에 골라요." },
@@ -2115,11 +2115,6 @@ function WhyMock({ kind }) {
       </div>
 
       {[
-        { id: "y12", nm: "임원 트랙", term: "12개월 + 유비챌", chip: "🔒 4차 인상돼도 1년 내내 지금 가격", desc: "가장 길게, 가장 꾸준하게",
-          was: "313,900원", now: "291,900원", total: "87,000원", gift: "지금 결제 시 WorkBook + 영어 달력 사은품 포함", wbLim: true, strong: true,
-          monthly: "16,900원", monthlyNote: "1일1비 몫 / 유비챌 1기수 할인가 89,100원 별도 포함", months: 12,
-          cmp: ["정규직 두 번 + 유비챌 따로 사면", "294,800원", "임원 트랙이 더 싸고, WorkBook까지 들어 있어요"],
-          li: ["1일1비 12개월", "유비챌 1기수 (다음 기수 베이직 자동 배정)"] },
         { id: "pkg", nm: "승진 패스트트랙", term: "6개월 + 유비챌", chip: "⭐ BEST", desc: "혼자 매일 쌓기 + 동료와 4주 실전",
           was: "196,700원", now: "182,900원", total: "78,800원", gift: "지금 결제 시 WorkBook + 영어 달력 사은품 포함", wbLim: true, strong: true, best: true,
           monthly: "15,633원", monthlyNote: "1일1비 몫 / 유비챌 1기수 할인가 89,100원 별도 포함", months: 6,
@@ -2132,8 +2127,14 @@ function WhyMock({ kind }) {
           was: "54,500원", now: "50,700원", total: null, gift: null, nogift: true,
           monthly: "16,900원", monthlyNote: null, months: 3,
           li: ["1일1비 3개월"] },
+        { id: "y12", closed: true, nm: "임원 트랙", term: "12개월 + 유비챌", chip: "마감", desc: "가장 길게, 가장 꾸준하게",
+          was: "313,900원", now: "291,900원", total: "87,000원", gift: "지금 결제 시 WorkBook + 영어 달력 사은품 포함", wbLim: true, strong: true,
+          monthly: "16,900원", monthlyNote: "1일1비 몫 / 유비챌 1기수 할인가 89,100원 별도 포함", months: 12,
+          cmp: ["정규직 두 번 + 유비챌 따로 사면", "294,800원", "임원 트랙이 더 싸고, WorkBook까지 들어 있어요"],
+          li: ["1일1비 12개월", "유비챌 1기수 (다음 기수 베이직 자동 배정)"] },
       ].map(p => (
         <div key={p.id} style={{
+          opacity: p.closed ? 0.55 : 1,
           background: p.best ? "#FFF3EA" : "#FFF8F2",
           border: p.best ? "2px solid rgba(216,90,42,0.8)" : "1px solid var(--line)",
           boxShadow: p.best ? "0 10px 22px -16px rgba(216,90,42,0.9)" : "none",
@@ -2152,15 +2153,15 @@ function WhyMock({ kind }) {
           </div>
           <div style={{ fontSize: 11.5, color: "var(--ink-soft)", fontWeight: 700, marginTop: 2 }}>총 {p.now} / {p.months}개월 · 1회 결제 <span style={{ color: "var(--ink-mute)", fontWeight: 500, textDecoration: "line-through", whiteSpace: "nowrap" }}>{p.was}</span></div>
           {p.monthlyNote && <div style={{ fontSize: 10.5, color: "var(--ink-mute)", marginTop: 1 }}>{p.monthlyNote}</div>}
-          {p.cmp && (
+          {p.cmp && !p.closed && (
             <div style={{ marginTop: 9, border: "1.5px dashed var(--accent)", borderRadius: 8, padding: "7px 10px", fontSize: 11.5, lineHeight: 1.55, color: "var(--ink-soft)" }}>
               {p.cmp[0]} <span style={{ textDecoration: "line-through", color: "var(--ink-mute)" }}>{p.cmp[1]}</span><br /><b style={{ color: "var(--accent)" }}>{p.cmp[2]}</b>
             </div>
           )}
-          {p.gift && (
+          {p.gift && !p.closed && (
             <div style={{ marginTop: 9, background: "rgba(216,90,42,0.1)", color: "var(--accent)", borderRadius: 8, padding: "7px 10px", fontSize: 11.5, fontWeight: 900 }}>🎁 {p.gift}</div>
           )}
-          {p.wbLim && (
+          {p.wbLim && !p.closed && (
             <div style={{ display: "flex", alignItems: "center", gap: 7, marginTop: 6, background: "rgba(192,57,43,0.08)", border: "1px solid rgba(192,57,43,0.35)", color: "#C0392B", borderRadius: 8, padding: "7px 10px", fontSize: 11.5, fontWeight: 900 }}><span className="od-lim-dot" />🔥 WorkBook 1차 10부 한정 · 선착순 마감 예정</div>
           )}
           {p.nogift && (
@@ -2171,10 +2172,17 @@ function WhyMock({ kind }) {
             <span style={{ fontSize: 10.5, color: "var(--ink-soft)", background: "var(--paper)", borderRadius: 6, padding: "3px 7px" }}>매일 AI 사수 첨삭</span>
           </div>
           {p.up && <div style={{ fontSize: 11, fontWeight: 700, color: "var(--ink-soft)", marginTop: 8 }}>💡 {p.up}</div>}
+          {p.closed ? (
+            <button type="button" disabled data-testid="plan-closed"
+              style={{ display: "block", width: "100%", marginTop: 11, background: "#8a7f72", color: "#fff", border: "none", borderRadius: 9, padding: "10px 12px", fontSize: 13, fontWeight: 900, cursor: "not-allowed", fontFamily: "inherit" }}>
+              {p.nm} {p.term}은 마감됐어요
+            </button>
+          ) : (
           <button onClick={() => _goDomestic("plan_" + p.id)}
             style={{ display: "block", width: "100%", marginTop: 11, background: "var(--accent, #D85A2A)", color: "#fff", border: "none", borderRadius: 9, padding: "10px 12px", fontSize: 13, fontWeight: 900, cursor: "pointer", fontFamily: "inherit", opacity: p.id === "m3" ? 0.85 : 1 }}>
             {p.nm} {p.term} 결제하기 →
           </button>
+          )}
         </div>
       ))}
 
@@ -3173,8 +3181,8 @@ function ApplicationScreen({ name, setName, email, setEmail, signupPw, setSignup
           🎁 사은품은 두 가지예요. 실물로 집까지 보내드려요.
           <div style={{ display: "flex", flexDirection: "column", gap: 8, margin: "9px 0 8px" }}>
             {[
-              { img: "img/gift-workbook.png", nm: "1일1비 WorkBook", sub: "50,000원 상당", plans: "승진 패스트트랙 · 임원 트랙", hot: false },
-              { img: "img/gift-calendar.png", nm: "1일1비 상반기 영어 달력 (A2) (3종 중 택1)", sub: "15,000원 상당", plans: "임원 트랙 · 승진 패스트트랙 · 정규직", who: "⏳ 48시간 안에 결제", hot: true, pos: "50% 24%" },
+              { img: "img/gift-workbook.png", nm: "1일1비 WorkBook", sub: "50,000원 상당", plans: "승진 패스트트랙", hot: false },
+              { img: "img/gift-calendar.png", nm: "1일1비 상반기 영어 달력 (A2) (3종 중 택1)", sub: "15,000원 상당", plans: "승진 패스트트랙 · 정규직", who: "⏳ 48시간 안에 결제", hot: true, pos: "50% 24%" },
             ].map(g => (
               <div key={g.nm} style={{ display: "flex", alignItems: "stretch", background: "var(--paper)", border: g.hot ? "2px solid var(--accent)" : "1px solid var(--line)", borderRadius: 9, overflow: "hidden" }}>
                 <img src={g.img} alt={g.nm} style={{ width: 104, minHeight: 84, flexShrink: 0, objectFit: "cover", objectPosition: g.pos || "50% 40%", display: "block" }} />
