@@ -9607,9 +9607,7 @@ function HomePage({ setActive, openScene, openMemo, setViewingDay }) {
       localStorage.setItem(taskKey + "_ts", new Date().toISOString());
       _odLogActivity(USER.currentDay, "scenario", { backfill: true }, c.submittedAt || null);   // 제출 시각이 남아 있으면 그 시각
       if (window.OD?.enabled && window.OD.saveTaskProgress && USER.email) {
-        window.OD.saveTaskProgress(USER.email, USER.currentDay, next).catch(() => {
-          window.OD.pushOutbox?.({ type: 'task', email: USER.email, day: USER.currentDay, tasks: next });
-        });
+        _odSaveTasks(USER.email, USER.currentDay, next);
       }
     } catch (e) {}
   }, [taskKey, doneTasks.scenario]);
@@ -10001,9 +9999,7 @@ function HomePage({ setActive, openScene, openMemo, setViewingDay }) {
       { const _a = _odActOfTask(item); if (_a) _odLogActivity(USER.currentDay, _a.activity, _a.detail); }   // ★ 2026-10-08 활동 시각
       // ★ cross-device 동기화
       if (window.OD?.enabled && window.OD.saveTaskProgress && USER.email) {
-        window.OD.saveTaskProgress(USER.email, USER.currentDay, next).catch(() => {
-          window.OD.pushOutbox?.({ type: 'task', email: USER.email, day: USER.currentDay, tasks: next });
-        });
+        _odSaveTasks(USER.email, USER.currentDay, next);
       }
       openScene(today);
       _maybeFinaleToast(idx);
@@ -10025,9 +10021,7 @@ function HomePage({ setActive, openScene, openMemo, setViewingDay }) {
       { const _a = _odActOfTask(item); if (_a) _odLogActivity(USER.currentDay, _a.activity, _a.detail); }   // ★ 2026-10-08 활동 시각
       // ★ cross-device 동기화
       if (window.OD?.enabled && window.OD.saveTaskProgress && USER.email) {
-        window.OD.saveTaskProgress(USER.email, USER.currentDay, next).catch(() => {
-          window.OD.pushOutbox?.({ type: 'task', email: USER.email, day: USER.currentDay, tasks: next });
-        });
+        _odSaveTasks(USER.email, USER.currentDay, next);
       }
       _maybeFinaleToast(idx);
     } else {
@@ -18143,9 +18137,7 @@ function SceneModal({ scenario, onClose }) {
         _odLogActivity(scenario.day, "scenario");   // ★ 2026-10-08 활동 시각
         const u = JSON.parse(localStorage.getItem("__OD_USER") || "null");
         if (window.OD?.enabled && window.OD.saveTaskProgress && u?.email) {
-          window.OD.saveTaskProgress(u.email, scenario.day, tasks).catch(() => {
-            window.OD.pushOutbox?.({ type: 'task', email: u.email, day: scenario.day, tasks });
-          });
+          _odSaveTasks(u.email, scenario.day, tasks);
         }
         // HomePage가 doneTasks를 다시 읽도록 알림
         window.dispatchEvent(new CustomEvent("od-tasks-changed", { detail: { day: scenario.day } }));
@@ -23034,6 +23026,120 @@ const TF_TRACKS = [
   { id: "docs",    emoji: "✉️", name: "문서 TF", color: "#3D4DA8", tagline: "메일, 보고서, 공지문. 쓰는 영어의 격" },
   { id: "meeting", emoji: "🎤", name: "미팅 TF",       color: "#8A5A2B", tagline: "회의를 주도하고, 즉석 질문을 받아내는 영어" },
 ];
+// ★ 2026-12-15 (개발 뷰): 오늘 일정 저장. 4번째 일정(하루 완주) 때는 서버 저장이 끝났는지 화면 위에 알려준다.
+//   예전 코드는 saveTaskProgress 가 실패해도 {ok:false} 를 돌려줄 뿐 throw 하지 않아서 .catch 의 저장 대기함(pushOutbox)이 한 번도 안 불렸다.
+//   개발 뷰에서는 ok 를 보고 실패면 저장 대기함에 넣는다 (60초마다 · 온라인 복귀 · 다음 접속 때 자동 재시도).
+function _odSaveChip(state, day) {
+  try {
+    let el = document.getElementById("__od_save_chip");
+    if (!el) {
+      el = document.createElement("div"); el.id = "__od_save_chip";
+      el.style.cssText = "position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:9990;padding:8px 14px;border-radius:999px;font-size:13px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.18);pointer-events:none;max-width:92vw;text-align:center;word-break:keep-all;transition:opacity .3s";
+      document.body.appendChild(el);
+    }
+    clearTimeout(el.__t);
+    const M = {
+      saving: ["⏳ Day " + day + " 출근 기록 저장 중…", "#fff7e6", "#7a5200"],
+      ok: ["✅ Day " + day + " 출근 기록 저장 완료", "#e8f5e9", "#1e5b2a"],
+      queued: ["⚠️ 저장 대기 중. 인터넷이 연결되면 자동으로 다시 저장해요", "#fdecea", "#8a2a1b"],
+    }[state];
+    if (!M) return;
+    el.textContent = M[0]; el.style.background = M[1]; el.style.color = M[2]; el.style.opacity = "1";
+    if (state !== "saving") el.__t = setTimeout(() => { el.style.opacity = "0"; }, state === "ok" ? 2500 : 6000);
+  } catch (e) {}
+}
+function _odSaveTasks(email, day, tasks) {
+  if (!(window.OD && window.OD.enabled && window.OD.saveTaskProgress && email)) return Promise.resolve(false);
+  const dev = typeof _isDevNext === "function" && _isDevNext();
+  if (!dev) {
+    // 회원 화면: 기존 동작 그대로
+    return window.OD.saveTaskProgress(email, day, tasks).then(r => !!(r && r.ok)).catch(() => {
+      window.OD.pushOutbox?.({ type: 'task', email, day, tasks }); return false;
+    });
+  }
+  const n = Object.entries(tasks || {}).filter(([k, v]) => v && !String(k).startsWith('_')).length;
+  const finale = n >= 4;
+  if (finale) _odSaveChip("saving", day);
+  return window.OD.saveTaskProgress(email, day, tasks).then(r => r, () => ({ ok: false })).then(r => {
+    const ok = !!(r && r.ok);
+    if (!ok) { try { window.OD.pushOutbox?.({ type: 'task', email, day, tasks }); } catch (e) {} }
+    if (finale) _odSaveChip(ok ? "ok" : "queued", day);
+    return ok;
+  });
+}
+// ★ 2026-12-15 (개발 뷰): TF 진도는 서버가 기준.
+//   박은실님 신고: 기기 2대(맥북·회사 PC) 중 회사 PC 에 남아 있던 옛 TF 값이 접속 때 서버를 덮어써서
+//   TF 신청서가 다시 뜨고, 앱 단어와 카톡 알림톡 단어가 서로 다른 TF 로 갈라졌다.
+//   개발 뷰에서는 (1) 서버 저장이 실패해 기기에만 남은 값(__OD_TF_PENDING_)이 아니면 서버 값을 기기에 내려받고,
+//   (2) TF 를 고를 때 서버 저장이 성공해야 확정한다.
+function _tfDev() { try { return typeof _isDevNext === "function" && _isDevNext(); } catch (e) { return false; } }
+function _tfPendKey(em) { return "__OD_TF_PENDING_" + (em || "guest"); }
+async function _tfServerSave(email, emp, track, startedAt, done, strict) {
+  if (!email || !window.OD) return false;
+  let ok = false;
+  try { if (window.OD.saveTfState) { const r = await window.OD.saveTfState(email, emp || null, track || null, startedAt || null, done || []); ok = !!(r && r.ok); } } catch (e) {}
+  if (!ok) { try { if (window.OD.updateProgress) { const r = await window.OD.updateProgress(email, { tf_track: track || null, tf_started_at: startedAt || null, tf_done: done || [] }); ok = !!(r && r.ok); } } catch (e) {} }
+  // strict: TF 고르기 대기창. 실패하면 기기에도 안 쓰므로 "올릴 값 남음" 표시를 하지 않는다.
+  try { if (ok) localStorage.removeItem(_tfPendKey(email)); else if (!strict) localStorage.setItem(_tfPendKey(email), "1"); } catch (e) {}
+  return ok;
+}
+// 서버 TF 값을 이 기기에 내려받는다. 바뀐 게 있으면 true.
+function _tfApplyServer(em, dbT, dbD, dbStartedAt, dayInCompany) {
+  const done = Array.isArray(dbD) ? dbD : [];
+  let changed = false;
+  try {
+    const curT = JSON.parse(localStorage.getItem("__OD_TF_TRACK_" + em) || "null");
+    const curId = curT ? (curT.id || curT) : null;
+    const curD = (() => { try { const d = JSON.parse(localStorage.getItem("__OD_TF_DONE_" + em) || "[]"); return Array.isArray(d) ? d : []; } catch (e) { return []; } })();
+    if ((dbT || null) !== curId) {
+      changed = true;
+      if (dbT) {
+        let sd = null;
+        try {
+          const kst = d => new Date(d).toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" });
+          const el = dbStartedAt ? Math.max(0, Math.floor((Date.parse(kst(new Date())) - Date.parse(kst(dbStartedAt))) / 86400000)) : 0;
+          sd = Math.max(91, (Number(dayInCompany) || 91) - el);
+        } catch (e) {}
+        localStorage.setItem("__OD_TF_TRACK_" + em, JSON.stringify({ id: dbT, startedAt: dbStartedAt || null, startedDay: sd }));
+      } else {
+        localStorage.removeItem("__OD_TF_TRACK_" + em);
+      }
+    }
+    if (JSON.stringify(curD) !== JSON.stringify(done)) { changed = true; localStorage.setItem("__OD_TF_DONE_" + em, JSON.stringify(done)); }
+  } catch (e) {}
+  return changed;
+}
+// 앱을 다시 볼 때(탭 복귀 · 홈 화면 앱 복귀)도 서버 TF 를 한 번 확인한다. 새로고침 없이 켜 둔 기기용. 1분에 한 번까지.
+(function () {
+  let _last = Date.now(), _busy = false;   // 처음 열 때는 boot-hydrate 가 맞추므로 1분 뒤부터
+  const check = async () => {
+    if (document.visibilityState !== "visible" || _busy || !_tfDev()) return;
+    if (Date.now() - _last < 60000) return;
+    _last = Date.now(); _busy = true;
+    try {
+      const local = JSON.parse(localStorage.getItem("__OD_USER") || "null") || {};
+      const em = local.email; if (!em || !window.OD) return;
+      const emp = local.empNumber || local.emp_number || null;
+      if (localStorage.getItem(_tfPendKey(em)) === "1") {
+        // 이 기기에서 고른 TF 가 아직 서버에 안 올라갔다 → 먼저 올린다
+        const t = JSON.parse(localStorage.getItem("__OD_TF_TRACK_" + em) || "null");
+        const d = JSON.parse(localStorage.getItem("__OD_TF_DONE_" + em) || "[]");
+        await _tfServerSave(em, emp, t ? (t.id || t) : null, t && t.startedAt, Array.isArray(d) ? d : []);
+        return;
+      }
+      let ur = window.OD.fetchByEmail ? await window.OD.fetchByEmail(em) : null;
+      if ((!ur || !ur.ok || !ur.user) && window.OD.fetchMembershipStatus) ur = await window.OD.fetchMembershipStatus(em, emp);
+      const u = ur && ur.ok && ur.user;
+      if (!u || !("tf_track" in u)) return;
+      if (_tfApplyServer(em, u.tf_track || null, u.tf_done, u.tf_started_at, local.dayInCompany)) {
+        console.log("[tf-sync] 서버 TF 값으로 맞춤, 새로고침");
+        location.reload();
+      }
+    } catch (e) {} finally { _busy = false; }
+  };
+  document.addEventListener("visibilitychange", check);
+  window.addEventListener("focus", check);
+})();
 function _tfState() {
   // 전용 키 사용: __OD_USER는 앱이 통째로 재저장하는 객체라 커스텀 필드가 증발한다.
   try {
@@ -23066,7 +23172,9 @@ function _tfState() {
         localStorage.setItem("__OD_TF_DONE_" + em, JSON.stringify(done));
         localStorage.removeItem("__OD_TF_TRACK_" + em);
         localStorage.setItem("__OD_TF_GRAD_" + em, JSON.stringify({ id: _gid, day: _rd, at: new Date().toISOString() }));
-        if (u.email && window.OD) {
+        if (u.email && window.OD && _tfDev()) {
+          _tfServerSave(u.email, u.empNumber || u.emp_number || null, null, null, done);
+        } else if (u.email && window.OD) {
           const _emp2 = u.empNumber || u.emp_number || null;
           if (window.OD.saveTfState) {
             window.OD.saveTfState(u.email, _emp2, null, null, done).then(r => {
@@ -24056,6 +24164,18 @@ function _tfSaveTrack(pick, done) {
   }
   try { _tfLoadScenarios(pick); } catch (e) {}
 }
+// ★ 2026-12-15 (개발 뷰): 서버 저장 성공해야 기기에 쓴다. 성공 여부를 돌려준다.
+async function _tfSaveTrackStrict(pick, done) {
+  let local = {}; try { local = JSON.parse(localStorage.getItem("__OD_USER") || "null") || {}; } catch (e) {}
+  const startedAt = new Date().toISOString(), startedDay = Math.max(91, Number(local.dayInCompany) || 90);
+  if (local.email) {
+    const ok = await _tfServerSave(local.email, local.empNumber || local.emp_number || null, pick, startedAt, done || [], true);
+    if (!ok) return false;
+  }
+  try { const em = local.email || "guest"; localStorage.setItem("__OD_TF_TRACK_" + em, JSON.stringify({ id: pick, startedAt, startedDay })); localStorage.setItem("__OD_TF_DONE_" + em, JSON.stringify(done || [])); } catch (e) {}
+  try { _tfLoadScenarios(pick); } catch (e) {}
+  return true;
+}
 // 진급 흐름 상태 (평가 결과가 오면 다음 팝업들을 차례로)
 const _ppFlowKey = () => "__OD_PFLOW_" + _ppEmail();
 function _ppFlowGet() { try { return JSON.parse(localStorage.getItem(_ppFlowKey()) || "null"); } catch (e) { return null; } }
@@ -24377,6 +24497,8 @@ function PPTfPick({ done, onClose, onSaved }) {
   const rec = _ppRecTf(done);
   const [pick, setPick] = React.useState(rec ? rec.id : null);
   const [saved, setSaved] = React.useState(false);
+  const [tfSaving, setTfSaving] = React.useState(false);   // ★ 2026-12-15 (개발 뷰) 서버 저장 대기
+  const [tfErr, setTfErr] = React.useState(null);
   const nth = done.length + 1;
   const meta = (id) => TF_TRACKS.find(t => t.id === id) || { name: id + " TF" };
   if (saved) {
@@ -24403,7 +24525,17 @@ function PPTfPick({ done, onClose, onSaved }) {
               <b>{P.icon} {P.short}</b>{isDone ? "수료 ✓" : P.what}<br/><span style={{ color: rec && rec.id === t.id ? "var(--ink2)" : "var(--mute)" }}>{rec && rec.id === t.id ? rec.why : P.words}</span>
             </button>); })}
         </div>
-        <button className="btn" disabled={!pick} onClick={() => { _tfSaveTrack(pick, done); setSaved(true); onSaved && onSaved(pick); }}>{pick ? meta(pick).name + "로 신청" : "TF 를 골라주세요"}</button>
+        {tfErr && <p style={{ margin: "0 0 8px", fontSize: _fs(12), color: "#b3402a", fontWeight: 700, textAlign: "center", wordBreak: "keep-all" }}>⚠️ {tfErr}</p>}
+        <button className="btn" disabled={!pick || tfSaving} onClick={async () => {
+          if (_tfDev()) {
+            // ★ 2026-12-15 (개발 뷰): 서버 저장이 성공해야 신청 확정
+            setTfSaving(true); setTfErr(null);
+            const ok = await _tfSaveTrackStrict(pick, done);
+            setTfSaving(false);
+            if (!ok) { setTfErr("신청서가 저장되지 않았어요. 인터넷 연결을 확인하고 다시 눌러 주세요."); return; }
+          } else { _tfSaveTrack(pick, done); }
+          setSaved(true); onSaved && onSaved(pick);
+        }}>{tfSaving ? "⏳ 신청서 저장 중…" : tfErr && pick ? "다시 시도" : pick ? meta(pick).name + "로 신청" : "TF 를 골라주세요"}</button>
       </div>
     </PPShell>
   );
@@ -24609,17 +24741,35 @@ function RetireD7Popup({ daysLeft, endsAt, onClose }) {
 function TrackSelectModal({ done, onClose }) {
   const [pick, setPick] = useState(null);
   const [saved, setSaved] = useState(false);
+  const [tfSaving, setTfSaving] = useState(false);   // ★ 2026-12-15 (개발 뷰) 서버 저장 대기
+  const [tfErr, setTfErr] = useState(null);
   const local = (() => { try { return JSON.parse(localStorage.getItem("__OD_USER") || "null") || {}; } catch (e) { return {}; } })();
   const name = local.name || "대리";
   const remaining = TF_TRACKS.filter(t => !(done || []).includes(t.id));
   const nth = (done || []).length + 1;
 
-  const confirm = () => {
-    if (!pick || saved) return;
-    setSaved(true);
+  const confirm = async () => {
+    if (!pick || saved || tfSaving) return;
     const startedAt = new Date().toISOString();
     // TF Day 1이 표시되는 회사 Day. 보통 Day 90 심사 직후 선택 → Day 91부터 1/30.
     const startedDay = Math.max(91, Number(local.dayInCompany) || 90);
+    if (_tfDev()) {
+      // ★ 2026-12-15 (개발 뷰): 서버 저장이 성공해야 TF 확정. 실패하면 기기에도 쓰지 않고 다시 시도.
+      setTfSaving(true); setTfErr(null);
+      const ok = local.email ? await _tfServerSave(local.email, local.empNumber || local.emp_number || null, pick, startedAt, done || [], true) : true;
+      setTfSaving(false);
+      if (!ok) { setTfErr("발령 기록이 저장되지 않았어요. 인터넷 연결을 확인하고 다시 눌러 주세요."); return; }
+      try {
+        const em = local.email || "guest";
+        localStorage.setItem("__OD_TF_TRACK_" + em, JSON.stringify({ id: pick, startedAt, startedDay }));
+        localStorage.setItem("__OD_TF_DONE_" + em, JSON.stringify(done || []));
+      } catch (e) {}
+      setSaved(true);
+      try { _tfLoadScenarios(pick); } catch (e) {}
+      try { if (window.gtag) window.gtag("event", "tf_select", { track: pick, nth }); } catch (e) {}
+      return;
+    }
+    setSaved(true);
     try {
       const em = local.email || "guest";
       localStorage.setItem("__OD_TF_TRACK_" + em, JSON.stringify({ id: pick, startedAt, startedDay }));
@@ -24691,8 +24841,9 @@ function TrackSelectModal({ done, onClose }) {
                 );
               })}
             </div>
-            <button className="btn btn-primary" style={{ width: "100%", opacity: pick ? 1 : 0.5 }} disabled={!pick} onClick={confirm}>
-              {picked ? `${picked.name}로 발령 요청 →` : "트랙을 골라주세요"}
+            {tfErr && <div style={{ marginBottom: 8, fontSize: _fs(12), color: "#b3402a", fontWeight: 700, textAlign: "center", wordBreak: "keep-all" }}>⚠️ {tfErr}</div>}
+            <button className="btn btn-primary" style={{ width: "100%", opacity: pick && !tfSaving ? 1 : 0.5 }} disabled={!pick || tfSaving} onClick={confirm}>
+              {tfSaving ? "⏳ 발령 기록 저장 중…" : tfErr && picked ? "다시 시도" : picked ? `${picked.name}로 발령 요청 →` : "트랙을 골라주세요"}
             </button>
           </>
         )}
@@ -26788,7 +26939,16 @@ function SignupRetryScreen() {
                 const _dbT = u.tf_track || null;
                 const _dbD = Array.isArray(u.tf_done) ? u.tf_done : [];
                 const _locId = _locT ? (_locT.id || _locT) : null;
-                if (_locId || _locD.length) {
+                const _tfPend = (() => { try { return localStorage.getItem(_tfPendKey(_tfEm)) === "1"; } catch (e3) { return false; } })();
+                if (_tfDev() && ('tf_track' in u) && !_tfPend && (_dbT || _dbD.length)) {
+                  // ★ 2026-12-15 (개발 뷰): 서버가 진실. 옛 기기 값이 서버를 덮지 않게 서버 값을 내려받는다.
+                  if (_tfApplyServer(_tfEm, _dbT, _dbD, u.tf_started_at, local.dayInCompany)) console.log("[boot-hydrate] TF 서버 값으로 맞춤", _dbT, _dbD);
+                } else if (_tfDev() && !('tf_track' in u)) {
+                  // 서버 TF 값을 못 받아왔다(권한 폴백 경로). 개발 뷰에서는 기기 값으로 서버를 덮지 않는다.
+                } else if (_tfDev() && _tfPend) {
+                  // 이 기기에서 고른 TF 가 서버 저장에 실패해 남아 있다 → 기기 값을 올린다
+                  _tfServerSave(local.email, local.empNumber || local.emp_number || null, _locId, (_locT && _locT.startedAt) || null, _locD);
+                } else if (_locId || _locD.length) {
                   // 로컬이 진실: DB와 다르면 RPC로 밀어올림
                   if ((_dbT !== _locId || JSON.stringify(_dbD) !== JSON.stringify(_locD)) && window.OD.saveTfState) {
                     window.OD.saveTfState(local.email, local.empNumber || local.emp_number || null,
