@@ -1682,6 +1682,10 @@ span.ret-hud-item { cursor: default; }
 .acx-mc.out { background: transparent; } .acx-mc.out .dn { opacity: .35; }
 .acx-mc.fut { background: transparent; box-shadow: inset 0 0 0 1px var(--al); }
 .acx-mc.st { background: var(--orange); }
+.acx-mc.cy { background: #E1F5EE; outline: 1px dashed #0F6E56; outline-offset: -2px; }
+.acx-mc.cy .dn, .acx-mc.cy .dy { color: #085041; }
+.acx-d.cy { background: #E1F5EE !important; color: #085041 !important; border: 1px dashed #0F6E56 !important; }
+.acx-d .cyt { font-size: 10px; font-weight: 700; }
 .acx-mc.st .dn { color: rgba(255,255,255,.75); }
 .acx-mc.it { background: var(--paper-warm); }
 .acx-mc.today { box-shadow: inset 0 0 0 2px var(--orange); }
@@ -8894,9 +8898,20 @@ function _acxBuild(data) {
   const byDate = {};
   const cell = (d) => (byDate[d] = byDate[d] || { days: [], item: null });
   const unknown = [];
-  ((data && data.days) || []).forEach(x => {
-    const d = x && x.at ? _acxKst(x.at) : null;
-    if (!d) { if (x && x.day) unknown.push(x.day); return; }
+  // ★ 2026-12-16 이월 Day(carry): 시각이 없다. 지나온 Day 면 바로 앞 Day 를 한 날짜에, 아직 안 온 Day 면 오늘 + 남은 Day 수 날짜에 놓는다.
+  const _all = ((data && data.days) || []).filter(x => x && x.day);
+  const _atOf = {}; _all.forEach(x => { if (x.at && !x.carry) _atOf[Number(x.day)] = _acxKst(x.at); });
+  let _rd = 1; try { const U = window.__SIM && window.__SIM.USER; _rd = (U && (U.realCurrentDay || U.currentDay)) || 1; } catch (e) {}
+  const _todayK = _acxKst(new Date().toISOString());
+  _all.slice().sort((a, b) => a.day - b.day).forEach(x => {
+    let d = x.at && !x.carry ? _acxKst(x.at) : null;
+    if (x.carry) {
+      const day = Number(x.day);
+      if (day > _rd) d = _acxAdd(_todayK, day - _rd);
+      else { for (let k = day - 1; k >= 1; k--) { if (_atOf[k]) { d = _atOf[k]; break; } } if (!d) d = _todayK; }
+      _atOf[day] = d;
+    }
+    if (!d) { unknown.push(x.day); return; }
     cell(d).days.push(x);
   });
   Object.values(byDate).forEach(c => c.days.sort((a, b) => a.day - b.day));
@@ -8965,11 +8980,11 @@ function _acxMonth(data, ym, wp) {
   const vals = Object.entries(built.byDate);
   const total = {
     done: ((data && data.days) || []).length,
-    studyDates: vals.filter(([, c]) => c.days.length).length,
+    studyDates: vals.filter(([, c]) => c.days.some(x => !x.carry)).length,
     itemDates: vals.filter(([, c]) => c.item).length,
   };
   const inM = vals.filter(([d]) => d.slice(0, 7) === ym);
-  const month = { studyDates: inM.filter(([, c]) => c.days.length).length, dayCount: inM.reduce((n, [, c]) => n + c.days.length, 0), itemDates: inM.filter(([, c]) => c.item).length, wpEarn: 0, wpSpend: 0 };
+  const month = { studyDates: inM.filter(([, c]) => c.days.some(x => !x.carry)).length, dayCount: inM.reduce((n, [, c]) => n + c.days.length, 0), itemDates: inM.filter(([, c]) => c.item).length, wpEarn: 0, wpSpend: 0 };
   Object.entries(wp.byDate).forEach(([d, c]) => { if (d.slice(0, 7) === ym) { month.wpEarn += c.earn; month.wpSpend += c.spend; } });
   const first = ym + "-01";
   const start = _acxAdd(first, -new Date(first + "T00:00:00Z").getUTCDay());
@@ -9028,7 +9043,7 @@ function AttendCalMini({ onOpenBig, setViewingDay, todayDone }) {
           const it = !out && c && c.item ? (_ACX_ITEMS[c.item] || { icon: "🎟️" }) : null;
           const first = s ? s[0].day : null;
           const go = s && setViewingDay && first < _rdNow;
-          const cls = "acx-mc" + (out ? " out" : d > M.todayK ? " fut" : "") + (s ? " st" : it ? " it" : "") + (d === M.todayK ? " today" : "") + (go ? " go" : "");
+          const cls = "acx-mc" + (out ? " out" : d > M.todayK ? " fut" : "") + (s ? (s.every(x => x.carry) ? " cy" : " st") : it ? " it" : "") + (d === M.todayK ? " today" : "") + (go ? " go" : "");
           return (
             <div key={d} className={cls} title={s ? s.map(x => "Day " + x.day).join(", ") : (it ? it.name : "")}
               onClick={go ? () => { setViewingDay(first); try { if (first === 1) _tyErrandProof("day1"); } catch (e) {} try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) {} } : undefined}>
@@ -9139,7 +9154,7 @@ function AttendCalBig({ onGoDay }) {
           return (
             <div key={d} className={cls}>
               <span className="n">{Number(d.slice(8, 10))}</span>
-              {s && s.map(x => <button key={x.day} className={"acx-d" + (showDay === x.day ? " on" : "")} onClick={() => pick(x.day)}><span className="lg">Day </span>{x.day}</button>)}
+              {s && s.map(x => <button key={x.day} className={"acx-d" + (x.carry ? " cy" : "") + (showDay === x.day ? " on" : "")} onClick={() => pick(x.day)} title={x.carry ? "이월: 다른 TF 로 Day " + (x.from_day || "") + " 에 이미 학습" : undefined}><span className="lg">Day </span>{x.day}{x.carry && <span className="cyt"> 이월</span>}</button>)}
               {it && <span className="acx-i">{it.icon}<span className="lg"> {it.name}</span></span>}
               {w && w.earn > 0 && <span className="acx-p e">+{Number(w.earn).toLocaleString("ko-KR")}<span className="lg">P</span></span>}
               {w && w.spend > 0 && <span className="acx-p s">−{Number(w.spend).toLocaleString("ko-KR")}<span className="lg">P</span></span>}
@@ -9149,6 +9164,7 @@ function AttendCalBig({ onGoDay }) {
       </div>
       <div className="acx-leg">
         <span><i style={{ background: "var(--orange)" }} />학습한 Day</span>
+        {((data && data.days) || []).some(x => x && x.carry) && <span><i style={{ background: "#E1F5EE", outline: "1px dashed #0F6E56" }} />이월 Day (이미 학습)</span>}
         <span><i style={{ background: "var(--paper-warm)" }} />🕐 연장권 · 🌴 연차 · ✈️ 휴가</span>
         {wp.has && <span><b className="acx-e">+P</b> 모은 · <b className="acx-s">−P</b> 쓴 포인트</span>}
       </div>
@@ -11681,6 +11697,7 @@ function _retReconcile(opts) {
     ledger0.entries.forEach(e => { if ((e.kind === "task" || e.kind === "streak") && e.day) { const d = _kst(e.at); if (d && dayOfDate[d] == null) dayOfDate[d] = e.day; } });
     [...days].sort((a, b) => a - b).forEach(day => {
       const t = _loadJSON("__OD_TASKS_DAY_" + day) || {}; const ts = localStorage.getItem("__OD_TASKS_DAY_" + day + "_ts") || null;
+      if (t._carry) return;   // ★ 2026-12-16 이월된 Day: EXP · 복지P 없음 (연속 출근 계산에는 완주로 들어간다)
       const live = !ts && (!fresh || day === maxDay);
       const isToday = ts ? new Date(Date.parse(ts) + 9 * 3600000).toISOString().slice(0, 10) === today : live;
       const atDate = _kst(_retDayAt(day, ts, live));
@@ -24208,7 +24225,28 @@ async function _tfSaveTrackStrict(pick, done) {
   }
   try { const em = local.email || "guest"; localStorage.setItem("__OD_TF_TRACK_" + em, JSON.stringify({ id: pick, startedAt, startedDay })); localStorage.setItem("__OD_TF_DONE_" + em, JSON.stringify(done || [])); } catch (e) {}
   try { _tfLoadScenarios(pick); } catch (e) {}
+  try { await _tfApplyCarry(local.email, pick, done || []); } catch (e) {}
   return true;
+}
+// ★ 2026-12-16 이월: 다른 TF 로 이미 학습해 보관함(progress_carry)에 둔 일차가 있으면, 이 TF 를 고른 순간 그 일차의 Day 에 학습 기록을 넣는다.
+//   서버(apply_tf_carry)가 일정 4개 완료(+ _carry 표시) · 내 문장 · 일지 · 노트를 그 Day 에 넣고, EXP 는 0 으로 막아 둔다.
+//   이 기기에도 일정 완료를 바로 적어서, 그 Day 가 오면 학습할 것 없이 완료로 보인다. 출근 달력에는 '이월' 로 따로 표시.
+async function _tfApplyCarry(email, track, doneBefore) {
+  if (!_tfDev() || !email || !track || !window.OD || !window.OD.client) return 0;
+  const first = 91 + 30 * ((doneBefore || []).filter(x => x !== track).length);
+  let rows = null;
+  try { const q = await window.OD.client.rpc('apply_tf_carry', { p_email: email, p_track: track, p_first_day: first }); if (q && !q.error) rows = q.data; } catch (e) {}
+  const list = Array.isArray(rows) ? rows : (rows && Array.isArray(rows.days) ? rows.days : []);
+  list.forEach(x => {
+    const d = Number(x && x.day); if (!d) return;
+    try {
+      const k = "__OD_TASKS_DAY_" + d;
+      const cur = JSON.parse(localStorage.getItem(k) || "{}") || {};
+      localStorage.setItem(k, JSON.stringify(Object.assign(cur, { checkin: true, mission: true, scenario: true, wrapup: true, _carry: x.carry || { track, tf_day: x.tf_day } })));
+    } catch (e) {}
+  });
+  if (list.length) console.log("[tf-carry] 이월:", list.map(x => x.day).join(","));
+  return list.length;
 }
 // 진급 흐름 상태 (평가 결과가 오면 다음 팝업들을 차례로)
 const _ppFlowKey = () => "__OD_PFLOW_" + _ppEmail();
@@ -24800,6 +24838,7 @@ function TrackSelectModal({ done, onClose }) {
       } catch (e) {}
       setSaved(true);
       try { _tfLoadScenarios(pick); } catch (e) {}
+      try { await _tfApplyCarry(local.email, pick, done || []); } catch (e) {}
       try { if (window.gtag) window.gtag("event", "tf_select", { track: pick, nth }); } catch (e) {}
       return;
     }
