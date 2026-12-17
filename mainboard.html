@@ -15906,6 +15906,26 @@ function _libCount(user) {
   try { const SC = (window.__SIM && window.__SIM.SCENARIOS) || []; const U = (window.__SIM && window.__SIM.USER) || user || {};
     return SC.filter(x => x.day <= (U.wordsCollected || 0)).length + _tfRowsFor(U).length; } catch (e) { return user.studiedDays; }
 }
+// 업무 노트 기본 펼침 Day (2026-12-17). 없으면 null.
+function _libAutoOpenDay(U) {
+  try {
+    U = U || {};
+    const rev = _wbLoadRev(U.email || "guest");
+    const usedRedo = Object.keys(rev).some(k => ((rev[k] && rev[k].history) || []).some(h => h && h.src !== "quiz"));
+    if (usedRedo) return null;
+    const SC = (window.__SIM && window.__SIM.SCENARIOS) || [];
+    const rows = SC.filter(s => s.day <= (U.wordsCollected || 0)).concat(_tfRowsFor(U));
+    let best = null;
+    rows.forEach(s => {
+      if (s.status === "today") return;
+      const c = _loadCompletion(s.day);
+      const fb = c && c.feedback && c.feedback.aiFb;
+      if (!c || !c.sentence || !fb || !fb.corrected || _wbNorm(fb.corrected) === _wbNorm(c.sentence)) return;
+      if (best === null || s.day > best) best = s.day;
+    });
+    return best;
+  } catch (e) { return null; }
+}
 function LibraryPage({ openScene, setViewingDay, setActive }) {
   const { SCENARIOS, CHARACTERS, USER } = window.__SIM;
   const [filter, setFilter] = useState("all");
@@ -15914,7 +15934,10 @@ function LibraryPage({ openScene, setViewingDay, setActive }) {
   // 보기 방식 (2026-09-05): 기본 표, 옵션 카드. 표는 Day 헤더 클릭으로 정렬, 행 클릭으로 펼침.
   const [view, setView] = useState(() => { try { return localStorage.getItem("__OD_LIB_VIEW") || "table"; } catch (e) { return "table"; } });
   const [sortDesc, setSortDesc] = useState(() => { try { return localStorage.getItem("__OD_LIB_SORT") !== "asc"; } catch (e) { return true; } });
-  const [openDay, setOpenDay] = useState(null);
+  // ★ 2026-12-17 (회원 피드백: 틀린 문장 다시 써보기가 있는 줄 모름): 업무 노트를 열면
+  //   '내 문장 + 사수 교정'이 있는 가장 최근 지난 Day 하나를 펼쳐 둔다. 그런 Day가 없으면 아무것도 안 펼친다.
+  //   '지금 복습'을 한 번이라도 써 본 회원(복기 기록 중 퀴즈가 아닌 것이 있음)은 기능을 아니까 예전처럼 접힌 채로.
+  const [openDay, setOpenDay] = useState(() => _libAutoOpenDay(USER));
   const pickView = (v) => { setView(v); try { localStorage.setItem("__OD_LIB_VIEW", v); if (v !== "table") _tyErrandProof("libcard"); } catch (e) {} };
   const toggleSort = () => setSortDesc(d => { try { localStorage.setItem("__OD_LIB_SORT", d ? "asc" : "desc"); } catch (e) {} return !d; });
 
