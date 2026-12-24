@@ -115,12 +115,23 @@ async function solapiAuth(): Promise<string> {
   return `HMAC-SHA256 apiKey=${API_KEY}, date=${date}, salt=${salt}, signature=${hex}`;
 }
 
-async function sendAlimtalk(to: string, variables: Record<string, string>, templateId?: string) {
+// 해외 번호 (2026-12-24): users.phone 이 "+81-9012345678" 꼴이면 국가번호를 country 로 따로 보낸다.
+//   솔라피 규칙: to 는 "+" 와 국가번호를 뺀 숫자만, country 는 국가번호 (기본 82).
+//   해외는 대체문자(LMS)가 안 되므로 disableSms 를 켠다. 카카오톡에 인증된 번호여야 도착한다.
+function splitPhone(p: string): { to: string; country?: string } {
+  const m = /^\+(\d{1,4})-(\d{6,13})$/.exec(String(p || "").trim());
+  if (!m) return { to: String(p || "").replace(/\D/g, "") };
+  if (m[1] === "82") return { to: "0" + m[2].replace(/^0+/, "") };
+  return { to: m[2], country: m[1] };
+}
+async function sendAlimtalk(toRaw: string, variables: Record<string, string>, templateId?: string) {
+  const { to, country } = splitPhone(toRaw);
   const msg: any = {
     to,
     type: "ATA",
-    kakaoOptions: { pfId: PFID, templateId: templateId || TEMPLATE_ID, variables, disableSms: !FROM },
+    kakaoOptions: { pfId: PFID, templateId: templateId || TEMPLATE_ID, variables, disableSms: !FROM || !!country },
   };
+  if (country) msg.country = country;
   if (FROM) msg.from = FROM;
   const res = await fetch("https://api.solapi.com/messages/v4/send-many/detail", {
     method: "POST",

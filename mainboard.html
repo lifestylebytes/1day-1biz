@@ -7351,7 +7351,29 @@ async function odDisablePush() {
 // 현재는 개발 뷰에서만 노출 (템플릿 심사 승인 후 _isNextFeature 게이트 제거).
 // ★ 2026-09-13: 24시간 전부 열어둔다. 알림톡은 자동 발송이고, 해외/시차 근무 멤버도 있다.
 const KAKAO_HOURS = Array.from({ length: 24 }, (_, h) => h);
+// ★ 2026-12-24: 해외 번호 카톡 알림. 국가번호를 고르면 "+81-9012345678" 꼴로 서버에 보낸다 (한국은 예전 그대로).
+//   서버 준비(set_kakao_notify SQL + kakao-daily 배포)와 실제 발송 확인 뒤에 _INTL_PHONE_LIVE 를 true 로 바꾼다. 그 전엔 ?intlphone=1 로만 보인다.
+const _INTL_PHONE_LIVE = false;
+const _kkIntlOn = () => { try { return _INTL_PHONE_LIVE || /[?&]intlphone=1/.test(location.search); } catch (e) { return false; } };
+const _KK_CC = [["82","한국 +82"],["1","미국/캐나다 +1"],["81","일본 +81"],["86","중국 +86"],["65","싱가포르 +65"],["61","호주 +61"],["64","뉴질랜드 +64"],["44","영국 +44"],["49","독일 +49"],["33","프랑스 +33"],["31","네덜란드 +31"],["84","베트남 +84"],["66","태국 +66"],["63","필리핀 +63"],["60","말레이시아 +60"],["62","인도네시아 +62"],["852","홍콩 +852"],["886","대만 +886"],["91","인도 +91"],["971","아랍에미리트 +971"]];
+function _kkCompose(cc, v) {
+  const t = String(v || "").trim();
+  if (!t || !_kkIntlOn() || cc === "82" || t.charAt(0) === "+") return t;
+  const nat = t.replace(/\D/g, "").replace(/^0+/, "");
+  return nat ? "+" + cc + "-" + nat : t;
+}
+function _KkCcSelect({ cc, setCc, fs }) {
+  if (!_kkIntlOn()) return null;
+  return (
+    <select value={cc} onChange={e => setCc(e.target.value)} aria-label="국가번호" data-testid="kk-cc"
+      style={{ flex: "0 0 auto", maxWidth: 118, fontFamily: "inherit", fontSize: fs, padding: "5px 4px", border: "1.2px solid var(--line)", borderRadius: 6, background: "var(--paper)", color: "var(--ink)" }}>
+      {_KK_CC.map(c => <option key={c[0]} value={c[0]}>{c[1]}</option>)}
+    </select>
+  );
+}
+const _kkPhoneErr = () => _kkIntlOn() ? "번호 형식을 확인해주세요. 해외 번호는 국가번호를 고르고 숫자만 적어주세요." : "번호 형식을 확인해주세요 (010으로 시작).";
 function KakaoNotifyRow({ email }) {
+  const [cc, setCc] = useState("82");
   const [loaded, setLoaded] = useState(false);
   const [hasPhone, setHasPhone] = useState(false);
   const [masked, setMasked] = useState("");
@@ -7380,12 +7402,12 @@ function KakaoNotifyRow({ email }) {
     if (!window.OD?.setKakaoNotify) { setMsg("지금은 저장할 수 없어요."); return; }
     if (nextHour !== "" && !hasPhone && !phone.trim()) { setMsg("받을 휴대폰 번호를 먼저 적어주세요."); return; }
     setBusy(true); setMsg("");
-    const r = await window.OD.setKakaoNotify(email, phone.trim(), nextHour === "" ? null : Number(nextHour));
+    const r = await window.OD.setKakaoNotify(email, _kkCompose(cc, phone), nextHour === "" ? null : Number(nextHour));
     try { if (r && r.ok && nextHour !== "" && window.__odRetEvent) { window.__odRetEvent("kakao"); if (window.__odErrandProof) window.__odErrandProof("kakao"); } } catch (e) {}
     setBusy(false);
     if (!r.ok) {
       const e = String(r.error || "");
-      setMsg(e.includes("invalid phone") ? "번호 형식을 확인해주세요 (010으로 시작)." : "저장에 실패했어요. 잠시 후 다시 시도해주세요.");
+      setMsg(e.includes("invalid phone") ? _kkPhoneErr() : "저장에 실패했어요. 잠시 후 다시 시도해주세요.");
       return;
     }
     setHour(nextHour);
@@ -7406,11 +7428,12 @@ function KakaoNotifyRow({ email }) {
       </div>
       <div className="hr-row" style={{ paddingTop: 6 }}>
         <span className="hr-row-label" style={{ paddingLeft: 14, fontSize: _fs(12) }}>└ 받을 번호</span>
-        <span style={{ display: "flex", gap: 6, alignItems: "center" }}>
+        <span style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", justifyContent: "flex-end" }}>
+          <_KkCcSelect cc={cc} setCc={setCc} fs={_fs(12)} />
           <input
             value={phone}
             onChange={e => setPhone(e.target.value)}
-            placeholder={hasPhone ? masked : "010-0000-0000"}
+            placeholder={hasPhone ? masked : (cc === "82" ? "010-0000-0000" : "국가번호 빼고 숫자만")}
             inputMode="tel"
             style={{ width: 130, fontFamily: "inherit", fontSize: _fs(12), padding: "5px 8px", border: "1.2px solid var(--line)", borderRadius: 6, background: "var(--paper)" }}
           />
@@ -23389,6 +23412,7 @@ function _saveFwpTips(day) {
 // 팝업 전체보기 미리보기용: 화면마다 다른 조건(카톡 알림 켬/안 켬 등)을 내려준다. 평소엔 null.
 const _PvCtx = React.createContext(null);
 function KakaoQuickSet({ email, compact }) {
+  const [cc, setCc] = useState("82");
   const [loaded, setLoaded] = useState(false);
   const [hasPhone, setHasPhone] = useState(false);
   const [masked, setMasked] = useState("");
@@ -23424,12 +23448,12 @@ function KakaoQuickSet({ email, compact }) {
     if (!hasPhone && !phone.trim()) { setMsg("카톡 받을 번호를 적어주세요."); return; }
     setBusy(true); setMsg("");
     try {
-      const r = await window.OD.setKakaoNotify(email, phone.trim(), Number(hour));
+      const r = await window.OD.setKakaoNotify(email, _kkCompose(cc, phone), Number(hour));
       try { if (r && r.ok && window.__odRetEvent) { window.__odRetEvent("kakao"); if (window.__odErrandProof) window.__odErrandProof("kakao"); } } catch (e) {}
       setBusy(false);
       if (!r.ok) {
         const e = String(r.error || "");
-        setMsg(e.includes("invalid phone") ? "번호 형식을 확인해주세요 (010으로 시작)." : "저장에 실패했어요. 잠시 후 다시 시도해주세요.");
+        setMsg(e.includes("invalid phone") ? _kkPhoneErr() : "저장에 실패했어요. 잠시 후 다시 시도해주세요.");
         return;
       }
       if (r.result?.phone_masked) { setMasked(r.result.phone_masked); setHasPhone(true); setPhone(""); }
@@ -23448,8 +23472,9 @@ function KakaoQuickSet({ email, compact }) {
   return (
     <>
       <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+        <_KkCcSelect cc={cc} setCc={setCc} fs={_fs(13)} />
         <input value={phone} onChange={e => setPhone(e.target.value)} inputMode="tel"
-          placeholder={hasPhone ? masked : "010-0000-0000"}
+          placeholder={hasPhone ? masked : (cc === "82" ? "010-0000-0000" : "국가번호 빼고 숫자만")}
           style={{ flex: "1 1 130px", minWidth: 0, fontFamily: "inherit", fontSize: _fs(13), padding: "8px 10px", border: "1.2px solid var(--line)", borderRadius: 8, background: "var(--paper)" }} />
         <select className="settings-select" value={hour} onChange={e => setHour(e.target.value)} disabled={busy}
           style={{ fontFamily: "inherit", fontSize: _fs(13), padding: "8px 6px", borderRadius: 8 }}>

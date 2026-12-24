@@ -3103,6 +3103,9 @@ function SignupVerifyScreen({ email, password, onVerified, onBack, stageIdx, tot
 // ============================================================
 // 1. Application Form
 // ============================================================
+// ★ 2026-12-24: 해외 번호 카톡 알림 스위치. 서버 준비(set_kakao_notify SQL + kakao-daily 배포)와 실제 발송 확인 뒤에 true 로 바꾼다.
+const _INTL_PHONE_LIVE = false;
+const PHONE_CC = [["82","한국 +82"],["1","미국/캐나다 +1"],["81","일본 +81"],["86","중국 +86"],["65","싱가포르 +65"],["61","호주 +61"],["64","뉴질랜드 +64"],["44","영국 +44"],["49","독일 +49"],["33","프랑스 +33"],["31","네덜란드 +31"],["84","베트남 +84"],["66","태국 +66"],["63","필리핀 +63"],["60","말레이시아 +60"],["62","인도네시아 +62"],["852","홍콩 +852"],["886","대만 +886"],["91","인도 +91"],["971","아랍에미리트 +971"]];
 function ApplicationScreen({ name, setName, email, setEmail, signupPw, setSignupPw, phone, setPhone, kakaoOptIn, setKakaoOptIn, motivation, setMotivation, foundVia, setFoundVia, inviteCode, setInviteCode, devMode, setDevMode, devCode, setDevCode, isDevValid, onSubmit, onDevStart, onDevPreview, onBack, submitting, submitError, stageIdx, totalStages }) {
   // 법적 동의 상태 (만 14세 + 약관 + 개인정보처리방침)
   const [agreeAge, setAgreeAge] = React.useState(false);
@@ -3126,12 +3129,27 @@ function ApplicationScreen({ name, setName, email, setEmail, signupPw, setSignup
     setEmail(skipVerify ? _devTestEmailNow() : DEV_TEST_MAILBOX.replace("@", "+1b" + tag + "@"));
     setSignupPw("test12345678");
     setMotivation("개발 테스트 계정이에요.");
-    setPhone("010-0000-0000");
+    setPhone("010-0000-0000"); setPhoneRaw("010-0000-0000"); setPhoneCc("82");
     setKakaoOptIn(false);
     setAgreeAge(true); setAgreeTerms(true); setAgreePrivacy(true);
   };
   // ★ 2026-10-30: 휴대폰 번호는 카톡 리마인더를 켠 사람만 (최소수집). 끄면 번호칸이 사라지고 필수도 아님
-  const phoneOk = !kakaoOptIn || /^01\d{8,9}$/.test(String(phone || "").replace(/\D/g, ""));
+  // ★ 2026-12-24: 해외 번호 카톡 알림. 국가번호를 고르면 "+81-9012345678" 꼴로 저장한다 (한국은 예전 그대로 010...).
+  //   솔라피는 to 에 국가번호 뺀 숫자, country 에 국가번호를 따로 받는다. 서버(set_kakao_notify / kakao-daily)가 준비된 뒤에 _INTL_PHONE_LIVE 를 켠다.
+  const _intlOn = _INTL_PHONE_LIVE || /[?&]intlphone=1/.test(location.search);
+  const [phoneCc, setPhoneCc] = React.useState("82");
+  const [phoneCcOther, setPhoneCcOther] = React.useState("");
+  const _cc = phoneCc === "other" ? String(phoneCcOther || "").replace(/\D/g, "") : phoneCc;
+  const _isKr = !_intlOn || _cc === "82";
+  const _natOf = (v) => String(v || "").replace(/\D/g, "").replace(/^0+/, "");
+  const _composePhone = (cc, v) => (!_intlOn || cc === "82") ? v : (_natOf(v) ? "+" + cc + "-" + _natOf(v) : "");
+  const [phoneRaw, setPhoneRaw] = React.useState(phone || "");
+  const _onPhone = (v) => { setPhoneRaw(v); setPhone(_composePhone(_cc, v)); };
+  const _onCc = (v) => { setPhoneCc(v); const c = v === "other" ? String(phoneCcOther || "").replace(/\D/g, "") : v; setPhone(_composePhone(c, phoneRaw)); };
+  const _onCcOther = (v) => { setPhoneCcOther(v); setPhone(_composePhone(String(v || "").replace(/\D/g, ""), phoneRaw)); };
+  const phoneOk = !kakaoOptIn || (_isKr
+    ? /^01\d{8,9}$/.test(String(phoneRaw || "").replace(/\D/g, ""))
+    : (/^[1-9]\d{0,3}$/.test(_cc) && /^\d{6,13}$/.test(_natOf(phoneRaw))));
   const valid = name.trim().length >= 2 && /\S+@\S+\.\S+/.test(email) && inviteCode.trim().length > 0 && allAgreed && pwOk && phoneOk && motivation.trim().length >= 2 && !!foundVia;
   return (
     <div className="card">
@@ -3282,9 +3300,28 @@ function ApplicationScreen({ name, setName, email, setEmail, signupPw, setSignup
         {kakaoOptIn && (
           <div style={{ marginTop: 9 }}>
             <label>휴대폰 번호 <span style={{ fontSize: 11, fontWeight: 800, color: "var(--accent)", letterSpacing: 0 }}>· 이 번호로 카톡이 가요 (안 적으면 안 와요)</span></label>
-            <input type="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="010-0000-0000" />
-            {phone && !phoneOk && (
-              <div style={{ fontSize: 11, color: "#B8431A", marginTop: 4, fontWeight: 600 }}>휴대폰 번호를 다시 확인해주세요 (숫자 10~11자리).</div>
+            <div style={{ display: "flex", gap: 6, alignItems: "stretch", flexWrap: "wrap" }}>
+              {_intlOn && (
+                <select value={phoneCc} onChange={e => _onCc(e.target.value)} data-testid="phone-cc" aria-label="국가번호"
+                        style={{ flex: "0 0 auto", maxWidth: 132, fontFamily: "inherit", fontSize: 13, padding: "0 6px", border: "1.5px solid var(--line)", borderRadius: 8, background: "var(--paper)", color: "var(--ink)" }}>
+                  {PHONE_CC.map(c => <option key={c[0]} value={c[0]}>{c[1]}</option>)}
+                  <option value="other">다른 나라</option>
+                </select>
+              )}
+              {_intlOn && phoneCc === "other" && (
+                <input type="tel" inputMode="numeric" value={phoneCcOther} onChange={e => _onCcOther(e.target.value)} placeholder="국가번호" data-testid="phone-cc-other"
+                       style={{ flex: "0 0 78px", width: 78, minWidth: 0 }} />
+              )}
+              <input type="tel" inputMode="tel" value={phoneRaw} onChange={e => _onPhone(e.target.value)} placeholder={_isKr ? "010-0000-0000" : "국가번호 빼고 숫자만"} data-testid="phone-input" style={{ flex: "1 1 150px", minWidth: 0 }} />
+            </div>
+            {phoneRaw && !phoneOk && (
+              <div style={{ fontSize: 11, color: "#B8431A", marginTop: 4, fontWeight: 600 }}>{_isKr ? "휴대폰 번호를 다시 확인해주세요 (숫자 10~11자리)." : "번호를 다시 확인해주세요. 국가번호는 빼고 숫자만 적어주세요."}</div>
+            )}
+            {!_intlOn && (
+              <div style={{ fontSize: 10.5, color: "var(--ink-mute)", marginTop: 4 }}>해외 번호는 아직 카톡 알림을 받을 수 없어요. 위 체크를 풀고 가입해주세요.</div>
+            )}
+            {_intlOn && !_isKr && (
+              <div style={{ fontSize: 10.5, color: "var(--ink-mute)", marginTop: 4 }}>카카오톡에 인증한 번호와 같아야 알림이 도착해요.</div>
             )}
             <div style={{ fontSize: 10.5, color: "var(--ink-mute)", marginTop: 4 }}>리마인더 발송에만 쓰고, 알림을 끄면 지워요.</div>
           </div>
