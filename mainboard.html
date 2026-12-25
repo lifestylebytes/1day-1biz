@@ -11085,8 +11085,8 @@ const RET_EXP_DAY_TOTAL = RET_EXP.checkin + RET_EXP.scenario + RET_EXP.mission +
 const RET_WP = { promo: 1000, ot: 25, kakao: 100, push: 50, room: 50 };
 // ★ 2026-12-25 홀리데이 2배: 12/25~12/31 (한국 시간) 퇴근 후 컨텐츠 완료 복지P 를 두 배로.
 //   기본 25P 는 그대로 두고 같은 날짜에 보너스 25P 를 따로 적는다 (holi:ot:<날짜>). 키가 달라서 기기 간 합집합 동기화에도 안전하고,
-//   기간 중간에 켜도 이미 받은 날의 보너스가 접속 때 채워진다. live=false 동안은 개발 뷰에서만 적용.
-const _HOLI = { from: "2026-12-25", to: "2026-12-31", themeTo: "2027-01-01", live: false };
+//   기간 중간에 켜도 이미 받은 날의 보너스가 접속 때 채워진다. 2026-12-25 회원 화면에 열었다 (live=true).
+const _HOLI = { from: "2026-12-25", to: "2026-12-31", themeTo: "2027-01-01", live: true };
 const _holiKst = (at) => { try { return new Date(new Date(at || Date.now()).getTime() + 9 * 3600e3).toISOString().slice(0, 10); } catch (e) { return ""; } };
 function _holiOn(at) { try { if (!(_HOLI.live || _isDevNext())) return false; const d = _holiKst(at); return d >= _HOLI.from && d <= _HOLI.to; } catch (e) { return false; } }
 // 크리스마스 테마 (12/25~1/1): 맨 위 줄무늬 띠 + 천천히 내리는 눈송이 몇 개. 누르는 데 방해 안 되게 pointer-events 없음, 움직임 줄이기 설정이면 눈은 멈춘다.
