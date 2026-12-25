@@ -8508,8 +8508,8 @@ function OvertimeCard({ today, tomorrow, email, catchUp }) {
         </div>
   );
   const _rowSub = catchUp
-    ? "복습 퀴즈 +" + RET_EXP.rev5 + "~" + RET_EXP.rev20 + " EXP · 내일 문장 +" + RET_EXP.pre + " EXP · 완료 시 복지 +" + RET_WP.ot + "P (하루 1회)"
-    : "복습 퀴즈 +" + RET_EXP.rev5 + "~" + RET_EXP.rev20 + " EXP · 내일 문장 +" + RET_EXP.pre + " EXP · 완료 시 복지 +" + RET_WP.ot + "P (하루 1회)";
+    ? "복습 퀴즈 +" + RET_EXP.rev5 + "~" + RET_EXP.rev20 + " EXP · 내일 문장 +" + RET_EXP.pre + " EXP · 완료 시 복지 +" + _otWpTxt() + " (하루 1회)"
+    : "복습 퀴즈 +" + RET_EXP.rev5 + "~" + RET_EXP.rev20 + " EXP · 내일 문장 +" + RET_EXP.pre + " EXP · 완료 시 복지 +" + _otWpTxt() + " (하루 1회)";
   const _toggle = () => setOpen(o => { if (!o) { try { _tyErrandProof("side"); } catch (e) {} } return !o; });
   if (_RET_ON()) return (
     /* ★ 2026-09-18: 개발 뷰에선 '오늘 일정' 표의 5번째 줄로 들어간다 (별도 카드 X) */
@@ -8530,9 +8530,9 @@ function OvertimeCard({ today, tomorrow, email, catchUp }) {
     <div className="ot-card">
       <button className="ot-head" onClick={_toggle}>
         {catchUp
-          ? <span>🌙 퇴근 후 SIDE PROJECT <small>{_RET_ON() ? "복습 퀴즈 +" + RET_EXP.rev5 + "~" + RET_EXP.rev20 + " EXP · 내일 문장 +" + RET_EXP.pre + " EXP · 완료하면 복지 +" + RET_WP.ot + "P (하루 1회)" : "밀린 Day를 따라잡는 중이라 오늘은 복습만 열려요 (횟수 제한 없음)"}</small></span>
+          ? <span>🌙 퇴근 후 SIDE PROJECT <small>{_RET_ON() ? "복습 퀴즈 +" + RET_EXP.rev5 + "~" + RET_EXP.rev20 + " EXP · 내일 문장 +" + RET_EXP.pre + " EXP · 완료하면 복지 +" + _otWpTxt() + " (하루 1회)" : "밀린 Day를 따라잡는 중이라 오늘은 복습만 열려요 (횟수 제한 없음)"}</small></span>
           : _sideProject
-          ? <span>🌙 퇴근 후 SIDE PROJECT <small>{_RET_ON() ? "복습 퀴즈 +" + RET_EXP.rev5 + "~" + RET_EXP.rev20 + " EXP · 내일 문장 미리 쓰기 +" + RET_EXP.pre + " EXP · 완료하면 복지 +" + RET_WP.ot + "P (하루 1회)" : "10분이면 이전 표현이 복습되고, 내일 아침 사수 확인이 기다려요"}</small></span>
+          ? <span>🌙 퇴근 후 SIDE PROJECT <small>{_RET_ON() ? "복습 퀴즈 +" + RET_EXP.rev5 + "~" + RET_EXP.rev20 + " EXP · 내일 문장 미리 쓰기 +" + RET_EXP.pre + " EXP · 완료하면 복지 +" + _otWpTxt() + " (하루 1회)" : "10분이면 이전 표현이 복습되고, 내일 아침 사수 확인이 기다려요"}</small></span>
           : <span>🌙 야근 <small>10분이면 오늘 표현이 세 문장 더 남고, 내일 아침 사수 확인이 기다려요</small></span>}
         <b>{doneCount}/{doneTotal} {open ? "▲" : "▼"}</b>
       </button>
@@ -10386,7 +10386,7 @@ function HomePage({ setActive, openScene, openMemo, setViewingDay }) {
                 ? <OvertimeCard key={"ot-" + USER.currentDay} today={today} tomorrow={SCENARIOS.find(x => x.day === today.day + 1)} email={USER.email} catchUp={_catchUp} />
                 : <div className="ot-card ot-inrow ot-card-locked"><div className="ot-head" style={{ cursor: "default" }}>
                     <span className="schedule-time">퇴근 후</span>
-                    <span title={_isClean() ? "퇴근까지 끝내면 열려요" : undefined}><span className="schedule-title">🌙 퇴근 후 SIDE PROJECT</span><div className="schedule-note" style={{ color: "var(--ink-mute)", display: _isClean() ? "none" : undefined }}>퇴근까지 끝내면 열려요 · 복습 퀴즈 +{RET_EXP.rev5}~{RET_EXP.rev20} EXP · 내일 문장 +{RET_EXP.pre} EXP · 완료 시 복지 +{RET_WP.ot}P</div></span>
+                    <span title={_isClean() ? "퇴근까지 끝내면 열려요" : undefined}><span className="schedule-title">🌙 퇴근 후 SIDE PROJECT</span><div className="schedule-note" style={{ color: "var(--ink-mute)", display: _isClean() ? "none" : undefined }}>퇴근까지 끝내면 열려요 · 복습 퀴즈 +{RET_EXP.rev5}~{RET_EXP.rev20} EXP · 내일 문장 +{RET_EXP.pre} EXP · 완료 시 복지 +{_otWpTxt()}</div></span>
                     <b className="schedule-status">🔒 잠금</b></div></div>
             )}
           </div>
@@ -11083,6 +11083,38 @@ const RET_EXP_BY_SLOT = [RET_EXP.checkin, RET_EXP.scenario, RET_EXP.mission, RET
 const RET_EXP_DAY_TOTAL = RET_EXP.checkin + RET_EXP.scenario + RET_EXP.mission + RET_EXP.wrapup;   // 200
 // ── 복지포인트 규칙 (제안서) ──
 const RET_WP = { promo: 1000, ot: 25, kakao: 100, push: 50, room: 50 };
+// ★ 2026-12-25 홀리데이 2배: 12/25~12/31 (한국 시간) 퇴근 후 컨텐츠 완료 복지P 를 두 배로.
+//   기본 25P 는 그대로 두고 같은 날짜에 보너스 25P 를 따로 적는다 (holi:ot:<날짜>). 키가 달라서 기기 간 합집합 동기화에도 안전하고,
+//   기간 중간에 켜도 이미 받은 날의 보너스가 접속 때 채워진다. live=false 동안은 개발 뷰에서만 적용.
+const _HOLI = { from: "2026-12-25", to: "2026-12-31", themeTo: "2027-01-01", live: false };
+const _holiKst = (at) => { try { return new Date(new Date(at || Date.now()).getTime() + 9 * 3600e3).toISOString().slice(0, 10); } catch (e) { return ""; } };
+function _holiOn(at) { try { if (!(_HOLI.live || _isDevNext())) return false; const d = _holiKst(at); return d >= _HOLI.from && d <= _HOLI.to; } catch (e) { return false; } }
+// 크리스마스 테마 (12/25~1/1): 맨 위 줄무늬 띠 + 천천히 내리는 눈송이 몇 개. 누르는 데 방해 안 되게 pointer-events 없음, 움직임 줄이기 설정이면 눈은 멈춘다.
+function _holiThemeMount() {
+  try {
+    if (!(_HOLI.live || _isDevNext())) return;
+    const d = _holiKst(); if (d < _HOLI.from || d > _HOLI.themeTo) return;
+    if (document.getElementById("holi-theme") || !document.body) return;
+    const w = document.createElement("div"); w.id = "holi-theme"; w.setAttribute("aria-hidden", "true");
+    let fl = "";
+    for (let i = 0; i < 9; i++) fl += '<i style="left:' + (4 + i * 11 + (i % 2) * 3) + '%;font-size:' + (10 + (i * 7) % 8) + 'px;animation-duration:' + (11 + (i * 5) % 9) + 's;animation-delay:-' + ((i * 3) % 11) + 's">❄</i>';
+    w.innerHTML = '<style>#holi-theme{position:fixed;inset:0;pointer-events:none;z-index:9990;overflow:hidden}'
+      + '#holi-theme .hb{position:absolute;top:0;left:0;right:0;height:5px;background:repeating-linear-gradient(135deg,#B3261E 0 14px,#F6EFE2 14px 20px,#1F5A3A 20px 34px,#F6EFE2 34px 40px)}'
+      + '#holi-theme i{position:absolute;top:-24px;font-style:normal;color:#8FA9BC;opacity:.5;animation:holiFall linear infinite}'
+      + '@keyframes holiFall{to{transform:translateY(105vh) rotate(180deg)}}'
+      + '@media (prefers-reduced-motion: reduce){#holi-theme i{display:none}}</style><div class="hb"></div>' + fl;
+    document.body.appendChild(w);
+  } catch (e) {}
+}
+try { setTimeout(_holiThemeMount, 600); setTimeout(_holiThemeMount, 5000); } catch (e) {}
+const _otWpTxt = () => _holiOn() ? (RET_WP.ot * 2) + "P 🎄 홀리데이 2배" : RET_WP.ot + "P";
+function _awardOtWp(email, atDate, at, silent) {
+  const holi = _holiOn(at);
+  const base = _retAwardWp(email, "ot:" + atDate, RET_WP.ot, "퇴근 후 컨텐츠 완료", at, { silent: silent || holi });
+  if (!holi) return;
+  const bonus = _retAwardWp(email, "holi:ot:" + atDate, RET_WP.ot, "홀리데이 2배 보너스", at, { silent: true });
+  if (!silent && (base || bonus)) { try { _retWpToast(RET_WP.ot * ((base ? 1 : 0) + (bonus ? 1 : 0)), base && bonus ? "퇴근 후 컨텐츠 완료 / 홀리데이 2배" : (bonus ? "홀리데이 2배 보너스" : "퇴근 후 컨텐츠 완료")); } catch (e) {} }
+}
 const RET_GOALS = [
   { days: 7,  p: 500,  label: "7일 연속 출근" },
   { days: 14, p: 1200, label: "14일 연속 출근" },
@@ -11757,7 +11789,7 @@ function _retReconcile(opts) {
           // ★ 2026-09-15: EXP 는 하루 첫 1회만 (몇 번을 풀어도 복습 기록은 다 남는다)
           const firstToday = !_seenDates.has(atDate); _seenDates.add(atDate);
           if (firstToday) _retAwardExp(email, "rev:" + day + ":" + i, exp, "Review Quiz " + n + "문제", a.at, day, "review", { silent: silent || atDate !== today });
-          if (a.at) _retAwardWp(email, "ot:" + atDate, RET_WP.ot, "퇴근 후 컨텐츠 완료", a.at, { silent: silent || atDate !== today });
+          if (a.at) _awardOtWp(email, atDate, a.at, silent || atDate !== today);
         });
       }
       if (k.startsWith("__OD_PRE_" + email + "_")) {
@@ -11765,7 +11797,7 @@ function _retReconcile(opts) {
         if (v.text && String(v.text).trim()) {
           const at = v.savedAt || v.at || null; const atDate = at ? String(at).slice(0, 10) : today;
           _retAwardExp(email, "pre:" + day, RET_EXP.pre, "내일 미리 쓰기 · Day " + day, at, day, "pre", { silent: silent || atDate !== today });
-          _retAwardWp(email, "ot:" + atDate, RET_WP.ot, "퇴근 후 컨텐츠 완료", at, { silent: silent || atDate !== today });
+          _awardOtWp(email, atDate, at, silent || atDate !== today);
         }
       }
       // 3) 심부름
@@ -11981,7 +12013,18 @@ function RetDayPopup({ day, email, onClose }) {
 
 // ── 내 목표 카드 (홈 · 사원증) ──
 function _retDayNow() { try { const u = (window.__SIM && window.__SIM.USER) || {}; return Number(u.realCurrentDay || u.currentDay) || 1; } catch (e) { return 1; } }
-function RetGoalCard({ compact, slim }) {
+// ★ 2026-12-25 홀리데이 2배 안내 띠 (홈의 내 목표 카드 위). 기간(12/25~12/31)에만 보인다.
+function HoliBanner() {
+  if (!_holiOn()) return null;
+  return (
+    <div data-testid="holi-banner" style={{ display: "flex", gap: 10, alignItems: "center", margin: "0 0 10px", padding: "10px 12px", background: "var(--ink)", color: "var(--paper)", border: "1.5px solid var(--ink)", fontSize: _fs(12.5), lineHeight: 1.5 }}>
+      <span style={{ fontSize: _fs(18) }}>🎄</span>
+      <span><b style={{ color: "#F3B27A" }}>홀리데이 주간, 복지포인트 2배!</b><br />12월 31일까지 퇴근 후 SIDE PROJECT를 끝내면 하루 {RET_WP.ot * 2}P가 들어와요.</span>
+    </div>
+  );
+}
+function RetGoalCard(props) { return <>{!!(props && props.slim) && <HoliBanner />}<_RetGoalCardInner {...props} /></>; }
+function _RetGoalCardInner({ compact, slim }) {
   _useRetTick();
   if (!_RET_ON()) return null;
   const email = _retEmail();
@@ -22657,7 +22700,7 @@ function ReviewQuizModal({ today, email, attemptNo, onClose, onFinished, afterAb
         <div style={{ marginTop: 12, fontSize: _fs(13.5), color: "var(--ink-soft)", lineHeight: 1.7 }}>
           무작위가 아니라 <b style={{ color: "var(--ink)" }}>1일 → 3일 → 7일 → 14일 → 30일 → 60일</b> 간격으로 다시 만나는 복습이에요. 틀리면 1일부터 다시 시작해요.
           <div style={{ marginTop: 6 }}>오늘 복습 예정 표현 <b style={{ color: "var(--orange)" }}>{dueCount}개</b>{attemptNo > 1 ? ` · 오늘 ${attemptNo}번째 응시` : ""}</div>
-          {_RET_ON() && <div style={{ marginTop: 8, padding: "8px 12px", background: "var(--paper-warm)", border: "1px solid var(--line)", borderRadius: 8, fontSize: _fs(12.5), color: "var(--ink)" }}>⚡ 5문제 <b>+{RET_EXP.rev5}</b> · 10문제 <b>+{RET_EXP.rev10}</b> · 20문제 <b>+{RET_EXP.rev20}</b> EXP · 🎁 완료하면 복지포인트 <b>+{RET_WP.ot}P</b><div style={{ fontSize: _fs(11.5), color: "var(--ink-mute)", marginTop: 2 }}>EXP 는 하루 첫 1회만 · 복지P 는 퇴근 후 컨텐츠 통틀어 하루 1회 · 몇 번을 풀어도 복습 기록은 다 남아요{attemptNo > 1 ? " · 오늘은 이미 받았어요" : ""}</div></div>}
+          {_RET_ON() && <div style={{ marginTop: 8, padding: "8px 12px", background: "var(--paper-warm)", border: "1px solid var(--line)", borderRadius: 8, fontSize: _fs(12.5), color: "var(--ink)" }}>⚡ 5문제 <b>+{RET_EXP.rev5}</b> · 10문제 <b>+{RET_EXP.rev10}</b> · 20문제 <b>+{RET_EXP.rev20}</b> EXP · 🎁 완료하면 복지포인트 <b>+{_otWpTxt()}</b><div style={{ fontSize: _fs(11.5), color: "var(--ink-mute)", marginTop: 2 }}>EXP 는 하루 첫 1회만 · 복지P 는 퇴근 후 컨텐츠 통틀어 하루 1회 · 몇 번을 풀어도 복습 기록은 다 남아요{attemptNo > 1 ? " · 오늘은 이미 받았어요" : ""}</div></div>}
         </div>
         )}
         {sizes.length > 0 ? (
