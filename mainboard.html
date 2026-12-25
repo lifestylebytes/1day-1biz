@@ -11090,6 +11090,7 @@ const _HOLI = { from: "2026-12-25", to: "2026-12-31", themeTo: "2027-01-01", liv
 const _holiKst = (at) => { try { return new Date(new Date(at || Date.now()).getTime() + 9 * 3600e3).toISOString().slice(0, 10); } catch (e) { return ""; } };
 function _holiOn(at) { try { if (!(_HOLI.live || _isDevNext())) return false; const d = _holiKst(at); return d >= _HOLI.from && d <= _HOLI.to; } catch (e) { return false; } }
 // 크리스마스 테마 (12/25~1/1): 맨 위 줄무늬 띠 + 천천히 내리는 눈송이 몇 개. 누르는 데 방해 안 되게 pointer-events 없음, 움직임 줄이기 설정이면 눈은 멈춘다.
+const _holiSnowman = (w) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 82" width="' + w + '" height="' + Math.round(w * 82 / 64) + '">'+ '<path d="M14 51 L3 40 M3 40 L1 44 M3 40 L7 38 M50 51 L61 40 M61 40 L63 44 M61 40 L57 38" stroke="#6B4A2B" stroke-width="2.2" stroke-linecap="round" fill="none"/>'+ '<circle cx="32" cy="58" r="20" fill="#FFFDF8" stroke="#2B2118" stroke-width="2"/>'+ '<circle cx="32" cy="29" r="13" fill="#FFFDF8" stroke="#2B2118" stroke-width="2"/>'+ '<rect x="19" y="38" width="26" height="6" fill="#B3261E" stroke="#2B2118" stroke-width="1.6"/><rect x="38" y="42" width="6" height="13" fill="#B3261E" stroke="#2B2118" stroke-width="1.6"/>'+ '<rect x="22" y="5" width="20" height="12" fill="#2B2118"/><rect x="16" y="16" width="32" height="3.5" fill="#2B2118"/><rect x="22" y="12" width="20" height="3" fill="#1F5A3A"/>'+ '<circle cx="27" cy="27" r="1.7" fill="#2B2118"/><circle cx="37" cy="27" r="1.7" fill="#2B2118"/><path d="M32 30 L43 32.5 L32 34 Z" fill="#E8772E" stroke="#2B2118" stroke-width="1"/>'+ '<circle cx="32" cy="52" r="1.9" fill="#2B2118"/><circle cx="32" cy="60" r="1.9" fill="#2B2118"/><circle cx="32" cy="68" r="1.9" fill="#2B2118"/></svg>';
 function _holiThemeMount() {
   try {
     if (!(_HOLI.live || _isDevNext())) return;
@@ -11100,9 +11101,11 @@ function _holiThemeMount() {
     for (let i = 0; i < 9; i++) fl += '<i style="left:' + (4 + i * 11 + (i % 2) * 3) + '%;font-size:' + (10 + (i * 7) % 8) + 'px;animation-duration:' + (11 + (i * 5) % 9) + 's;animation-delay:-' + ((i * 3) % 11) + 's">❄</i>';
     w.innerHTML = '<style>#holi-theme{position:fixed;inset:0;pointer-events:none;z-index:9990;overflow:hidden}'
       + '#holi-theme .hb{position:absolute;top:0;left:0;right:0;height:5px;background:repeating-linear-gradient(135deg,#B3261E 0 14px,#F6EFE2 14px 20px,#1F5A3A 20px 34px,#F6EFE2 34px 40px)}'
-      + '#holi-theme i{position:absolute;top:-24px;font-style:normal;color:#8FA9BC;opacity:.5;animation:holiFall linear infinite}'
+      + '#holi-theme i{position:absolute;top:-24px;font-style:normal;color:#7FA3BD;opacity:.6;animation:holiFall linear infinite}'
       + '@keyframes holiFall{to{transform:translateY(105vh) rotate(180deg)}}'
-      + '@media (prefers-reduced-motion: reduce){#holi-theme i{display:none}}</style><div class="hb"></div>' + fl;
+      + '#holi-theme .hs{position:absolute;right:10px;bottom:calc(74px + env(safe-area-inset-bottom, 0px));line-height:0;filter:drop-shadow(2px 2px 0 rgba(43,33,24,.18));animation:holiBob 3.2s ease-in-out infinite;transform-origin:50% 100%}'
+      + '@keyframes holiBob{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}'
+      + '@media (prefers-reduced-motion: reduce){#holi-theme i{display:none}#holi-theme .hs{animation:none}}</style><div class="hb"></div>' + fl + '<div class="hs">' + _holiSnowman(48) + '</div>';
     document.body.appendChild(w);
   } catch (e) {}
 }
@@ -12017,9 +12020,12 @@ function _retDayNow() { try { const u = (window.__SIM && window.__SIM.USER) || {
 function HoliBanner() {
   if (!_holiOn()) return null;
   return (
-    <div data-testid="holi-banner" style={{ display: "flex", gap: 10, alignItems: "center", margin: "0 0 10px", padding: "10px 12px", background: "var(--ink)", color: "var(--paper)", border: "1.5px solid var(--ink)", fontSize: _fs(12.5), lineHeight: 1.5 }}>
-      <span style={{ fontSize: _fs(18) }}>🎄</span>
-      <span><b style={{ color: "#F3B27A" }}>홀리데이 주간, 복지포인트 2배!</b><br />12월 31일까지 퇴근 후 SIDE PROJECT를 끝내면 하루 {RET_WP.ot * 2}P가 들어와요.</span>
+    <div data-testid="holi-banner" style={{ position: "relative", display: "flex", gap: 10, alignItems: "center", margin: "0 0 12px", padding: "12px 12px 12px 16px", background: "#1F4D36", color: "#F6EFE2", border: "1.5px solid #2B2118", borderLeft: "7px solid #B3261E", boxShadow: "3px 3px 0 #2B2118", fontSize: _fs(12.5), lineHeight: 1.55 }}>
+      <span style={{ flex: "1 1 auto", minWidth: 0 }}>
+        <b style={{ display: "block", fontSize: _fs(14), color: "#F6D58A", letterSpacing: "-0.01em" }}>🎄 홀리데이 주간, 복지포인트 2배!</b>
+        12월 31일까지 퇴근 후 SIDE PROJECT를 끝내면 하루 <b style={{ color: "#fff" }}>{RET_WP.ot * 2}P</b>가 들어와요.
+      </span>
+      <span aria-hidden="true" style={{ flex: "0 0 auto", lineHeight: 0, marginTop: -22, marginBottom: -6 }} dangerouslySetInnerHTML={{ __html: _holiSnowman(52) }} />
     </div>
   );
 }
