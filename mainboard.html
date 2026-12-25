@@ -8001,6 +8001,8 @@ const _POP_ORDER = {
   // ★ 2026-10-18: 밀린 평가도 오늘 일정 끝낸 뒤로 (사용자 요청). 평가 당일(135) 바로 앞.
   "promo-eval-late": 134, "milestone": 130, "promo-eval": 135, "promo-d1": 140, "day60": 150, "cb-survey": 160, "cb-goal": 170,
   "notice-all": 180, "unlock": 190, "kakao": 200, "push": 210, "notice-room": 220, "curriculum": 230, "pulse": 240,
+  // ★ 2026-12-26 (개발 뷰): 연말 이벤트. 타임캡슐 열기는 접속하자마자(1/1~1/7), 연말정산 카드와 타임캡슐 쓰기는 오늘 일정 끝낸 뒤.
+  "ye-open": 35, "ye-card": 138, "ye-cap": 139,
 };
 function _popQ() { if (!window.__odPopQ) window.__odPopQ = { want: {}, owner: null, doneAt: 0, timer: null }; return window.__odPopQ; }
 function _popTodayDone() {
@@ -11118,6 +11120,15 @@ function _awardOtWp(email, atDate, at, silent) {
   const bonus = _retAwardWp(email, "holi:ot:" + atDate, RET_WP.ot, "홀리데이 2배 보너스", at, { silent: true });
   if (!silent && (base || bonus)) { try { _retWpToast(RET_WP.ot * ((base ? 1 : 0) + (bonus ? 1 : 0)), base && bonus ? "퇴근 후 컨텐츠 완료 / 홀리데이 2배" : (bonus ? "홀리데이 2배 보너스" : "퇴근 후 컨텐츠 완료")); } catch (e) {} }
 }
+// ★ 2026-12-26 연말 이벤트 3종 (개발 뷰): ① 2026 연말정산 카드 ② 종무식 성과급 ④ 시무식 타임캡슐.
+//   live=false 인 동안은 개발 뷰에서만 보인다. 회원에게 열려면 live 를 true 로 바꾼다. 날짜는 전부 한국 시간.
+//   개발 뷰 미리보기: ?ye=card | cap | open
+const _YE = { live: false,
+  bonus: { from: "2026-12-26", to: "2026-12-31", payTo: "2027-01-07", need: 3, p: 100 },
+  card: { from: "2026-12-29", to: "2027-01-07" },
+  cap: { from: "2026-12-29", askFrom: "2026-12-30", to: "2026-12-31", open: "2027-01-01", openTo: "2027-01-07", max: 60 } };
+const _yeOn = () => { try { return !!(_YE.live || _isDevNext()); } catch (e) { return false; } };
+const _yeForce = () => { try { if (!_isDevNext()) return ""; const q = new URLSearchParams(location.search).get("ye") || ""; return ["card", "cap", "open"].indexOf(q) >= 0 ? q : ""; } catch (e) { return ""; } };
 const RET_GOALS = [
   { days: 7,  p: 500,  label: "7일 연속 출근" },
   { days: 14, p: 1200, label: "14일 연속 출근" },
@@ -11153,6 +11164,8 @@ function _retSave(k, email, v) { _saveJSON(_retKey(k, email), v); try { _retStat
 const _RET_SYNC_KEYS = ["GOAL", "INV", "WP", "DEBUFF", "ATT"];
 // ★ 2026-10-18 (개발 뷰): 진급 리포트 보관함(PROMO)과 라이브 전환 일괄 처리 기록(PBATCH)도 기기 사이에 맞춘다.
 try { if (_isPromoNext()) _RET_SYNC_KEYS.push("PROMO", "PBATCH"); } catch (e) {}
+// ★ 2026-12-26 (개발 뷰): 연말 이벤트 상태(YE: 카드 본 날, 타임캡슐)도 기기 사이에 맞춘다.
+try { if (_yeOn()) _RET_SYNC_KEYS.push("YE"); } catch (e) {}
 const _retMetaKey = (email) => "__OD_RET_META_" + (email || "guest");
 function _retMeta(email) { return _loadJSON(_retMetaKey(email)) || {}; }
 let _retPushTimer = null; const _retPushPending = {};
@@ -12029,7 +12042,270 @@ function HoliBanner() {
     </div>
   );
 }
-function RetGoalCard(props) { return <>{!!(props && props.slim) && <HoliBanner />}<_RetGoalCardInner {...props} /></>; }
+// ── 연말 이벤트 3종 본체 (2026-12-26, 개발 뷰) ──
+function _yeState(email) { return _retLoad("YE", email, {}); }
+function _yeSet(email, patch) { const s = Object.assign({}, _yeState(email), patch); _retSave("YE", email, s); _retPing(); return s; }
+// 성과급은 진짜 완주 시각이 남은 날만 센다 (시각이 없는 옛 Day 를 가입일로 지어낸 날짜는 넣지 않는다)
+function _yeRealDates(email) {
+  const set = new Set();
+  try {
+    (_retLoad("ATT", email, { dates: [] }).dates || []).forEach(d => set.add(d));
+    Object.keys(localStorage).forEach(k => {
+      if (!k.startsWith("__OD_TASKS_DAY_") || k.endsWith("_ts")) return;
+      const t = _loadJSON(k); if (!t || !_retTasksDone(t)) return;
+      const ts = Date.parse(localStorage.getItem(k + "_ts") || ""); if (isNaN(ts)) return;
+      set.add(new Date(ts + 9 * 3600000).toISOString().slice(0, 10));
+    });
+  } catch (e) {}
+  return set;
+}
+const _YE_BONUS_KEY = "ye:bonus:2026";
+function _yeBonusDays(email) { const s = _yeRealDates(email); let n = 0; for (let d = _YE.bonus.from; d <= _YE.bonus.to; d = _retAddDays(d, 1)) if (s.has(d)) n++; return n; }
+function _yeBonusPaid(email) { try { return _retWpLedger(email).earn.some(e => e.key === _YE_BONUS_KEY); } catch (e) { return false; } }
+function _yeBonusCheck(email) {
+  try {
+    if (!_yeOn() || !email || email === "guest") return false;
+    const d = _tyTodayISO(); if (d < _YE.bonus.from || d > _YE.bonus.payTo) return false;
+    if (_yeBonusDays(email) < _YE.bonus.need) return false;
+    const ok = _retAwardWp(email, _YE_BONUS_KEY, _YE.bonus.p, "종무식 성과급 / 연말 " + _YE.bonus.need + "일 출근");
+    if (ok) _retPing();
+    return ok;
+  } catch (e) { return false; }
+}
+try {
+  ["od-day-complete", "od-tasks-changed"].forEach(ev => window.addEventListener(ev, () => setTimeout(() => _yeBonusCheck(_retEmail()), 2600)));
+  setTimeout(() => _yeBonusCheck(_retEmail()), 7000);
+} catch (e) {}
+function _yeRank(day) { const d = Number(day) || 1; if (d <= 30) return "수습"; if (d <= 90) return "사원"; if (d <= 210) return "대리"; const n = d - 210; return n <= 42 ? "과장" : n <= 84 ? "차장" : n <= 119 ? "부장" : "임원"; }
+function _yeStats(email) {
+  const all = Array.from(_retActivityDates(email)).filter(d => String(d).slice(0, 4) === "2026").sort();
+  let best = 0, run = 0, prev = "";
+  const byM = {};
+  all.forEach(d => { run = (prev && _retAddDays(prev, 1) === d) ? run + 1 : 1; if (run > best) best = run; prev = d; const m = Number(d.slice(5, 7)); byM[m] = (byM[m] || 0) + 1; });
+  let topM = 0; Object.keys(byM).forEach(m => { if (!topM || byM[m] > byM[topM]) topM = Number(m); });
+  let words = 0;
+  try { Object.keys(localStorage).forEach(k => { if (!/^__OD_TASKS_DAY_\d+$/.test(k)) return; if (_retTasksDone(_loadJSON(k))) words++; }); } catch (e) {}
+  // 홈 상단 '표현 N개' 와 같은 숫자를 쓴다 (없으면 완주한 Day 수)
+  try { const wc = Number((window.__SIM && window.__SIM.USER && window.__SIM.USER.wordsCollected) || 0); if (wc > 0) words = wc; } catch (e) {}
+  const day = _retDayNow();
+  let name = ""; try { name = String(_wbUser().name || "").trim().slice(0, 10); } catch (e) {}
+  let wp = 0; try { wp = _retWpEarnedTotal(email); } catch (e) {}
+  return { days: all.length, best, topM, topMDays: byM[topM] || 0, words, day, rank: _yeRank(day), wp, name };
+}
+function _yeTitle(s) { const n = s.days; return n >= 150 ? "올해의 개근왕" : n >= 80 ? "믿고 맡기는 에이스" : n >= 40 ? "루틴 장착 완료" : n >= 15 ? "적응 끝낸 실력자" : n >= 5 ? "감 잡은 신입" : "갓 입사한 뉴페이스"; }
+function _yeLine(s) { return s.days < 5 ? "2026년에 입사했어요. 진짜 기록은 2027년에 쌓여요." : "가장 열심히 출근한 달은 " + s.topM + "월이었어요. (" + s.topMDays + "일)"; }
+// 공유용 카드 이미지 (1080 x 1350). 외부 라이브러리 없이 캔버스에 직접 그린다.
+function _yeDrawCard(cv, s) {
+  const W = 1080, H = 1350; cv.width = W; cv.height = H;
+  const c = cv.getContext("2d");
+  let ff = "sans-serif"; try { ff = getComputedStyle(document.body).fontFamily || ff; } catch (e) {}
+  const F = (w, px) => w + " " + px + "px " + ff;
+  const INK = "#2A1F14", PAPER = "#F6EFE2", OR = "#D85A2A", MUTE = "#7A6A56", SURF = "#FFFDF7";
+  c.fillStyle = PAPER; c.fillRect(0, 0, W, H);
+  c.strokeStyle = INK; c.lineWidth = 6; c.strokeRect(39, 39, W - 78, H - 78);
+  c.fillStyle = INK; c.fillRect(42, 42, W - 84, 92);
+  c.fillStyle = PAPER; c.textBaseline = "middle"; c.font = F(800, 26);
+  c.textAlign = "left"; c.fillText("2 0 2 6   Y E A R - E N D   R E P O R T", 84, 89);
+  c.textAlign = "right"; c.fillText("1일1비", W - 84, 89);
+  c.textAlign = "left"; c.textBaseline = "alphabetic";
+  c.fillStyle = INK; c.font = F(900, 104); c.fillText("2026 연말정산", 80, 268);
+  c.font = F(700, 44); c.fillText((s.name ? s.name + " " : "") + s.rank + " / Day " + s.day, 84, 344);
+  const bt = "올해의 타이틀 / " + _yeTitle(s); c.font = F(800, 34);
+  const bw = c.measureText(bt).width + 56;
+  c.fillStyle = OR; c.fillRect(84, 382, bw, 68);
+  c.fillStyle = "#fff"; c.textBaseline = "middle"; c.fillText(bt, 112, 417); c.textBaseline = "alphabetic";
+  const cells = [[s.days, "일", "2026년 출근"], [s.words, "개", "익힌 표현"], [s.best, "일", "최장 연속 출근"], [s.wp, "P", "모은 복지포인트"]];
+  const x0 = 84, y0 = 506, gap = 36, cw = (W - 168 - gap) / 2, ch = 270;
+  cells.forEach((cell, i) => {
+    const x = x0 + (i % 2) * (cw + gap), y = y0 + Math.floor(i / 2) * (ch + gap);
+    c.fillStyle = INK; c.fillRect(x + 10, y + 10, cw, ch);
+    c.fillStyle = SURF; c.fillRect(x, y, cw, ch);
+    c.strokeStyle = INK; c.lineWidth = 4; c.strokeRect(x, y, cw, ch);
+    const num = (Number(cell[0]) || 0).toLocaleString("en-US");
+    c.fillStyle = OR; c.font = F(900, num.length > 5 ? 84 : 116); c.fillText(num, x + 34, y + 150);
+    const nw = c.measureText(num).width;
+    c.fillStyle = INK; c.font = F(800, 40); c.fillText(cell[1], x + 34 + nw + 10, y + 150);
+    c.fillStyle = MUTE; c.font = F(700, 32); c.fillText(cell[2], x + 36, y + 218);
+  });
+  c.fillStyle = INK; c.font = F(700, 34); c.fillText(_yeLine(s), 84, 1166);
+  c.fillStyle = INK; c.fillRect(42, H - 42 - 104, W - 84, 104);
+  c.fillStyle = PAPER; c.textBaseline = "middle"; c.font = F(700, 28);
+  c.textAlign = "left"; c.fillText("하루 5분, 외국계 출근 시뮬레이터", 84, H - 94);
+  c.textAlign = "right"; c.font = F(800, 28); c.fillText("1day-1biz.youbuddy.co.kr", W - 84, H - 94);
+}
+const _YE_BOX = { position: "relative", background: "var(--paper)", border: "1.5px solid #2B2118", boxShadow: "5px 5px 0 #2B2118", maxWidth: 400, width: "100%", padding: "22px 20px 18px", margin: "auto", animation: "fadeUpBlock 0.3s ease-out" };
+const _YE_DIM = { position: "fixed", inset: 0, zIndex: 9400, background: "rgba(42,31,20,0.8)", backdropFilter: "blur(5px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 18, overflowY: "auto" };
+const _YE_BTN = { width: "100%", padding: "12px 14px", border: "1.5px solid #2B2118", background: "#2B2118", color: "#F6EFE2", fontWeight: 800, fontFamily: "inherit", cursor: "pointer" };
+const _YE_BTN2 = { width: "100%", padding: "10px 14px", border: "1.5px solid var(--line)", background: "transparent", color: "var(--ink-soft)", fontWeight: 700, fontFamily: "inherit", cursor: "pointer", marginTop: 8 };
+function _YeX({ onClose }) { return <button onClick={onClose} aria-label="닫기" style={{ position: "absolute", top: 8, right: 8, width: 30, height: 30, border: "none", background: "transparent", color: "var(--ink-mute)", fontSize: _fs(17), lineHeight: 1, cursor: "pointer", fontFamily: "inherit" }}>✕</button>; }
+function _YeEyebrow({ children }) { return <div style={{ fontSize: _fs(10.5), letterSpacing: "0.16em", fontWeight: 800, color: "var(--orange)", marginBottom: 8 }}>{children}</div>; }
+// ① 2026 연말정산 카드
+function YeCardModal({ email, onClose }) {
+  const cvRef = React.useRef(null);
+  const [url, setUrl] = React.useState("");
+  const [msg, setMsg] = React.useState("");
+  const s = React.useMemo(() => _yeStats(email), [email]);
+  React.useEffect(() => {
+    let alive = true;
+    const draw = () => { try { const cv = document.createElement("canvas"); _yeDrawCard(cv, s); cvRef.current = cv; if (alive) setUrl(cv.toDataURL("image/png")); } catch (e) {} };
+    draw();
+    try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw); } catch (e) {}
+    return () => { alive = false; };
+  }, []);
+  const save = () => {
+    try {
+      const cv = cvRef.current; if (!cv) return;
+      cv.toBlob(async (b) => {
+        if (!b) { setMsg("이미지를 만들지 못했어요. 화면을 길게 눌러 저장해 주세요."); return; }
+        const name = "1day1biz-2026.png";
+        try {
+          const f = new File([b], name, { type: "image/png" });
+          if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); setMsg("공유 창을 열었어요."); return; }
+        } catch (e) { if (e && e.name === "AbortError") return; }
+        try { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setMsg("이미지를 저장했어요."); } catch (e) { setMsg("화면을 길게 눌러 저장해 주세요."); }
+      }, "image/png");
+    } catch (e) { setMsg("화면을 길게 눌러 저장해 주세요."); }
+  };
+  return (
+    <div data-testid="ye-card" style={_YE_DIM}>
+      <div style={_YE_BOX}>
+        <_YeX onClose={onClose} />
+        <_YeEyebrow>총무팀 / 연말정산</_YeEyebrow>
+        <div style={{ fontSize: _fs(17), fontWeight: 900, color: "var(--ink)", marginBottom: 4 }}>2026 연말정산이 도착했어요</div>
+        <div style={{ fontSize: _fs(12.5), color: "var(--ink-soft)", lineHeight: 1.6, marginBottom: 12 }}>{s.days < 5 ? "올해는 입사한 해였어요. 내년 카드는 훨씬 두꺼워질 거예요." : "올해 " + s.days + "일 출근했어요. 한 해 동안 수고 많았어요."}</div>
+        {url ? <img src={url} alt="2026 연말정산 카드" data-testid="ye-card-img" style={{ display: "block", width: "100%", border: "1.5px solid #2B2118" }} /> : <div style={{ height: 260, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--ink-mute)", fontSize: _fs(12.5) }}>카드를 그리는 중이에요</div>}
+        <button data-testid="ye-card-save" style={Object.assign({}, _YE_BTN, { marginTop: 12 })} onClick={save}>이미지 저장 / 공유하기</button>
+        <button style={_YE_BTN2} onClick={onClose}>닫기</button>
+        <div style={{ fontSize: _fs(11), color: "var(--ink-mute)", marginTop: 8, textAlign: "center", lineHeight: 1.5 }}>{msg || "스토리에 올릴 땐 @youbuddy_day 태그도 부탁해요."}</div>
+      </div>
+    </div>
+  );
+}
+// ④ 시무식 타임캡슐 (쓰기). preview 면 저장하지 않는다.
+function YeCapModal({ email, onClose, onSkip, preview }) {
+  const cur = (() => { try { return (_yeState(email).cap || {}).text || ""; } catch (e) { return ""; } })();
+  const [text, setText] = React.useState(preview ? "" : cur);
+  const [done, setDone] = React.useState(false);
+  const v = String(text || "").replace(/\s+/g, " ").trim();
+  const submit = () => { if (!v) return; if (!preview) _yeSet(email, { cap: { text: v.slice(0, _YE.cap.max), at: new Date().toISOString() } }); setDone(true); };
+  return (
+    <div data-testid="ye-cap" style={_YE_DIM}>
+      <div style={_YE_BOX}>
+        <_YeX onClose={onClose} />
+        <_YeEyebrow>인사팀 / 시무식 준비</_YeEyebrow>
+        {done ? (
+          <div>
+            <div style={{ fontSize: _fs(17), fontWeight: 900, color: "var(--ink)", marginBottom: 6 }}>타임캡슐을 묻어뒀어요</div>
+            <div style={{ fontSize: _fs(13), color: "var(--ink)", padding: "12px 14px", background: "#FFFDF7", border: "1.5px solid #2B2118", marginBottom: 10, lineHeight: 1.6 }}>{v}</div>
+            <div style={{ fontSize: _fs(12.5), color: "var(--ink-soft)", lineHeight: 1.6, marginBottom: 14 }}>1월 1일 첫 출근 때 돌려드릴게요.</div>
+            <button data-testid="ye-cap-ok" style={_YE_BTN} onClick={onClose}>확인</button>
+          </div>
+        ) : (
+          <div>
+            <div style={{ fontSize: _fs(17), fontWeight: 900, color: "var(--ink)", marginBottom: 6 }}>2027년의 나에게 한 줄 남겨요</div>
+            <div style={{ fontSize: _fs(12.5), color: "var(--ink-soft)", lineHeight: 1.6, marginBottom: 12 }}>내년에 영어로 해내고 싶은 것 하나만 적어주세요.<br/>1월 1일 첫 출근 때 그대로 돌려드릴게요.</div>
+            <input data-testid="ye-cap-input" value={text} maxLength={_YE.cap.max} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") submit(); }}
+              placeholder="예: 영어 회의에서 먼저 말 꺼내기"
+              style={{ width: "100%", boxSizing: "border-box", padding: "12px 12px", border: "1.5px solid #2B2118", background: "#FFFDF7", color: "var(--ink)", fontSize: 16, fontFamily: "inherit", borderRadius: 0 }} />
+            <div style={{ fontSize: _fs(11), color: "var(--ink-mute)", textAlign: "right", margin: "4px 0 10px" }}>{String(text || "").length} / {_YE.cap.max}</div>
+            <button data-testid="ye-cap-save" style={Object.assign({}, _YE_BTN, { opacity: v ? 1 : 0.4 })} disabled={!v} onClick={submit}>{cur && !preview ? "고쳐서 묻어두기" : "묻어두기"}</button>
+            <button data-testid="ye-cap-skip" style={_YE_BTN2} onClick={onSkip || onClose}>다음에 쓸게요</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+// ④ 시무식 타임캡슐 (열기, 1/1~1/7)
+function YeOpenModal({ email, onClose, preview }) {
+  const text = preview ? "영어 회의에서 먼저 말 꺼내기" : (() => { try { return (_yeState(email).cap || {}).text || ""; } catch (e) { return ""; } })();
+  return (
+    <div data-testid="ye-open" style={_YE_DIM}>
+      <div style={_YE_BOX}>
+        <_YeX onClose={onClose} />
+        <_YeEyebrow>인사팀 / 2027 시무식</_YeEyebrow>
+        <div style={{ fontSize: _fs(17), fontWeight: 900, color: "var(--ink)", marginBottom: 6 }}>새해 복 많이 받으세요</div>
+        <div style={{ fontSize: _fs(12.5), color: "var(--ink-soft)", lineHeight: 1.6, marginBottom: 12 }}>작년의 내가 타임캡슐에 넣어둔 한 줄이에요.</div>
+        <div data-testid="ye-open-text" style={{ fontSize: _fs(15), fontWeight: 800, color: "var(--ink)", padding: "16px 14px", background: "#FFFDF7", border: "1.5px solid #2B2118", borderLeft: "7px solid var(--orange)", marginBottom: 14, lineHeight: 1.6 }}>{text}</div>
+        <button data-testid="ye-open-ok" style={_YE_BTN} onClick={onClose}>2027년 첫 출근하러 갈게요</button>
+      </div>
+    </div>
+  );
+}
+const _yeOpen = (kind) => { try { window.dispatchEvent(new CustomEvent("od-ye-open", { detail: kind })); } catch (e) {} };
+// 홈의 연말 띠 (내 목표 카드 위). 날짜에 맞는 줄만 보인다.
+function YeStrip() {
+  _useRetTick();
+  const email = _retEmail();
+  const on = _yeOn() && !!email && email !== "guest";
+  React.useEffect(() => { if (!on) return; const t = setTimeout(() => _yeBonusCheck(email), 1500); return () => clearTimeout(t); }, [on, email]);
+  if (!on) return null;
+  const today = _tyTodayISO(); const st = _yeState(email); const B = _YE.bonus, C = _YE.cap;
+  const rows = [];
+  const btn = (label, kind) => <button data-testid={"ye-btn-" + kind} onClick={() => _yeOpen(kind)} style={{ flex: "0 0 auto", padding: "6px 10px", border: "1.5px solid #2B2118", background: "#2B2118", color: "#F6EFE2", fontWeight: 800, fontSize: _fs(11.5), fontFamily: "inherit", cursor: "pointer" }}>{label}</button>;
+  const row = (key, ico, title, sub, right) => (
+    <div key={key} data-testid={"ye-row-" + key} style={{ display: "flex", gap: 10, alignItems: "center", padding: "9px 0" }}>
+      <span aria-hidden="true" style={{ flex: "0 0 auto", fontSize: _fs(18) }}>{ico}</span>
+      <span style={{ flex: "1 1 auto", minWidth: 0, fontSize: _fs(12), color: "var(--ink-soft)", lineHeight: 1.5 }}><b style={{ display: "block", fontSize: _fs(13), color: "var(--ink)" }}>{title}</b>{sub}</span>
+      {right}
+    </div>
+  );
+  const paid = _yeBonusPaid(email);
+  if (today >= B.from && today <= B.to) {
+    const n = Math.min(B.need, _yeBonusDays(email));
+    const dots = <span data-testid="ye-bonus-n" style={{ flex: "0 0 auto", fontWeight: 900, fontSize: _fs(12.5), color: paid ? "#1F5A3A" : "var(--orange)", letterSpacing: "0.04em" }}>{paid ? "지급 완료" : "■".repeat(n) + "□".repeat(B.need - n) + " " + n + "/" + B.need}</span>;
+    rows.push(row("bonus", "🧧", "종무식 성과급 " + B.p + "P", paid ? "연말 " + B.need + "일 출근을 채워서 성과급이 들어왔어요." : "12월 31일까지 " + B.need + "일 출근하면 성과급이 들어와요.", dots));
+  }
+  if (today >= _YE.card.from && today <= _YE.card.to) rows.push(row("card", "🧾", "2026 연말정산이 도착했어요", "올해 출근 기록을 카드 한 장으로 받아요.", btn("보기", "card")));
+  const capText = (st.cap && st.cap.text) || "";
+  if (today >= C.from && today <= C.to) rows.push(row("cap", "🕰", capText ? "타임캡슐을 묻어뒀어요" : "2027년의 나에게 한 줄 남겨요", capText ? "1월 1일 첫 출근 때 열려요." : "1월 1일 첫 출근 때 돌려드릴게요.", btn(capText ? "고치기" : "쓰기", "cap")));
+  if (today >= C.open && today <= C.openTo && capText) rows.push(row("open", "🎍", "타임캡슐이 열렸어요", "작년의 내가 남긴 한 줄을 다시 봐요.", btn("보기", "open")));
+  if (!rows.length) return null;
+  return (
+    <div data-testid="ye-strip" style={{ margin: "0 0 12px", padding: "4px 14px", background: "#FFFDF7", border: "1.5px solid #2B2118", boxShadow: "3px 3px 0 #2B2118" }}>
+      {rows.map((r, i) => <div key={i} style={{ borderTop: i ? "1px dashed var(--line)" : "none" }}>{r}</div>)}
+    </div>
+  );
+}
+// 연말 팝업 호스트. 자동 팝업은 팝업 줄에 세운다: 타임캡슐 열기(35, 접속하자마자) / 연말정산 카드(138) / 타임캡슐 쓰기(139, 오늘 일정 끝낸 뒤).
+function YeHost() {
+  _useRetTick();
+  const email = _retEmail();
+  const [man, setMan] = React.useState(null);
+  const [cur, setCur] = React.useState(null);
+  const [force, setForce] = React.useState(() => _yeForce());
+  React.useEffect(() => { const h = (e) => setMan((e && e.detail) || null); window.addEventListener("od-ye-open", h); return () => window.removeEventListener("od-ye-open", h); }, []);
+  const on = _yeOn() && !!email && email !== "guest";
+  const st = on ? _yeState(email) : {};
+  const today = _tyTodayISO(); const C = _YE.cap;
+  const capText = (st.cap && st.cap.text) || "";
+  const idle = on && !man && !force;
+  const wOpen = idle && today >= C.open && today <= C.openTo && !!capText && !st.capOpened;
+  const wCard = idle && today >= _YE.card.from && today <= _YE.card.to && !st.cardSeen;
+  // 카드를 본 날엔 타임캡슐까지 연달아 묻지 않는다 (마지막 날 12/31 만 예외)
+  const wCap = idle && today >= C.askFrom && today <= C.to && !capText && !st.capAsked && !(st.cardSeen === today && today < C.to);
+  const sOpen = usePopSlot("ye-open", wOpen || cur === "open");
+  const sCard = usePopSlot("ye-card", wCard || cur === "card");
+  const sCap = usePopSlot("ye-cap", wCap || cur === "cap");
+  const next = sOpen ? "open" : sCard ? "card" : sCap ? "cap" : null;
+  React.useEffect(() => { if (!cur && next) setCur(next); }, [cur, next]);
+  if (!on) return null;
+  const kind = man || force || cur;
+  if (!kind) return null;
+  const close = () => {
+    if (man) { setMan(null); return; }
+    if (force) { setForce(""); return; }
+    if (cur === "card") _yeSet(email, { cardSeen: today });
+    if (cur === "cap") _yeSet(email, { capAsked: today });
+    if (cur === "open") _yeSet(email, { capOpened: today });
+    setCur(null);
+  };
+  if (kind === "card") return <YeCardModal email={email} onClose={close} />;
+  if (kind === "cap") return <YeCapModal email={email} onClose={close} preview={!!force && !man} />;
+  if (kind === "open") return <YeOpenModal email={email} onClose={close} preview={!!force && !man && !capText} />;
+  return null;
+}
+function RetGoalCard(props) { return <>{!!(props && props.slim) && <HoliBanner />}{!!(props && props.slim) && <YeStrip />}<_RetGoalCardInner {...props} /></>; }
 function _RetGoalCardInner({ compact, slim }) {
   _useRetTick();
   if (!_RET_ON()) return null;
@@ -24037,6 +24313,13 @@ function _pgCatalog2(email) {
       { label: "화면 아래 · 완주 · 호봉 승급", sub: "4초", render: () => <PvToasts kind="bottom" /> },
       { label: "사수 슬랙 핑", sub: "오늘 시추에이션으로 데려가요", render: () => <PvToasts kind="ping" /> }] },
   ];
+  // ★ 2026-12-26 (개발 뷰): 연말 이벤트 3종
+  L.push(
+    { day: 0, name: "🧧 종무식 성과급", when: "12/26~12/31 (한국 시간) 중 3일 출근을 채운 순간", cond: "개발 뷰 전용 (_YE.live=false). 팝업이 아니라 복지포인트 토스트 + 홈의 연말 띠로 알려요. 100P, 계정당 1번 (장부 키 ye:bonus:2026). 1/7까지는 늦게 접속해도 들어와요.", queue: "줄 밖" },
+    { day: 0, name: "🧾 2026 연말정산 카드", when: "12/29~1/7, 오늘 일정 4개를 끝낸 뒤 1번", cond: "개발 뷰 전용 (_YE.live=false). 홈의 연말 띠 '보기'로 언제든 다시 열어요. 올해 출근 일수 / 익힌 표현 / 최장 연속 출근 / 모은 복지포인트를 이미지 한 장으로 저장해요. 출근 5일 미만이면 문구가 바뀌어요. 미리보기 ?ye=card", queue: 138, v: [{ label: "내 기록 기준", render: (c) => <YeCardModal email={em} onClose={c} /> }] },
+    { day: 0, name: "🕰 시무식 타임캡슐 (쓰기)", when: "12/30~12/31, 오늘 일정 4개를 끝낸 뒤 1번", cond: "개발 뷰 전용 (_YE.live=false). 2027년 영어 목표 한 줄 (60자). 카드를 본 날엔 연달아 묻지 않아요 (12/31만 예외). 홈의 연말 띠에서는 12/29부터 쓰고 고칠 수 있어요. 여기선 연습 모드라 저장 안 돼요. 미리보기 ?ye=cap", queue: 139, v: [{ label: "쓰기", render: (c) => <YeCapModal email={em} preview onClose={c} /> }] },
+    { day: 0, name: "🎍 시무식 타임캡슐 (열기)", when: "1/1~1/7 첫 접속", cond: "개발 뷰 전용 (_YE.live=false). 타임캡슐을 쓴 회원만, 1번. 미리보기 ?ye=open", queue: 35, tm: "in", v: [{ label: "열기", render: (c) => <YeOpenModal email={em} preview onClose={c} /> }] }
+  );
   return L.sort((a, b) => (a.day === 0) - (b.day === 0) || a.day - b.day);
 }
 function PopupGalleryHost() {
@@ -26709,6 +26992,8 @@ function App() {
       })()}
       {/* ── 팝업 전체보기 (dev 패널 버튼으로 연다) ── */}
       {_isInternal && <PopupGalleryHost />}
+      {/* ★ 2026-12-26 (개발 뷰): 연말 이벤트 팝업 (연말정산 카드 / 타임캡슐). 스스로 개발 뷰와 날짜를 확인한다 */}
+      <YeHost />
       {_isInternal && <ErrandGalleryHost />}
       {/* ── 메인보드 2 토글 (개발 뷰 켜진 상태에서만). 기존 홈 ↔ 단순 홈 ── */}
       {/* 2026-12-08 버디님: 개발 뷰 버튼이 있으니 홈 2 버튼은 숨긴다. 홈 2 를 켜둔 상태일 때만 끌 수 있게 남긴다. 켜려면 ?home2=1 */}
