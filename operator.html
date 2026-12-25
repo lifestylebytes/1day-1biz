@@ -512,6 +512,129 @@ function UserTrashPanel({ refreshKey, onRestored }) {
   );
 }
 
+// ★ 2026-12-26 오늘 연락할 사람: 버디와 지흔이 매일 여기만 보면 되게 맨 위에 둔다.
+//   A 결제 실패 추정 / B 만료 임박+학습 중 / C 만료 임박+학습 없음 / D 14~30일 비운 유료 회원 / E 가입 3~5일째 Day 1 미완료.
+//   래피드 월 구독은 자동 결제라 만료 임박(B/C)에서 뺀다. "연락함"을 누르면 회원 메모(ops_memo)에 [연락 M/D 그룹]이 붙고, 14일 동안 명단에서 빠진다 (기기와 상관없이 공유).
+const CARE_PAY_URL = "https://docurise.io/youbuddy/d/1day1biz-pay";
+const CARE_APP_URL = "https://1day-1biz.youbuddy.co.kr";
+const CARE_GROUPS = [
+  { id: "A", label: "결제 실패 추정", hint: "만료일이 2~9일 지났는데 해지 기록이 없어요. 래피드에서 결제 실패인지 먼저 확인해요.", color: "#B3261E" },
+  { id: "B", label: "만료 임박 / 학습 중", hint: "7일 안에 끝나고, 최근 14일에 학습했어요. 연장 링크를 보내요.", color: "#D85A2A" },
+  { id: "C", label: "만료 임박 / 학습 없음", hint: "연장 권유 없이 만료일과 기록 보관만 알려요.", color: "#8A7964" },
+  { id: "D", label: "14일 넘게 비움", hint: "유료인데 14~30일 학습이 없어요. 이유를 묻는 질문 하나만 보내요.", color: "#8A7964" },
+  { id: "E", label: "시작 안 함", hint: "가입 3~5일째인데 Day 1을 안 끝냈어요. 한 번만 보내요.", color: "#1F5A3A" },
+];
+function careMessage(g, r) {
+  const n = (r.u.name || "회원") + "님";
+  const sign = "\n\n1일1비 버디 드림";
+  if (g === "A") return n + ", 안녕하세요! 1일1비 버디예요 :)\n\n이번 달 결제가 카드 문제로 처리되지 않아 이용이 멈춰 있습니다.\n혹시 모르고 계실까 봐 알려드려요.\n\n계속 이용하시려면 아래에서 다시 결제하실 수 있습니다.\n(기록은 그대로 남아 있어요)\n" + CARE_PAY_URL + "\n\n감사합니다 :)" + sign;
+  if (g === "B") return n + ", 안녕하세요! 1일1비 버디예요 :)\n\n" + (r.maxDay ? "이번 주에도 Day " + r.maxDay + "까지 출근하신 것 봤습니다!\n" : "") + "이용 기간이 " + r.endMd + "까지라 미리 알려드려요.\n\n이어서 하고 싶으시면 아래에서 연장하실 수 있습니다.\n(연장하면 다음 Day부터 그대로 이어져요)\n" + CARE_PAY_URL + "\n\n감사합니다 :)" + sign;
+  if (g === "C") return n + ", 안녕하세요! 1일1비 버디예요 :)\n\n이용 기간이 " + r.endMd + "에 끝나서 알려드립니다.\n끝난 뒤에도 기록은 2개월 동안 보관돼요.\n(그 안에 다시 오시면 하던 Day부터 이어집니다)\n\n감사합니다 :)" + sign;
+  if (g === "D") return n + ", 안녕하세요! 1일1비 버디예요 :)\n\n요즘 출근이 뜸하셔서 한 가지만 여쭤봐요.\n혹시 어떤 점 때문에 손이 안 가셨을까요?\n(시간이 없어서 / 난이도가 안 맞아서 / 알림을 못 봐서 등)\n\n한 줄만 답해주셔도 큰 도움이 됩니다 :)" + sign;
+  return n + ", 안녕하세요! 1일1비 버디예요 :)\n\n입사하신 지 " + r.sinceDays + "일째라 한번 들렀습니다.\nDay 1은 출근 도장 찍고 표현 하나만 보면 끝나요.\n(5분이면 됩니다)\n" + CARE_APP_URL + "\n\n혹시 로그인이나 화면에서 막히는 곳이 있으면 여기로 말씀해 주세요!" + sign;
+}
+function TodayCarePanel({ supaUsers, gateDoneMap, progMap, lastStudyMap, onSaved }) {
+  const [copied, setCopied] = useState("");
+  const [busy, setBusy] = useState("");
+  const [open, setOpen] = useState(true);
+  const now = new Date(); const DAYMS = 86400000;
+  const kstStr = d => new Date(d.getTime() + 9 * 3600e3).toISOString().slice(0, 10);
+  const mdOf = d => { const t = kstStr(d); return Number(t.slice(5, 7)) + "월 " + Number(t.slice(8, 10)) + "일"; };
+  const shortOf = d => d ? kstStr(d).slice(5).replace("-", "/") : "없음";
+  const real = (supaUsers || []).filter(u => !u.is_operator && !u.is_dev_mode && !u.is_tester && !u.withdrawn_at);
+  const lastContact = u => {
+    const m = String(u.ops_memo || ""); const re = /\[연락 (\d{1,2})\/(\d{1,2})/g; let x, last = null;
+    while ((x = re.exec(m))) { let d = new Date(now.getFullYear(), Number(x[1]) - 1, Number(x[2])); if (d - now > DAYMS) d = new Date(now.getFullYear() - 1, Number(x[1]) - 1, Number(x[2])); if (!last || d > last) last = d; }
+    return last;
+  };
+  const groups = { A: [], B: [], C: [], D: [], E: [] }; let hidden = 0;
+  real.forEach(u => {
+    const em = String(u.email || "").toLowerCase();
+    const prefs = u.preferences || {};
+    const isMember = u.cohort === "member"; const isTrial = /trial/.test(String(u.cohort || ""));
+    if (!isMember && !isTrial) return;
+    const ends = u.membership_ends_at ? new Date(u.membership_ends_at) : null;
+    const left = ends ? (ends - now) / DAYMS : null;
+    const isDocu = prefs.pay_source === "docurise"; const cancel = !!u.membership_cancel_at;
+    const done = (gateDoneMap && gateDoneMap[em]) || (progMap && progMap[em]) || [];
+    const lsRaw = lastStudyMap && lastStudyMap[em]; const ls = lsRaw ? new Date(lsRaw) : null;
+    const signup = u.signup_date ? new Date(u.signup_date) : null;
+    const idle = ls ? (now - ls) / DAYMS : (signup ? (now - signup) / DAYMS : null);
+    const sinceDays = signup ? Math.floor((now - signup) / DAYMS) + 1 : null;
+    const active = !ends || left >= 0;
+    let g = null;
+    if (isMember && ends && !cancel && !isDocu && left <= -2 && left >= -9) g = "A";
+    else if (isMember && ends && (isDocu || cancel) && left >= 0 && left <= 7) g = (ls && idle <= 14) ? "B" : "C";
+    else if (isMember && active && idle != null && idle >= 14 && idle <= 30) g = "D";
+    else if (active && sinceDays != null && sinceDays >= 3 && sinceDays <= 5 && done.indexOf(1) < 0) g = "E";
+    if (!g) return;
+    const lc = lastContact(u);
+    if (lc && (now - lc) < 14 * DAYMS) { hidden++; return; }
+    groups[g].push({ u, g, ends, endMd: ends ? mdOf(ends) : "", left, ls, done: done.length, maxDay: done.length ? Math.max.apply(null, done) : 0, sinceDays, cancel, isDocu, trial: isTrial });
+  });
+  groups.B.sort((a, b) => b.done - a.done);
+  ["A", "C", "D", "E"].forEach(k => groups[k].sort((a, b) => (a.left == null ? 99 : a.left) - (b.left == null ? 99 : b.left)));
+  const total = CARE_GROUPS.reduce((n, cg) => n + groups[cg.id].length, 0);
+  const copyMsg = async (r) => {
+    const txt = careMessage(r.g, r);
+    try { await navigator.clipboard.writeText(txt); setCopied(r.u.email); setTimeout(() => setCopied(""), 1600); }
+    catch (e) { window.prompt("아래 문구를 복사해 주세요", txt); }
+  };
+  const mark = async (r) => {
+    if (!window.OD || !window.OD.saveOpsMemo) { alert("메모 저장 기능이 아직 없어요 (supabase-client.js 갱신 필요)"); return; }
+    const opBy = (JSON.parse(localStorage.getItem("__OD_USER") || "{}") || {}).email || null;
+    const t = kstStr(now); const tag = "[연락 " + Number(t.slice(5, 7)) + "/" + Number(t.slice(8, 10)) + " " + r.g + "]";
+    const memo = (String(r.u.ops_memo || "").trim() + " " + tag).trim();
+    setBusy(r.u.email);
+    const res = await window.OD.saveOpsMemo(r.u.email, memo, opBy);
+    setBusy("");
+    if (!res || !res.ok) { alert("저장 실패: " + (res && res.error || "?")); return; }
+    if (onSaved) onSaved(r.u.email, (res.result && res.result.memo) || memo, opBy);
+  };
+  const detail = (r) => {
+    if (r.g === "A") return "만료 " + shortOf(r.ends) + " (" + Math.abs(Math.round(r.left)) + "일 지남) / 마지막 학습 " + shortOf(r.ls) + " / 완주 " + r.done + "일";
+    if (r.g === "B" || r.g === "C") return "만료 " + shortOf(r.ends) + " (" + Math.ceil(r.left) + "일 남음) / 마지막 학습 " + shortOf(r.ls) + " / 완주 " + r.done + "일" + (r.cancel ? " / 해지함" : "") + (r.isDocu ? " / 다큐라이즈" : "");
+    if (r.g === "D") return "마지막 학습 " + shortOf(r.ls) + " / 완주 " + r.done + "일" + (r.ends ? " / 만료 " + shortOf(r.ends) : "");
+    return "가입 " + r.sinceDays + "일째 / " + (r.trial ? "체험" : "유료") + " / Day 1 미완료";
+  };
+  const btn = { fontSize: 12, fontWeight: 700, padding: "5px 10px", border: "1.4px solid #2B2118", background: "#fff", color: "#2B2118", cursor: "pointer", fontFamily: "inherit" };
+  return (
+    <div className="section" data-testid="care-panel">
+      <div className="section-title" style={{ cursor: "pointer" }} onClick={() => setOpen(o => !o)}>📞 오늘 연락할 사람 {total}명 {open ? "▾" : "▸"}</div>
+      {open && (
+        <div className="card" style={{ borderRadius: 0, border: "1.5px solid #2B2118", padding: 16 }}>
+          <div style={{ fontSize: 12.5, color: "#5B4A36", lineHeight: 1.6, marginBottom: 12 }}>
+            문구 복사를 눌러 1:1 챗에 붙여넣고, 보낸 뒤에 <b>연락함</b>을 눌러요. 누르면 회원 메모에 기록되고 14일 동안 이 명단에서 빠져요.
+            {hidden > 0 && <span> 최근 14일 안에 연락한 {hidden}명은 숨겼어요.</span>}
+            <br />환불, 가격, 불만, 버그는 버디에게 넘겨요. 래피드 월 구독 회원은 자동 결제라 만료 임박에서 뺐어요.
+          </div>
+          {total === 0 && <div style={{ fontSize: 14, fontWeight: 700, color: "#1F5A3A" }}>오늘은 연락할 사람이 없어요.</div>}
+          {CARE_GROUPS.map(cg => groups[cg.id].length > 0 && (
+            <div key={cg.id} style={{ marginBottom: 14 }}>
+              <div style={{ display: "flex", gap: 8, alignItems: "baseline", flexWrap: "wrap", marginBottom: 6 }}>
+                <span style={{ fontSize: 12, fontWeight: 800, color: "#fff", background: cg.color, padding: "1px 8px" }}>{cg.id}</span>
+                <b style={{ fontSize: 14 }}>{cg.label} {groups[cg.id].length}명</b>
+                <span style={{ fontSize: 12, color: "#8A7964" }}>{cg.hint}</span>
+              </div>
+              {groups[cg.id].map((r, i) => (
+                <div key={r.u.email} data-testid={"care-row-" + cg.id} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", padding: "8px 10px", borderTop: "1px solid #E4D9C4", background: (cg.id === "B" && i === 0) ? "#FBF1E6" : "transparent" }}>
+                  <div style={{ flex: "1 1 240px", minWidth: 0 }}>
+                    <b style={{ fontSize: 14 }}>{r.u.name || r.u.email}</b>
+                    {cg.id === "B" && i === 0 && <span style={{ marginLeft: 6, fontSize: 11, fontWeight: 800, color: "#D85A2A" }}>버디가 직접 연락</span>}
+                    <div style={{ fontSize: 12, color: "#5B4A36", marginTop: 2 }}>{detail(r)}</div>
+                    {r.u.ops_memo && <div style={{ fontSize: 11.5, color: "#8A7964", marginTop: 2 }}>메모: {String(r.u.ops_memo).slice(0, 80)}</div>}
+                  </div>
+                  <button type="button" style={btn} onClick={() => copyMsg(r)}>{copied === r.u.email ? "복사됨" : "문구 복사"}</button>
+                  <button type="button" style={{ ...btn, background: "#2B2118", color: "#fff" }} disabled={busy === r.u.email} onClick={() => mark(r)}>{busy === r.u.email ? "저장 중" : "연락함"}</button>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 function ChurnPanel({ supaUsers, gateDoneMap, progMap }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState("");
@@ -3161,6 +3284,9 @@ function App() {
         </div>
 
         {/* ★ 학습 데이터 조회 (2026-05-19 추가): 사용자별 N일차 영작·노트·일지 즉시 보기 */}
+        {/* ★ 2026-12-26 오늘 연락할 사람 (버디/지흔 매일 케어) */}
+        {supaEnabled && supaUsers.length > 0 && <TodayCarePanel supaUsers={supaUsers} gateDoneMap={gateDoneMap} progMap={progMap} lastStudyMap={lastStudyMap}
+          onSaved={(email, memo, by) => setSupaUsers(list => list.map(x => x.email === email ? { ...x, ops_memo: memo, ops_memo_at: new Date().toISOString(), ops_memo_by: by } : x))} />}
         {supaEnabled && <LearningQueryCard />}
 
         <div className="section">
