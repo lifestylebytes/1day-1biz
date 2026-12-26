@@ -16823,7 +16823,7 @@ function InboxPage({ openMemo }) {
           return (
             <button key={n.id} className={"inbox-row " + (n.unread ? "unread" : "")} onClick={() => openMemo(n)}>
               <div className="memo-from-avatar" style={{ background: c.color }}>{c.avatar}</div>
-              <div className="inbox-from">{c.name}{!_isClean() && <><br/><small style={{ color: "var(--ink-mute)", fontWeight: 500 }}>{c.role}</small></>}</div>
+              <div className="inbox-from">{n.fromName || c.name}{!_isClean() && <><br/><small style={{ color: "var(--ink-mute)", fontWeight: 500 }}>{n.fromName ? "1일1비를 만드는 사람들" : c.role}</small></>}</div>
               <div className="inbox-subject">
                 <span className={"memo-tag " + (n.tag === "필수" ? "req" : "")}>{n.tag}</span>
                 {n.subject}
@@ -23063,7 +23063,7 @@ function MemoModal({ memo, onClose }) {
           <div style={{ marginTop: 12, display: "flex", gap: 10, alignItems: "center", paddingBottom: 14, borderBottom: "1px dashed var(--line)" }}>
             <div className="memo-from-avatar" style={{ background: c.color, width: 36, height: 36, fontSize: _fs(13) }}>{c.avatar}</div>
             <div style={{ fontSize: _fs(12), color: "var(--ink-soft)" }}>
-              <b>{c.name}</b> · {c.role}<br/>
+              <b>{memo.fromName || c.name}</b> · {memo.fromName ? "1일1비를 만드는 사람들" : c.role}<br/>
               <span style={{ color: "var(--ink-mute)" }}>받는 사람: {memo.to}</span>
             </div>
           </div>
@@ -26087,7 +26087,8 @@ function App() {
             id: "db-" + n.id,
             ts: n.sent_at || "",
             from: fromId,
-            fromName: n.from_name || "유버디",
+            // ★ 2026-12-27: 운영 공지는 보낸 사람을 "1일1비 팀"으로 보여준다 (예전엔 전부 유버디로 떴다). 인사팀/사수/팀장 이름으로 보낸 것만 그 캐릭터 그대로.
+            fromName: fromId === "buddy" ? "1일1비 팀" : "",
             to: recipient,
             date: dateStr,
             subject: n.title || "(제목 없음)",
