@@ -11121,9 +11121,9 @@ function _awardOtWp(email, atDate, at, silent) {
   if (!silent && (base || bonus)) { try { _retWpToast(RET_WP.ot * ((base ? 1 : 0) + (bonus ? 1 : 0)), base && bonus ? "퇴근 후 컨텐츠 완료 / 홀리데이 2배" : (bonus ? "홀리데이 2배 보너스" : "퇴근 후 컨텐츠 완료")); } catch (e) {} }
 }
 // ★ 2026-12-26 연말 이벤트 3종 (개발 뷰): ① 2026 연말정산 카드 ② 종무식 성과급 ④ 시무식 타임캡슐.
-//   live=false 인 동안은 개발 뷰에서만 보인다. 회원에게 열려면 live 를 true 로 바꾼다. 날짜는 전부 한국 시간.
+//   2026-12-26 회원 화면에 열었다 (live=true). 되돌리려면 false. 날짜는 전부 한국 시간.
 //   개발 뷰 미리보기: ?ye=card | cap | open
-const _YE = { live: false,
+const _YE = { live: true,
   bonus: { from: "2026-12-26", to: "2026-12-31", payTo: "2027-01-07", need: 3, p: 100 },
   card: { from: "2026-12-29", to: "2027-01-07" },
   cap: { from: "2026-12-29", askFrom: "2026-12-30", to: "2026-12-31", open: "2027-01-01", openTo: "2027-01-07", max: 60 } };
@@ -24315,10 +24315,10 @@ function _pgCatalog2(email) {
   ];
   // ★ 2026-12-26 (개발 뷰): 연말 이벤트 3종
   L.push(
-    { day: 0, name: "🧧 종무식 성과급", when: "12/26~12/31 (한국 시간) 중 3일 출근을 채운 순간", cond: "개발 뷰 전용 (_YE.live=false). 팝업이 아니라 복지포인트 토스트 + 홈의 연말 띠로 알려요. 100P, 계정당 1번 (장부 키 ye:bonus:2026). 1/7까지는 늦게 접속해도 들어와요.", queue: "줄 밖" },
-    { day: 0, name: "🧾 2026 연말정산 카드", when: "12/29~1/7, 오늘 일정 4개를 끝낸 뒤 1번", cond: "개발 뷰 전용 (_YE.live=false). 홈의 연말 띠 '보기'로 언제든 다시 열어요. 올해 출근 일수 / 익힌 표현 / 최장 연속 출근 / 모은 복지포인트를 이미지 한 장으로 저장해요. 출근 5일 미만이면 문구가 바뀌어요. 미리보기 ?ye=card", queue: 138, v: [{ label: "내 기록 기준", render: (c) => <YeCardModal email={em} onClose={c} /> }] },
-    { day: 0, name: "🕰 시무식 타임캡슐 (쓰기)", when: "12/30~12/31, 오늘 일정 4개를 끝낸 뒤 1번", cond: "개발 뷰 전용 (_YE.live=false). 2027년 영어 목표 한 줄 (60자). 카드를 본 날엔 연달아 묻지 않아요 (12/31만 예외). 홈의 연말 띠에서는 12/29부터 쓰고 고칠 수 있어요. 여기선 연습 모드라 저장 안 돼요. 미리보기 ?ye=cap", queue: 139, v: [{ label: "쓰기", render: (c) => <YeCapModal email={em} preview onClose={c} /> }] },
-    { day: 0, name: "🎍 시무식 타임캡슐 (열기)", when: "1/1~1/7 첫 접속", cond: "개발 뷰 전용 (_YE.live=false). 타임캡슐을 쓴 회원만, 1번. 미리보기 ?ye=open", queue: 35, tm: "in", v: [{ label: "열기", render: (c) => <YeOpenModal email={em} preview onClose={c} /> }] }
+    { day: 0, name: "🧧 종무식 성과급", when: "12/26~12/31 (한국 시간) 중 3일 출근을 채운 순간", cond: "회원 라이브 (2026-12-26). 팝업이 아니라 복지포인트 토스트 + 홈의 연말 띠로 알려요. 100P, 계정당 1번 (장부 키 ye:bonus:2026). 1/7까지는 늦게 접속해도 들어와요.", queue: "줄 밖" },
+    { day: 0, name: "🧾 2026 연말정산 카드", when: "12/29~1/7, 오늘 일정 4개를 끝낸 뒤 1번", cond: "회원 라이브 (2026-12-26). 홈의 연말 띠 '보기'로 언제든 다시 열어요. 올해 출근 일수 / 익힌 표현 / 최장 연속 출근 / 모은 복지포인트를 이미지 한 장으로 저장해요. 출근 5일 미만이면 문구가 바뀌어요. 미리보기 ?ye=card", queue: 138, v: [{ label: "내 기록 기준", render: (c) => <YeCardModal email={em} onClose={c} /> }] },
+    { day: 0, name: "🕰 시무식 타임캡슐 (쓰기)", when: "12/30~12/31, 오늘 일정 4개를 끝낸 뒤 1번", cond: "회원 라이브 (2026-12-26). 2027년 영어 목표 한 줄 (60자). 카드를 본 날엔 연달아 묻지 않아요 (12/31만 예외). 홈의 연말 띠에서는 12/29부터 쓰고 고칠 수 있어요. 여기선 연습 모드라 저장 안 돼요. 미리보기 ?ye=cap", queue: 139, v: [{ label: "쓰기", render: (c) => <YeCapModal email={em} preview onClose={c} /> }] },
+    { day: 0, name: "🎍 시무식 타임캡슐 (열기)", when: "1/1~1/7 첫 접속", cond: "회원 라이브 (2026-12-26). 타임캡슐을 쓴 회원만, 1번. 미리보기 ?ye=open", queue: 35, tm: "in", v: [{ label: "열기", render: (c) => <YeOpenModal email={em} preview onClose={c} /> }] }
   );
   return L.sort((a, b) => (a.day === 0) - (b.day === 0) || a.day - b.day);
 }
