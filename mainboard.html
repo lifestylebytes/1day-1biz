@@ -23044,6 +23044,24 @@ function ActivityModal({ item, today, onClose, onComplete }) {
 // ============================================================
 // Memo Modal, 사내 메모 상세
 // ============================================================
+// ★ 2026-12-28 운영 공지 본문: 한 줄 전체가 [버튼 글자](주소) 면 버튼으로, 그냥 적힌 주소는 눌리는 링크로 보여준다. http(s) 주소만.
+function _memoBodyNodes(text) {
+  const out = []; const lines = String(text || "").split("\n"); let buf = [];
+  const flush = (k) => {
+    if (!buf.length) return; const t = buf.join("\n"); buf = [];
+    const parts = t.split(/(https?:\/\/[^\s)]+)/g);
+    out.push(<span key={"t" + k}>{parts.map((p, i) => /^https?:\/\//.test(p) ? <a key={i} href={p} target="_blank" rel="noopener noreferrer" style={{ color: "var(--orange)", fontWeight: 700, wordBreak: "break-all" }}>{p}</a> : p)}</span>);
+  };
+  lines.forEach((ln, i) => {
+    const m = ln.trim().match(/^\[([^\]]{1,40})\]\((https?:\/\/[^\s)]+)\)$/);
+    if (m) {
+      flush(i);
+      out.push(<a key={"b" + i} data-testid="memo-btn" href={m[2]} target="_blank" rel="noopener noreferrer" style={{ display: "block", textAlign: "center", margin: "12px 0 4px", background: "var(--orange)", color: "#fff", borderRadius: 8, padding: "12px 16px", fontWeight: 900, fontSize: _fs(14), textDecoration: "none", whiteSpace: "normal" }}>{m[1]}</a>);
+    } else buf.push(ln);
+  });
+  flush("end");
+  return out;
+}
 function MemoModal({ memo, onClose }) {
   const { CHARACTERS } = window.__SIM;
   const c = CHARACTERS[memo.from];
@@ -23068,7 +23086,7 @@ function MemoModal({ memo, onClose }) {
             </div>
           </div>
           <div style={{ marginTop: 18, fontSize: _fs(14), lineHeight: 1.75, color: "var(--ink)", whiteSpace: "pre-wrap", wordBreak: "keep-all" }}>
-            {memo.body || memo.preview}
+            {memo.isDb ? _memoBodyNodes(memo.body || memo.preview) : (memo.body || memo.preview)}
             {!memo.isDb && !memo.body && (
               <>
                 <br/><br/>
@@ -26092,7 +26110,7 @@ function App() {
             to: recipient,
             date: dateStr,
             subject: n.title || "(제목 없음)",
-            preview: body.slice(0, 80),
+            preview: body.replace(/\[([^\]]{1,40})\]\((https?:\/\/[^\s)]+)\)/g, "$1").slice(0, 80),
             body: body,
             unread: true,
             tag: isTargeted ? "1:1 답장" : (tagMap[n.type] || "공지"),
