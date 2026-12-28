@@ -537,6 +537,7 @@ function TodayCarePanel({ supaUsers, gateDoneMap, progMap, lastStudyMap, onSaved
   const [copied, setCopied] = useState("");
   const [busy, setBusy] = useState("");
   const [open, setOpen] = useState(true);
+  const [histOpen, setHistOpen] = useState(false);
   const now = new Date(); const DAYMS = 86400000;
   const kstStr = d => new Date(d.getTime() + 9 * 3600e3).toISOString().slice(0, 10);
   const mdOf = d => { const t = kstStr(d); return Number(t.slice(5, 7)) + "월 " + Number(t.slice(8, 10)) + "일"; };
@@ -582,14 +583,41 @@ function TodayCarePanel({ supaUsers, gateDoneMap, progMap, lastStudyMap, onSaved
   };
   const mark = async (r) => {
     if (!window.OD || !window.OD.saveOpsMemo) { alert("메모 저장 기능이 아직 없어요 (supabase-client.js 갱신 필요)"); return; }
-    const opBy = (JSON.parse(localStorage.getItem("__OD_USER") || "{}") || {}).email || null;
-    const t = kstStr(now); const tag = "[연락 " + Number(t.slice(5, 7)) + "/" + Number(t.slice(8, 10)) + " " + r.g + "]";
+    const me = JSON.parse(localStorage.getItem("__OD_USER") || "{}") || {};
+    const opBy = me.email || null;
+    // ★ 2026-12-28: 누가 연락했는지도 꼬리표에 남긴다 ([연락 12/28 D 버디]). 이름이 없으면 이메일 앞부분.
+    const who = String(me.name || (me.email || "").split("@")[0] || "").replace(/[\[\]\s]/g, "").slice(0, 8);
+    const t = kstStr(now); const tag = "[연락 " + Number(t.slice(5, 7)) + "/" + Number(t.slice(8, 10)) + " " + r.g + (who ? " " + who : "") + "]";
     const memo = (String(r.u.ops_memo || "").trim() + " " + tag).trim();
     setBusy(r.u.email);
     const res = await window.OD.saveOpsMemo(r.u.email, memo, opBy);
     setBusy("");
     if (!res || !res.ok) { alert("저장 실패: " + (res && res.error || "?")); return; }
     if (onSaved) onSaved(r.u.email, (res.result && res.result.memo) || memo, opBy);
+  };
+  // ★ 2026-12-28 연락 내역: 회원 메모의 [연락 M/D 그룹 이름] 꼬리표를 전부 모아 최근 순으로. 연락 뒤에 다시 출근했는지도 같이 본다.
+  const history = [];
+  (supaUsers || []).filter(u => !u.is_operator && !u.is_dev_mode && !u.is_tester).forEach(u => {
+    const m = String(u.ops_memo || ""); const re = /\[연락 (\d{1,2})\/(\d{1,2})(?: ([A-E]))?(?: ([^\]]+))?\]/g; let x; const found = [];
+    while ((x = re.exec(m))) { let d = new Date(now.getFullYear(), Number(x[1]) - 1, Number(x[2])); if (d - now > DAYMS) d = new Date(now.getFullYear() - 1, Number(x[1]) - 1, Number(x[2])); found.push({ u, d, g: x[3] || "", by: x[4] || "", tag: x[0] }); }
+    if (!found.length) return;
+    // 이름 없이 찍힌 옛 꼬리표는 마지막 것만 메모 저장자(ops_memo_by)로 채운다
+    const lastF = found[found.length - 1]; if (!lastF.by && u.ops_memo_by) lastF.by = String(u.ops_memo_by).split("@")[0];
+    const lsRaw = lastStudyMap && lastStudyMap[String(u.email || "").toLowerCase()]; const ls = lsRaw ? new Date(lsRaw) : null;
+    found.forEach(f => { f.back = !!(ls && kstStr(ls) > kstStr(new Date(f.d.getTime() - 9 * 3600e3 + 12 * 3600e3))); f.ls = ls; history.push(f); });
+  });
+  history.sort((a, b) => b.d - a.d);
+  const histBack = history.filter(h => h.back).length;
+  const undo = async (h) => {
+    if (!window.OD || !window.OD.saveOpsMemo) return;
+    if (!window.confirm((h.u.name || h.u.email) + "님의 " + h.tag + " 기록을 지울까요?")) return;
+    const opBy = (JSON.parse(localStorage.getItem("__OD_USER") || "{}") || {}).email || null;
+    const memo = String(h.u.ops_memo || "").replace(h.tag, "").replace(/\s{2,}/g, " ").trim();
+    setBusy("h:" + h.u.email + h.tag);
+    const res = await window.OD.saveOpsMemo(h.u.email, memo, opBy);
+    setBusy("");
+    if (!res || !res.ok) { alert("저장 실패: " + (res && res.error || "?")); return; }
+    if (onSaved) onSaved(h.u.email, memo, opBy);
   };
   const detail = (r) => {
     if (r.g === "A") return "만료 " + shortOf(r.ends) + " (" + Math.abs(Math.round(r.left)) + "일 지남) / 마지막 학습 " + shortOf(r.ls) + " / 완주 " + r.done + "일";
@@ -604,7 +632,7 @@ function TodayCarePanel({ supaUsers, gateDoneMap, progMap, lastStudyMap, onSaved
       {open && (
         <div className="card" style={{ borderRadius: 0, border: "1.5px solid #2B2118", padding: 16 }}>
           <div style={{ fontSize: 12.5, color: "#5B4A36", lineHeight: 1.6, marginBottom: 12 }}>
-            문구 복사를 눌러 1:1 챗에 붙여넣고, 보낸 뒤에 <b>연락함</b>을 눌러요. 누르면 회원 메모에 기록되고 14일 동안 이 명단에서 빠져요.
+            문구 복사를 눌러 1:1 챗에 붙여넣고, 보낸 뒤에 <b>연락함</b>을 눌러요. 누르면 누가 언제 연락했는지 기록되고 14일 동안 이 명단에서 빠져요. 기록은 아래 연락 내역에서 봐요.
             {hidden > 0 && <span> 최근 14일 안에 연락한 {hidden}명은 숨겼어요.</span>}
             <br />환불, 가격, 불만, 버그는 버디에게 넘겨요. 래피드 월 구독 회원은 자동 결제라 만료 임박에서 뺐어요.
           </div>
@@ -631,6 +659,30 @@ function TodayCarePanel({ supaUsers, gateDoneMap, progMap, lastStudyMap, onSaved
               ))}
             </div>
           ))}
+          <div data-testid="care-history" style={{ marginTop: 6, paddingTop: 10, borderTop: "1.5px solid #2B2118" }}>
+            <button type="button" data-testid="care-history-toggle" onClick={() => setHistOpen(o => !o)} style={{ ...btn, border: "none", background: "transparent", padding: 0, fontSize: 13.5, fontWeight: 800 }}>🗂 연락 내역 {history.length}건 {histOpen ? "▾" : "▸"}</button>
+            {history.length > 0 && <span style={{ marginLeft: 8, fontSize: 12, color: "#5B4A36" }}>연락 뒤에 다시 출근한 건 {histBack}건</span>}
+            {histOpen && history.length === 0 && <div style={{ fontSize: 12.5, color: "#8A7964", marginTop: 8 }}>아직 연락함을 누른 기록이 없어요.</div>}
+            {histOpen && history.length > 0 && (
+              <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 8, fontSize: 12.5 }}>
+                <thead><tr style={{ textAlign: "left", color: "#8A7964", fontSize: 11.5 }}>
+                  <th style={{ padding: "4px 6px" }}>날짜</th><th style={{ padding: "4px 6px" }}>회원</th><th style={{ padding: "4px 6px" }}>이유</th><th style={{ padding: "4px 6px" }}>연락한 사람</th><th style={{ padding: "4px 6px" }}>그 뒤</th><th></th>
+                </tr></thead>
+                <tbody>
+                  {history.slice(0, 100).map((h, i) => { const cg = CARE_GROUPS.find(c => c.id === h.g); return (
+                    <tr key={h.u.email + h.tag + i} data-testid="care-history-row" style={{ borderTop: "1px solid #E4D9C4" }}>
+                      <td style={{ padding: "6px", whiteSpace: "nowrap", fontFamily: "JetBrains Mono, monospace" }}>{shortOf(new Date(h.d.getTime() + 12 * 3600e3 - 9 * 3600e3))}</td>
+                      <td style={{ padding: "6px" }}><b>{h.u.name || h.u.email}</b>{h.u.withdrawn_at ? <span style={{ marginLeft: 4, color: "#8A7964" }}>(탈퇴)</span> : null}</td>
+                      <td style={{ padding: "6px" }}>{cg ? <span><span style={{ fontSize: 11, fontWeight: 800, color: "#fff", background: cg.color, padding: "0 6px", marginRight: 5 }}>{cg.id}</span>{cg.label}</span> : "기타"}</td>
+                      <td style={{ padding: "6px" }}>{h.by || "기록 없음"}</td>
+                      <td style={{ padding: "6px", color: h.back ? "#1F5A3A" : "#8A7964", fontWeight: h.back ? 800 : 500 }}>{h.back ? "다시 출근함 (" + shortOf(h.ls) + ")" : (h.ls ? "출근 없음 (마지막 " + shortOf(h.ls) + ")" : "출근 없음")}</td>
+                      <td style={{ padding: "6px", textAlign: "right" }}><button type="button" style={{ ...btn, fontSize: 11, padding: "2px 7px", borderColor: "#C9BBA3", color: "#8A7964" }} disabled={busy === "h:" + h.u.email + h.tag} onClick={() => undo(h)}>지우기</button></td>
+                    </tr>
+                  ); })}
+                </tbody>
+              </table>
+            )}
+          </div>
         </div>
       )}
     </div>
