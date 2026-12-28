@@ -620,6 +620,7 @@ function TodayCarePanel({ supaUsers, gateDoneMap, progMap, lastStudyMap, onSaved
                 <div key={r.u.email} data-testid={"care-row-" + cg.id} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", padding: "8px 10px", borderTop: "1px solid #E4D9C4", background: (cg.id === "B" && i === 0) ? "#FBF1E6" : "transparent" }}>
                   <div style={{ flex: "1 1 240px", minWidth: 0 }}>
                     <b style={{ fontSize: 14 }}>{r.u.name || r.u.email}</b>
+                    {r.u.name && r.u.email && <span style={{ marginLeft: 6, fontSize: 11.5, color: "#8A7964", fontFamily: "JetBrains Mono, monospace", overflowWrap: "anywhere" }}>{r.u.email}</span>}
                     {cg.id === "B" && i === 0 && <span style={{ marginLeft: 6, fontSize: 11, fontWeight: 800, color: "#D85A2A" }}>버디가 직접 연락</span>}
                     <div style={{ fontSize: 12, color: "#5B4A36", marginTop: 2 }}>{detail(r)}</div>
                     {r.u.ops_memo && <div style={{ fontSize: 11.5, color: "#8A7964", marginTop: 2 }}>메모: {String(r.u.ops_memo).slice(0, 80)}</div>}
