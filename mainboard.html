@@ -18266,6 +18266,47 @@ function _odWordDiff(orig, corrected) {
   return out;
 }
 
+// ★ 2026-12-29: 모델이 한 단어만 고치고도 구 전체를 "뺐다가 다시 넣은" 것으로 줄 때가 있다 (the structure is already steady → solid).
+//   붙어 있는 removed + added 를 단어로 다시 맞춰서, 실제로 바뀐 단어만 취소선과 색을 남긴다. 겹치는 말이 절반이 안 되면 앞뒤 같은 단어만 덜어낸다.
+function _odTightSegs(segs) {
+  const words = (t) => String(t || "").trim().split(/\s+/).filter(Boolean);
+  const key = (w) => { const k = w.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/^[^a-z0-9\uac00-\ud7a3]+|[^a-z0-9\uac00-\ud7a3]+$/g, ""); return k || w; };
+  const split = (r, d) => {
+    const a = words(r.text), b = words(d.text); const n = a.length, m = b.length;
+    if (!n || !m) return [r, d];
+    const eq = (i, j) => key(a[i]) === key(b[j]);
+    const dp = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i][j] = eq(i, j) ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    if (!dp[0][0]) return [r, d];
+    const out = []; let R = [], D = [], K = [];
+    const flushRD = () => { if (R.length) out.push({ text: R.join(" "), type: "removed", cat: r.cat }); if (D.length) out.push({ text: D.join(" "), type: "added", cat: d.cat }); R = []; D = []; };
+    const flushK = () => { if (K.length) out.push({ text: K.join(" "), type: "keep" }); K = []; };
+    let i = 0, j = 0;
+    if (dp[0][0] * 2 >= Math.min(n, m)) {
+      while (i < n && j < m) {
+        if (eq(i, j)) { flushRD(); K.push(b[j]); i++; j++; }
+        else if (dp[i + 1][j] >= dp[i][j + 1]) { flushK(); R.push(a[i]); i++; }
+        else { flushK(); D.push(b[j]); j++; }
+      }
+      flushK(); while (i < n) R.push(a[i++]); while (j < m) D.push(b[j++]); flushRD();
+      return out;
+    }
+    let p = 0; while (p < n && p < m && eq(p, p)) p++;
+    let q = 0; while (q < n - p && q < m - p && eq(n - 1 - q, m - 1 - q)) q++;
+    if (!p && !q) return [r, d];
+    K = b.slice(0, p); flushK(); R = a.slice(p, n - q); D = b.slice(p, m - q); flushRD(); K = b.slice(m - q); flushK();
+    return out;
+  };
+  try {
+    const out = [];
+    for (let i = 0; i < segs.length; i++) {
+      const x = segs[i], y = segs[i + 1];
+      if (x && y && x.type === "removed" && y.type === "added") { split(x, y).forEach(z => out.push(z)); i++; } else out.push(x);
+    }
+    return out;
+  } catch (e) { return segs; }
+}
+
 // 내 시추에이션(JournalActivity) 저장/조회 헬퍼
 // __OD_USER.dailyJournals[dayKey] = { text, day, savedAt }
 function _loadDailyJournal(day) {
@@ -18955,7 +18996,7 @@ function SceneModal({ scenario, onClose }) {
                                   const reconOrig = aiFb.segments.filter(s => s.type !== "added").map(s => s.text).join("");
                                   if (_norm(reconOrig) !== _norm(draft)) usingModel = false;
                                 }
-                                const segs = usingModel ? aiFb.segments : _odWordDiff(draft, aiFb.corrected);
+                                const segs = usingModel ? _odTightSegs(aiFb.segments) : _odWordDiff(draft, aiFb.corrected);
                                 if (!segs || !segs.length) return aiFb.corrected;
                                 const colorOf = (cat, type) => ({ grammar: "#C0392B", vocab: "#1E6FA8", nuance: "#B8860B", tone: "#B8860B" })[cat] || (type === "removed" ? "#C0392B" : type === "added" ? "#2D7A3D" : "var(--ink)");
                                 const nodes = [];
