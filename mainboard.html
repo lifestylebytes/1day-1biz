@@ -18266,6 +18266,14 @@ function _odWordDiff(orig, corrected) {
   return out;
 }
 
+// ★ 2026-12-29: 문법은 맞는데 문법 칸에 어휘 얘기를 이어 붙이는 경우("문법은 정확해요. 하지만 steady 는...")가 있다. 문법으로 고친 곳이 없으면 첫 문장만 보여준다.
+function _odGrammarLine(fb) {
+  const g = String((fb && fb.grammar) || "").trim();
+  if (!/^문법(은|이|적으로|상)?\s*(정확|완벽|맞|문제\s*없|틀린\s*(곳|데|부분))/.test(g)) return g;
+  if (Array.isArray(fb.segments) && fb.segments.some(x => x && x.type !== "keep" && x.cat === "grammar")) return g;
+  const m = g.match(/^[^.!?]*[.!?]/); const first = (m ? m[0] : g).trim();
+  return /(지만|는데|으나)[,.\s]|(지만|는데|으나)$/.test(first) ? "문법은 정확해요." : first;
+}
 // ★ 2026-12-29: 모델이 한 단어만 고치고도 구 전체를 "뺐다가 다시 넣은" 것으로 줄 때가 있다 (the structure is already steady → solid).
 //   붙어 있는 removed + added 를 단어로 다시 맞춰서, 실제로 바뀐 단어만 취소선과 색을 남긴다. 겹치는 말이 절반이 안 되면 앞뒤 같은 단어만 덜어낸다.
 function _odTightSegs(segs) {
@@ -19046,7 +19054,7 @@ function SceneModal({ scenario, onClose }) {
                                 {aiFb.grammar && (
                                   <div style={{ display: "flex", gap: 9, alignItems: "flex-start" }}>
                                     <span style={{ flex: "0 0 auto", fontSize: _fs(10.5), fontWeight: 800, color: "#C0392B", background: "rgba(192,57,43,0.1)", padding: "2px 8px", borderRadius: 999, marginTop: 1 }}>📐 문법</span>
-                                    <span style={{ fontSize: _fs(12.5), color: "var(--ink-soft)", lineHeight: 1.6 }}>{aiFb.grammar}</span>
+                                    <span style={{ fontSize: _fs(12.5), color: "var(--ink-soft)", lineHeight: 1.6 }}>{_odGrammarLine(aiFb)}</span>
                                   </div>
                                 )}
                                 {aiFb.vocab && (typeof aiFb.vocab === "object" ? !!(aiFb.vocab.to || aiFb.vocab.reason || (aiFb.vocab.similar && aiFb.vocab.similar.length > 0)) : true) && (
