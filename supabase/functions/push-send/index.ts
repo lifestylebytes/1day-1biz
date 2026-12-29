@@ -1,7 +1,16 @@
 // 웹 푸시 발송 (PWA 알림)
 // push_subscriptions 테이블의 구독들에게 Web Push를 보낸다.
-// body: { title?, body?, url?, email? }  email 주면 그 사람에게만, 없으면 전체.
-// 내부 테스트: 나만 구독돼있으니 전체로 보내도 나한테만 옴.
+//
+// 두 가지로 쓴다.
+//   1) 수동: body 에 { title?, body?, url?, email? } 를 주면 그 문구 그대로. email 을 주면 그 사람에게만, 없으면 전체.
+//   2) 자동(크론, body 없음): 2026-12-29 부터 회원 진도에 맞춘 문구를 고른다.
+//      - 오늘 일정을 이미 끝낸 회원에게는 보내지 않는다.
+//      - 회원이 고른 시각(users.push_hour, 한국 시간 0~23)에만 보낸다. 안 고른 회원은 저녁 7시(19).
+//        그래서 크론은 매시 정각(0 * * * *)으로 돌린다. 하루 1번(0 10 * * *)으로 두면 19시로 둔 회원만 받는다.
+//      - 문구는 연속 출근 / 어제 빠짐 / 며칠 비움 / 오랜만 / 첫 출근 / 진급 평가 전날과 당일 / 출근 도장만 찍음 으로 나뉜다.
+//        압박이나 죄책감 대신 회사 세계관 농담으로. 같은 회원에게 같은 문구가 이어지지 않게 날짜로 돌려 쓴다.
+//   자동 모드 확인용: ?dry=1 (보내지 않고 누구에게 무슨 문구가 갈지 반환), ?hour=19 (그 시각인 것처럼),
+//                    ?email=a@b.c (그 회원만, 시각과 오늘 완료 여부를 무시), ?force=1 (시각과 오늘 완료 여부를 무시)
 //
 // 필요한 Secret:
 //   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT(mailto:...)
@@ -13,26 +22,83 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 import { cronGate } from "../_shared/gate.ts";
+import { scenarioFor as _scnFor } from "../kakao-daily/scenarios.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
+const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...cors, "content-type": "application/json" } });
 
 // em-dash 안전: 본문에 들어갈 수 있는 대시 정리
 const clean = (s: string) => String(s || "").replace(/[\u2014\u2013]/g, ", ").trim();
 
-// \uc790\ub3d9(cron) \ubc1c\uc1a1 \uc2dc \ub79c\ub364\uc73c\ub85c \uace0\ub974\ub294 \ubb38\uad6c \ud480. body \uc5c6\uc774 \ud638\ucd9c\ud558\uba74 \ub9e4\uc77c \ub2e4\ub978 \uba58\ud2b8.
-const PUSH_POOL = [
-  { title: "\ud83c\udf19 \uc624\ub298 \ucd9c\uadfc\ud558\uc168\uc5b4\uc694?", body: "\uc790\uae30 \uc804\uc5d0 5\ubd84\uc774\uba74 \ucda9\ubd84\ud574\uc694. \uc624\ub298\uc758 \ub2e8\uc5b4 \ud558\ub098 \ucc59\uaca8\uac00\uc694!" },
-  { title: "\ud83d\udccb \ucc45\uc0c1\uc5d0 \ub2e8\uc5b4 \ub450\uace0 \uac14\uc5b4\uc694", body: "\uc0ac\uc218\uac00 \uc624\ub298\uc758 \ud45c\ud604 \uc62c\ub824\ub1a8\uc5b4\uc694. 5\ubd84\ub9cc \ucd9c\uadfc!" },
-  { title: "\ud83d\udd25 \uc2a4\ud2b8\ub9ad \uc9c0\ud0a4\ub7ec \uac00\uc694", body: "\uc624\ub298 \ucd9c\uadfc \ub3c4\uc7a5 \uc544\uc9c1\uc774\uc5d0\uc694. \ud55c \ud45c\ud604\uc774\uba74 \ub05d\ub098\uc694." },
-  { title: "\u2615 \ud1f4\uadfc \uc804 5\ubd84 \ucd9c\uadfc", body: "\uc624\ub298\uc758 \ube44\uc988\ub2c8\uc2a4 \ud45c\ud604 \ud558\ub098, \uac00\ubccd\uac8c \ucc59\uaca8\uac00\uc694." },
-  { title: "\ud83d\udcac \uc624\ub298 \ud55c \ud45c\ud604 \ucc59\uacbc\uc5b4\uc694?", body: "5\ubd84\uc774\uba74 \ub2e8\uc5b4 \ud558\ub098 \uc785\uc5d0 \ubd99\uc5b4\uc694 :)" },
-  { title: "\ud83d\udce8 \uc624\ub298\uc758 \ub2e8\uc5b4 \ub3c4\ucc29", body: "\uc678\uad6d\uacc4 \ud68c\uc758\uc5d0\uc11c \uc9c4\uc9dc \uc790\uc8fc \uc4f0\ub294 \ud45c\ud604\uc774\uc5d0\uc694. \ubcf4\ub7ec \uac00\uc694." },
-  { title: "\ud83c\udf06 \ud558\ub8e8 \ub9c8\ubb34\ub9ac, \ud55c \ub2e8\uc5b4\ub9cc", body: "\uc624\ub298 \ubabb \ucc59\uae34 \ud45c\ud604, \uc9c0\uae08 5\ubd84\uc774\uba74 \ub530\ub77c\uc7a1\uc544\uc694." },
-];
+// ── KST 유틸 (kakao-daily 와 같은 기준) ──
+const KST_MS = 9 * 60 * 60 * 1000;
+const DAY_MS = 86400000;
+const kstDateStr = (d: Date) => new Date(d.getTime() + KST_MS).toISOString().slice(0, 10);
+const kstHour = (d: Date) => new Date(d.getTime() + KST_MS).getUTCHours();
+const dayDiff = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / DAY_MS);
+const addDays = (iso: string, n: number) => new Date(Date.parse(iso) + n * DAY_MS).toISOString().slice(0, 10);
+const DEFAULT_HOUR = 19;
+
+// 열린 Day (kakao-daily computeGate 와 같은 식): 완주한 날은 지나가고, 완주 못 한 첫 날에서 멈춘다.
+const GATE_EPOCH = "2026-08-16";
+function gatedDay(u: any, doneSet: Set<number>, today: string): number {
+  const signupKst = kstDateStr(new Date(u.signup_date));
+  const autoDay = Math.max(1, Math.min(365, dayDiff(signupKst, today) + 1));
+  const floor = signupKst < GATE_EPOCH ? Math.max(1, Number(u.day_in_company) || 1) : 1;
+  let d = Math.max(1, Math.min(floor, autoDay));
+  while (d < autoDay && doneSet.has(d)) d++;
+  return d;
+}
+
+type Ctx = { name: string; day: number; word: string; streak: number; idle: number | null; never: boolean; checkedIn: boolean; seed: number };
+type Msg = { kind: string; title: string; body: string };
+const pick = <T,>(arr: T[], seed: number): T => arr[Math.abs(seed) % arr.length];
+const STREAK_LINES: Record<number, string> = {
+  3: "슬슬 자리에 이름표 붙여도 되겠어요.",
+  7: "일주일 개근이면 팀장님이 눈여겨보기 시작해요.",
+  14: "2주 개근이에요. 탕비실 간식 위치를 아는 사람이 됐어요.",
+  30: "이 정도면 회사가 사원님한테 출근하는 중이에요.",
+  60: "두 달 개근이에요. 자리에 화분 하나 놔도 되겠어요.",
+  100: "100일이에요. 사내 전설이 되기 직전이에요.",
+};
+function progressMessage(c: Ctx): Msg {
+  const tail = c.word ? `\n오늘 표현: ${c.word}` : "";
+  const who = c.name ? c.name + "님, " : "";
+  if (c.checkedIn) return { kind: "checkedin", title: "☕ 출근 도장은 찍었어요", body: "남은 일정만 끝내면 퇴근이에요. 3분이면 돼요." };
+  if (c.day === 30 || c.day === 90) return { kind: "eval", title: "📋 오늘은 진급 평가 날이에요", body: `Day ${c.day} 일정을 끝내면 면담이 열려요.` + tail };
+  if (c.day === 29 || c.day === 89) return { kind: "eval-eve", title: "📋 내일이 진급 평가예요", body: "오늘 표현이 시험에 나올지도 몰라요." + tail };
+  if (c.never) return { kind: "first", title: "👋 첫 출근이 기다리고 있어요", body: who + "오늘은 표현 하나만 받아가면 퇴근이에요." + tail };
+  if (c.idle != null && c.idle >= 8) return pick<Msg>([
+    { kind: "long", title: "🪴 " + who + "오랜만이에요", body: "자리는 그대로 있고, 화분만 좀 자랐어요." + tail },
+    { kind: "long", title: "🪑 의자가 좀 식었어요", body: `Day ${c.day} 책상은 그대로예요. 오늘 다시 앉기만 하면 돼요.` },
+  ], c.seed);
+  if (c.idle != null && c.idle >= 4) return pick<Msg>([
+    { kind: "gap", title: "📚 책상에 표현이 쌓였어요", body: "하나만 치워도 티 나요." + tail },
+    { kind: "gap", title: "📮 자리에 메모가 붙어 있어요", body: "사수가 남겼어요. \"천천히 와요, 표현은 안 도망가요.\"" },
+  ], c.seed);
+  if (c.idle != null && c.idle >= 2) return pick<Msg>([
+    { kind: "missed", title: "☕ 어제 자리가 비어 있었어요", body: "커피는 제가 대신 마셨어요. 오늘은 같이 마셔요." + tail },
+    { kind: "missed", title: "👀 어제 안 보이던데요", body: "별일 없었죠? 오늘 표현 하나만 보고 가요." + tail },
+  ], c.seed);
+  if (c.streak >= 1) {
+    const next = c.streak + 1;
+    if (STREAK_LINES[next]) return { kind: "streak-" + next, title: `🔥 오늘 찍으면 ${next}일 연속이에요`, body: STREAK_LINES[next] + tail };
+    return pick<Msg>([
+      { kind: "streak", title: `🔥 ${c.streak}일 연속 출근 중`, body: `오늘 찍으면 ${next}일이에요. 퇴근 전에 도장만 찍고 가요.` + tail },
+      { kind: "streak", title: `🔥 ${c.streak}일 연속 출근 중`, body: "기록이 아까우니까 3분만 들렀다 가요." + tail },
+      { kind: "streak", title: `📌 ${next}일째 도장이 비어 있어요`, body: "사수가 자리 비었는지 슬쩍 보고 갔어요." + tail },
+    ], c.seed);
+  }
+  return pick<Msg>([
+    { kind: "plain", title: "📋 책상에 표현 두고 갔어요", body: "사수가 오늘의 표현을 올려놨어요. 3분만 출근해요." + tail },
+    { kind: "plain", title: "🌙 오늘 출근 전이에요", body: "자기 전에 3분이면 충분해요." + tail },
+    { kind: "plain", title: "☕ 퇴근 전 3분 출근", body: "오늘의 비즈니스 표현 하나, 가볍게 챙겨가요." + tail },
+  ], c.seed);
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -40,61 +106,109 @@ Deno.serve(async (req) => {
 
   try {
     const b = await req.json().catch(() => ({}));
-    // 수동(title/body 지정) → 그대로. 자동(cron, body 없음) → 풀에서 랜덤 한 개.
-    const _manual = !!(b && (b.title || b.body));
-    const _pick = PUSH_POOL[Math.floor(Math.random() * PUSH_POOL.length)];
-    const title = clean(b?.title || (_manual ? "1일1비" : _pick.title));
-    const message = clean(b?.body || (_manual ? "오늘의 단어가 도착했어요!" : _pick.body));
-    const url = String(b?.url || "./index.html");
-    const targetEmail = b?.email ? String(b.email).toLowerCase().trim() : null;
+    const url = new URL(req.url);
+    const manual = !!(b && (b.title || b.body));
+    const linkUrl = String(b?.url || "./index.html");
+    const targetEmail = (b?.email || url.searchParams.get("email")) ? String(b?.email || url.searchParams.get("email")).toLowerCase().trim() : null;
+    const dry = url.searchParams.get("dry") === "1" || b?.dry === true;
+    const force = url.searchParams.get("force") === "1" || b?.force === true;
 
     const VAPID_PUBLIC = Deno.env.get("VAPID_PUBLIC_KEY") || "";
     const VAPID_PRIVATE = Deno.env.get("VAPID_PRIVATE_KEY") || "";
     const VAPID_SUBJECT = Deno.env.get("VAPID_SUBJECT") || "mailto:youbuddy.co@gmail.com";
-    if (!VAPID_PUBLIC || !VAPID_PRIVATE) {
-      return new Response(JSON.stringify({ ok: false, error: "VAPID 키가 설정되지 않았어요 (Secret 확인)." }), {
-        status: 500, headers: { ...cors, "content-type": "application/json" },
-      });
-    }
-    webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC, VAPID_PRIVATE);
+    if (!dry && (!VAPID_PUBLIC || !VAPID_PRIVATE)) return json({ ok: false, error: "VAPID 키가 설정되지 않았어요 (Secret 확인)." }, 500);
+    if (VAPID_PUBLIC && VAPID_PRIVATE) webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC, VAPID_PRIVATE);
 
-    const supa = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-    );
+    const supa = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
     let q = supa.from("push_subscriptions").select("endpoint, subscription, email");
-    if (targetEmail) q = q.eq("email", targetEmail);
+    if (targetEmail) q = q.ilike("email", targetEmail);
     const { data: subs, error } = await q;
     if (error) throw error;
 
-    const payload = JSON.stringify({ title, body: message, url });
     let sent = 0, removed = 0;
     const errors: string[] = [];
-
-    for (const row of subs || []) {
-      try {
-        await webpush.sendNotification(row.subscription, payload);
-        sent++;
-      } catch (e: any) {
+    const sendTo = async (row: any, payload: string) => {
+      try { await webpush.sendNotification(row.subscription, payload); sent++; }
+      catch (e: any) {
         const code = e?.statusCode;
-        // 410 Gone / 404 = 만료·삭제된 구독, 정리
-        if (code === 410 || code === 404) {
-          await supa.from("push_subscriptions").delete().eq("endpoint", row.endpoint);
-          removed++;
-        } else {
-          errors.push(String(code || "") + " " + String(e?.message || e));
-        }
+        // 410 Gone / 404 = 만료되거나 삭제된 구독, 정리
+        if (code === 410 || code === 404) { await supa.from("push_subscriptions").delete().eq("endpoint", row.endpoint); removed++; }
+        else errors.push(String(code || "") + " " + String(e?.message || e));
       }
+    };
+
+    // ── 1) 수동: 문구 그대로 ──
+    if (manual) {
+      const payload = JSON.stringify({ title: clean(b?.title || "1일1비"), body: clean(b?.body || "오늘의 단어가 도착했어요!"), url: linkUrl });
+      if (!dry) for (const row of subs || []) await sendTo(row, payload);
+      return json({ ok: true, mode: "manual", dry, sent, removed, total: (subs || []).length, errors: errors.slice(0, 5) });
     }
 
-    return new Response(JSON.stringify({
-      ok: true, sent, removed, total: (subs || []).length,
-      errors: errors.slice(0, 5),
-    }), { headers: { ...cors, "content-type": "application/json" } });
-  } catch (e: any) {
-    return new Response(JSON.stringify({ ok: false, error: String(e?.message || e) }), {
-      status: 500, headers: { ...cors, "content-type": "application/json" },
+    // ── 2) 자동: 진도별 문구, 오늘 안 한 회원에게만, 회원이 고른 시각에 ──
+    const now = new Date();
+    const today = kstDateStr(now);
+    const hour = url.searchParams.has("hour") ? Number(url.searchParams.get("hour")) : kstHour(now);
+    const byEmail = new Map<string, any[]>();
+    (subs || []).forEach((r: any) => { const e = String(r.email || "").toLowerCase().trim(); if (!e) return; if (!byEmail.has(e)) byEmail.set(e, []); byEmail.get(e)!.push(r); });
+    const emails = Array.from(byEmail.keys());
+    if (!emails.length) return json({ ok: true, mode: "auto", hour, sent: 0, note: "no subscriptions" });
+
+    const baseCols = "email, name, signup_date, day_in_company, membership_ends_at, withdrawn_at, tf_track, tf_done";
+    let ures: any = await supa.from("users").select(baseCols + ", push_hour").in("email", emails);
+    // push_hour 칸이 아직 없으면(SQL 실행 전) 전원 기본 시각으로 본다
+    if (ures.error) ures = await supa.from("users").select(baseCols).in("email", emails);
+    if (ures.error) throw ures.error;
+    const users = (ures.data || []).filter((u: any) => !u.withdrawn_at && u.signup_date && (!u.membership_ends_at || new Date(u.membership_ends_at).getTime() > now.getTime()));
+    const bypass = force || !!targetEmail;
+    const targets = users.filter((u: any) => bypass || (u.push_hour == null ? DEFAULT_HOUR : Number(u.push_hour)) === hour);
+    if (!targets.length) return json({ ok: true, mode: "auto", hour, sent: 0, note: "no targets this hour", subscribers: emails.length });
+
+    const temails = targets.map((u: any) => u.email);
+    const [{ data: journals }, { data: tasks }] = await Promise.all([
+      supa.from("journals").select("email, day").in("email", temails),
+      supa.from("task_progress").select("email, day, tasks, updated_at, completed_at").in("email", temails),
+    ]);
+    const done = new Map<string, Set<number>>();      // 완주한 Day
+    const dates = new Map<string, Set<string>>();     // 완주한 날짜 (한국 시간)
+    const checked = new Set<string>();                // 오늘 출근 도장만 찍은 회원
+    const lc = (e: string) => String(e || "").toLowerCase();
+    const addDone = (e: string, d: number) => { if (!done.has(e)) done.set(e, new Set()); done.get(e)!.add(d); };
+    (journals || []).forEach((j: any) => addDone(lc(j.email), Number(j.day)));
+    (tasks || []).forEach((t: any) => {
+      const e = lc(t.email);
+      const n = Object.entries(t.tasks || {}).filter(([k, v]) => v === true && !String(k).startsWith("_")).length;
+      const at = t.completed_at || t.updated_at;
+      const d = at ? kstDateStr(new Date(at)) : "";
+      if (n >= 4) { addDone(e, Number(t.day)); if (d) { if (!dates.has(e)) dates.set(e, new Set()); dates.get(e)!.add(d); } }
+      else if (d === today && t.tasks && t.tasks.checkin === true) checked.add(e);
     });
+
+    const doy = Math.floor(Date.parse(today) / DAY_MS);
+    const results: any[] = [];
+    for (const u of targets) {
+      const e = lc(u.email);
+      const ds = dates.get(e) || new Set<string>();
+      const dset = done.get(e) || new Set<number>();
+      if (ds.has(today) && !bypass) { results.push({ kind: "skip-done-today" }); continue; }
+      let last = ""; ds.forEach(d => { if (d > last) last = d; });
+      let streak = 0; let cur = addDays(today, -1);
+      while (ds.has(cur) && streak < 400) { streak++; cur = addDays(cur, -1); }
+      const day = gatedDay(u, dset, today);
+      let word = "";
+      try { const s: any = _scnFor(day, kstDateStr(new Date(u.signup_date)), u.tf_track, u.tf_done); word = (s && s.word) || ""; } catch (_e) { word = ""; }
+      let hash = 0; for (let i = 0; i < e.length; i++) hash = (hash * 31 + e.charCodeAt(i)) % 9973;
+      const msg = progressMessage({ name: String(u.name || "").trim().slice(0, 8), day, word, streak, idle: last ? dayDiff(last, today) : null, never: dset.size === 0, checkedIn: checked.has(e), seed: doy + hash });
+      const row = { kind: msg.kind, day, streak, title: clean(msg.title), body: clean(msg.body) };
+      results.push(dry ? { ...row, email: e.replace(/^(.).*(@.*)$/, "$1***$2") } : { kind: row.kind });
+      if (dry) continue;
+      const payload = JSON.stringify({ title: row.title, body: row.body, url: linkUrl });
+      for (const sub of byEmail.get(e) || []) await sendTo(sub, payload);
+    }
+    const kinds: Record<string, number> = {};
+    results.forEach(r => { kinds[r.kind] = (kinds[r.kind] || 0) + 1; });
+    return json({ ok: true, mode: "auto", hour, today, dry, sent, removed, targets: targets.length, kinds, results: dry ? results : undefined, errors: errors.slice(0, 5) });
+  } catch (e: any) {
+    return json({ ok: false, error: String(e?.message || e) }, 500);
   }
 });

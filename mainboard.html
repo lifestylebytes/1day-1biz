@@ -7452,6 +7452,43 @@ function KakaoNotifyRow({ email }) {
   );
 }
 
+// ★ 2026-12-29 (개발 뷰): 푸시 받을 시각 고르기. 서버 준비(20261229_push_hour.sql + push-send 배포 + 크론 매시 정각) 뒤에 true 로 바꾼다.
+const _PUSH_HOUR_LIVE = false;
+const _pushHourOn = () => { try { return _PUSH_HOUR_LIVE || _isDevNext(); } catch (e) { return false; } };
+const _pushHourLabel = (h) => (h < 12 ? "오전 " : "오후 ") + ((h % 12) || 12) + "시";
+function PushHourSelect({ email }) {
+  const [hour, setHour] = useState(null);     // null = 아직 모름 / 서버 미준비
+  const [ready, setReady] = useState(false);
+  const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      if (!_pushHourOn() || !email || !window.OD || !window.OD.getPushHour) return;
+      const r = await window.OD.getPushHour(email);
+      if (!alive || !r || !r.ok) return;   // SQL 실행 전이면 조용히 숨긴다
+      setHour(r.result && r.result.hour != null ? Number(r.result.hour) : 19);
+      setReady(true);
+    })();
+    return () => { alive = false; };
+  }, [email]);
+  if (!_pushHourOn() || !ready) return null;
+  const change = async (e) => {
+    const h = Number(e.target.value); const prev = hour;
+    setHour(h); setSaved(false);
+    const r = await window.OD.setPushHour(email, h);
+    if (!r || !r.ok) { setHour(prev); return; }
+    setSaved(true); setTimeout(() => setSaved(false), 1800);
+  };
+  return (
+    <span data-testid="push-hour" style={{ display: "inline-flex", alignItems: "center", gap: 6, marginRight: 8 }}>
+      <select value={hour} onChange={change} aria-label="푸시 받을 시각" data-testid="push-hour-select"
+        style={{ fontFamily: "inherit", fontSize: _fs(12), padding: "5px 4px", border: "1.2px solid var(--line)", borderRadius: 6, background: "var(--paper)", color: "var(--ink)" }}>
+        {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{_pushHourLabel(h)}{h === 19 ? " (기본)" : ""}</option>)}
+      </select>
+      {saved && <span style={{ fontSize: _fs(11), color: "#1F5A3A", fontWeight: 700 }}>저장됨</span>}
+    </span>
+  );
+}
 function PushToggle({ email }) {
   const [status, setStatus] = useState("checking"); // checking|on|off|unsupported
   const [busy, setBusy] = useState(false);
@@ -7483,6 +7520,8 @@ function PushToggle({ email }) {
   }
   const on = status === "on";
   return (
+    <>
+    {on && <PushHourSelect email={email} />}
     <button
       onClick={toggle}
       disabled={busy || status === "checking"}
@@ -7497,6 +7536,7 @@ function PushToggle({ email }) {
     >
       {status === "checking" ? "확인 중" : busy ? "..." : on ? "🔔 켜짐 · 끄기" : "알림 켜기"}
     </button>
+    </>
   );
 }
 
