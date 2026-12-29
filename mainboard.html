@@ -7353,7 +7353,7 @@ async function odDisablePush() {
 const KAKAO_HOURS = Array.from({ length: 24 }, (_, h) => h);
 // ★ 2026-12-24: 해외 번호 카톡 알림. 국가번호를 고르면 "+81-9012345678" 꼴로 서버에 보낸다 (한국은 예전 그대로).
 //   서버 준비(set_kakao_notify SQL + kakao-daily 배포)와 실제 발송 확인 뒤에 _INTL_PHONE_LIVE 를 true 로 바꾼다. 그 전엔 ?intlphone=1 로만 보인다.
-const _INTL_PHONE_LIVE = false;
+const _INTL_PHONE_LIVE = true;   // 2026-12-29 회원 화면에 열었다. 되돌리려면 false
 const _kkIntlOn = () => { try { return _INTL_PHONE_LIVE || /[?&]intlphone=1/.test(location.search); } catch (e) { return false; } };
 const _KK_CC = [["82","한국 +82"],["1","미국/캐나다 +1"],["81","일본 +81"],["86","중국 +86"],["65","싱가포르 +65"],["61","호주 +61"],["64","뉴질랜드 +64"],["44","영국 +44"],["49","독일 +49"],["33","프랑스 +33"],["31","네덜란드 +31"],["84","베트남 +84"],["66","태국 +66"],["63","필리핀 +63"],["60","말레이시아 +60"],["62","인도네시아 +62"],["852","홍콩 +852"],["886","대만 +886"],["91","인도 +91"],["971","아랍에미리트 +971"]];
 function _kkCompose(cc, v) {
