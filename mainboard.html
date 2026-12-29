@@ -7356,6 +7356,54 @@ const KAKAO_HOURS = Array.from({ length: 24 }, (_, h) => h);
 const _INTL_PHONE_LIVE = true;   // 2026-12-29 회원 화면에 열었다. 되돌리려면 false
 const _kkIntlOn = () => { try { return _INTL_PHONE_LIVE || /[?&]intlphone=1/.test(location.search); } catch (e) { return false; } };
 const _KK_CC = [["82","한국 +82"],["1","미국/캐나다 +1"],["81","일본 +81"],["86","중국 +86"],["65","싱가포르 +65"],["61","호주 +61"],["64","뉴질랜드 +64"],["44","영국 +44"],["49","독일 +49"],["33","프랑스 +33"],["31","네덜란드 +31"],["84","베트남 +84"],["66","태국 +66"],["63","필리핀 +63"],["60","말레이시아 +60"],["62","인도네시아 +62"],["852","홍콩 +852"],["886","대만 +886"],["91","인도 +91"],["971","아랍에미리트 +971"]];
+// ★ 2026-12-29: 해외 번호는 받을 시각을 그 번호 나라 시간으로 보여주고 고르게 한다. 서버(kakao_notify_hour)에는 예전처럼 한국 시간 0~23 으로 저장한다.
+//   시간대가 여러 개인 나라(미국/캐나다, 호주, 인도네시아)는 기기 시간대가 그 나라면 그것을, 아니면 대표 도시(뉴욕, 시드니, 자카르타)를 쓴다.
+//   서머타임이 바뀌면 현지 시각이 1시간 밀린다 (화면에는 바뀐 시각으로 보인다).
+const _TZ_BY_CC = { "82": "Asia/Seoul", "1": "America/New_York", "81": "Asia/Tokyo", "86": "Asia/Shanghai", "65": "Asia/Singapore", "61": "Australia/Sydney", "64": "Pacific/Auckland", "44": "Europe/London", "49": "Europe/Berlin", "33": "Europe/Paris", "31": "Europe/Amsterdam", "84": "Asia/Ho_Chi_Minh", "66": "Asia/Bangkok", "63": "Asia/Manila", "60": "Asia/Kuala_Lumpur", "62": "Asia/Jakarta", "852": "Asia/Hong_Kong", "886": "Asia/Taipei", "91": "Asia/Kolkata", "971": "Asia/Dubai" };
+const _TZ_MULTI = { "1": /^(America\/|US\/|Canada\/|Pacific\/Honolulu)/, "61": /^Australia\//, "62": /^Asia\/(Jakarta|Pontianak|Makassar|Jayapura)$/ };
+const _tzDevice = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Seoul"; } catch (e) { return "Asia/Seoul"; } };
+const _tzOfCc = (cc) => { const d = _tzDevice(); if (_TZ_MULTI[cc] && _TZ_MULTI[cc].test(d)) return d; return _TZ_BY_CC[cc] || d; };
+function _tzOffMin(tz) {   // UTC 와의 차이(분)
+  try {
+    const now = new Date(Math.floor(Date.now() / 60000) * 60000); const p = {};
+    new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" }).formatToParts(now).forEach(x => { p[x.type] = Number(x.value); });
+    return Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - now.getTime()) / 60000);
+  } catch (e) { return 540; }
+}
+const _kstHourToLocalMin = (h, cc) => (((Number(h) * 60 - 540 + _tzOffMin(_tzOfCc(cc))) % 1440) + 1440) % 1440;
+function _localMinToKstHour(min, cc) {   // 현지 시각(분)에 가장 가까운 한국 정각
+  let best = 0, bd = 9999;
+  for (let h = 0; h < 24; h++) { const d = Math.abs(_kstHourToLocalMin(h, cc) - min); const w = Math.min(d, 1440 - d); if (w < bd) { bd = w; best = h; } }
+  return best;
+}
+const _hhmm = (m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+const _kkHourLabel = (h, cc) => _hhmm(cc === "82" ? Number(h) * 60 : _kstHourToLocalMin(h, cc));
+const _kkHourList = (cc) => cc === "82" ? KAKAO_HOURS : KAKAO_HOURS.slice().sort((a, b) => _kstHourToLocalMin(a, cc) - _kstHourToLocalMin(b, cc));
+const _kkCountry = (cc) => { const c = _KK_CC.find(x => x[0] === cc); return c ? c[1].replace(/ \+\d+$/, "") : "해외"; };
+const _kkTzNote = (cc) => {
+  if (cc === "82") return "";
+  const city = { "1": "America/New_York", "61": "Australia/Sydney", "62": "Asia/Jakarta" }[cc] ? " " + _tzOfCc(cc).split("/").pop().replace(/_/g, " ") : "";
+  return "시각은 " + _kkCountry(cc) + city + " 현지 시간이에요.";
+};
+// 저장된 번호의 국가번호: 서버는 앞 3글자만 알려준다 ("+81****5678", "+1-****5678", "+85****5678"). 이 기기에서 저장했으면 그 값을 먼저 쓴다.
+const _kkCcKey = (email) => "__OD_KK_CC_" + (email || "guest");
+function _kkCcFromMasked(masked, email) {
+  const m = String(masked || ""); if (m.charAt(0) !== "+") return "82";
+  const head = m.slice(1, 3).replace(/\D/g, ""); const full = m.charAt(2) === "-";
+  const ok = (c) => full ? c === head : (c.length >= 2 && c.indexOf(head) === 0);
+  try { const s = localStorage.getItem(_kkCcKey(email)); if (s && ok(s)) return s; } catch (e) {}
+  const hit = _KK_CC.find(c => c[0] === head) || _KK_CC.find(c => ok(c[0]));
+  return hit ? hit[0] : head;
+}
+// 번호 나라가 바뀌면 고른 시각(현지 기준)은 그대로 두고 한국 시각 값만 다시 맞춘다. hour 는 항상 한국 시각 값이다.
+function _useKkHourCc(eff, hour, setHour) {
+  const prev = React.useRef(eff);
+  useEffect(() => {
+    const from = prev.current; if (from === eff) return; prev.current = eff;
+    if (hour !== "") setHour(String(_localMinToKstHour(_kstHourToLocalMin(hour, from), eff)));
+  }, [eff]);
+  return prev;
+}
 function _kkCompose(cc, v) {
   const t = String(v || "").trim();
   if (!t || !_kkIntlOn() || cc === "82" || t.charAt(0) === "+") return t;
@@ -7381,6 +7429,10 @@ function KakaoNotifyRow({ email }) {
   const [phone, setPhone] = useState("");      // 새로 입력하는 번호 (빈칸이면 기존 유지)
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [savedCc, setSavedCc] = useState("82");
+  const [okMsg, setOkMsg] = useState(false);
+  const effCc = (phone.trim() || !hasPhone) ? cc : savedCc;
+  const _ccRef = _useKkHourCc(effCc, hour, setHour);
 
   useEffect(() => {
     let alive = true;
@@ -7389,6 +7441,7 @@ function KakaoNotifyRow({ email }) {
       const r = await window.OD.getKakaoNotify(email);
       if (!alive) return;
       if (r.ok && r.result) {
+        { const c0 = _kkCcFromMasked(r.result.phone_masked, email); _ccRef.current = c0; setSavedCc(c0); setCc(c0); }
         setHasPhone(!!r.result.has_phone);
         setMasked(r.result.phone_masked || "");
         setHour(r.result.hour == null ? "" : String(r.result.hour));
@@ -7400,8 +7453,8 @@ function KakaoNotifyRow({ email }) {
 
   const save = async (nextHour) => {
     if (!window.OD?.setKakaoNotify) { setMsg("지금은 저장할 수 없어요."); return; }
-    if (nextHour !== "" && !hasPhone && !phone.trim()) { setMsg("받을 휴대폰 번호를 먼저 적어주세요."); return; }
-    setBusy(true); setMsg("");
+    if (nextHour !== "" && !hasPhone && !phone.trim()) { setHour(nextHour); setOkMsg(false); setMsg("시각을 골랐어요. 이제 받을 번호를 적고 [저장하고 켜기]를 눌러주세요."); return; }   // 고른 시각은 지우지 않는다
+    setBusy(true); setMsg(""); setOkMsg(false);
     const r = await window.OD.setKakaoNotify(email, _kkCompose(cc, phone), nextHour === "" ? null : Number(nextHour));
     try { if (r && r.ok && nextHour !== "" && window.__odRetEvent) { window.__odRetEvent("kakao"); if (window.__odErrandProof) window.__odErrandProof("kakao"); } } catch (e) {}
     setBusy(false);
@@ -7410,9 +7463,10 @@ function KakaoNotifyRow({ email }) {
       setMsg(e.includes("invalid phone") ? _kkPhoneErr() : "저장에 실패했어요. 잠시 후 다시 시도해주세요.");
       return;
     }
-    setHour(nextHour);
+    setHour(nextHour); setOkMsg(nextHour !== "");
+    if (phone.trim()) { setSavedCc(cc); try { localStorage.setItem(_kkCcKey(email), cc); } catch (e) {} }
     if (r.result?.phone_masked) { setMasked(r.result.phone_masked); setHasPhone(true); setPhone(""); }
-    setMsg(nextHour === "" ? "알림을 껐어요." : `매일 ${nextHour}시에 카톡으로 오늘 표현이 가요.`);
+    setMsg(nextHour === "" ? "알림을 껐어요." : (effCc === "82" ? `✓ 저장했어요. 매일 ${nextHour}시에 카톡으로 오늘 표현이 가요.` : `✓ 저장했어요. ${_kkCountry(effCc)} 현지 시각으로 매일 ${_kkHourLabel(nextHour, effCc)}에 카톡이 가요.`));
   };
 
   if (!loaded) return null;
@@ -7423,7 +7477,7 @@ function KakaoNotifyRow({ email }) {
         <select className="settings-select" value={hour} disabled={busy}
           onChange={e => save(e.target.value)}>
           <option value="">끔</option>
-          {KAKAO_HOURS.map(h => <option key={h} value={String(h)}>{String(h).padStart(2, "0")}:00</option>)}
+          {_kkHourList(effCc).map(h => <option key={h} value={String(h)}>{_kkHourLabel(h, effCc)}</option>)}
         </select>
       </div>
       <div className="hr-row" style={{ paddingTop: 6 }}>
@@ -7438,14 +7492,15 @@ function KakaoNotifyRow({ email }) {
             style={{ width: 130, fontFamily: "inherit", fontSize: _fs(12), padding: "5px 8px", border: "1.2px solid var(--line)", borderRadius: 6, background: "var(--paper)" }}
           />
           {phone.trim() && (
-            <button disabled={busy} onClick={() => save(hour)}
-              style={{ fontSize: _fs(11), fontWeight: 700, padding: "5px 10px", borderRadius: 6, border: "1.2px solid var(--ink)", background: "var(--paper)", cursor: "pointer" }}>
-              저장
+            <button disabled={busy} data-testid="kk-save" onClick={() => save(hour !== "" ? hour : String(_localMinToKstHour(540, cc)))}
+              style={{ fontFamily: "inherit", fontSize: _fs(12), fontWeight: 800, padding: "7px 12px", borderRadius: 6, border: "1.2px solid var(--orange)", background: "var(--orange)", color: "#fff", cursor: "pointer" }}>
+              {busy ? "저장 중" : hour === "" || !hasPhone ? "저장하고 켜기" : "번호 저장"}
             </button>
           )}
         </span>
       </div>
-      <div style={{ fontSize: _fs(11), color: "var(--ink-mute)", padding: "2px 18px 12px", lineHeight: 1.5 }}>
+      {effCc !== "82" && <div data-testid="kk-tz" style={{ fontSize: _fs(12), fontWeight: 700, color: "var(--ink)", padding: "4px 18px 2px", lineHeight: 1.5 }}>🌏 {_kkTzNote(effCc)} 카카오톡에 인증한 번호여야 도착해요.</div>}
+      <div data-testid="kk-msg" style={{ fontSize: _fs(okMsg ? 12.5 : 11), fontWeight: msg ? 700 : 400, color: okMsg ? "#2D7A3D" : msg ? "var(--ink)" : "var(--ink-mute)", padding: "2px 18px 12px", lineHeight: 1.5 }}>
         {msg || "오늘 회사에서 벌어지는 상황과 표현 하나가 고른 시각에 카톡으로 와요. 번호는 알림에만 쓰고, 언제든 끌 수 있어요."}
       </div>
     </>
@@ -23804,6 +23859,9 @@ function KakaoQuickSet({ email, compact }) {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [msg, setMsg] = useState("");
+  const [savedCc, setSavedCc] = useState("82");
+  const effCc = (phone.trim() || !hasPhone) ? cc : savedCc;
+  const _ccRef = _useKkHourCc(effCc, hour, setHour);
 
   // 팝업 전체보기 미리보기: 카톡 알림을 켠 상태 / 안 켠 상태를 서버 대신 이 값으로 보여준다
   const _pv = React.useContext(_PvCtx);
@@ -23816,6 +23874,7 @@ function KakaoQuickSet({ email, compact }) {
         const r = await window.OD.getKakaoNotify(email);
         if (!alive) return;
         if (r.ok && r.result) {
+          { const c0 = _kkCcFromMasked(r.result.phone_masked, email); if (c0 !== "82") { _ccRef.current = c0; setHour(String(_localMinToKstHour(540, c0))); } setSavedCc(c0); setCc(c0); }
           setHasPhone(!!r.result.has_phone);
           setMasked(r.result.phone_masked || "");
           if (r.result.hour != null) { setHour(String(r.result.hour)); setDone(true); }
@@ -23839,6 +23898,7 @@ function KakaoQuickSet({ email, compact }) {
         setMsg(e.includes("invalid phone") ? _kkPhoneErr() : "저장에 실패했어요. 잠시 후 다시 시도해주세요.");
         return;
       }
+      if (phone.trim()) { setSavedCc(cc); try { localStorage.setItem(_kkCcKey(email), cc); } catch (e) {} }
       if (r.result?.phone_masked) { setMasked(r.result.phone_masked); setHasPhone(true); setPhone(""); }
       setDone(true);
     } catch (e) { setBusy(false); setMsg("저장에 실패했어요. 잠시 후 다시 시도해주세요."); }
@@ -23848,7 +23908,7 @@ function KakaoQuickSet({ email, compact }) {
   if (done) {
     return (
       <div style={{ fontSize: _fs(12.5), color: "#2D7A3D", fontWeight: 700, lineHeight: 1.6 }}>
-        ✓ 매일 {String(hour).padStart(2, "0")}:00 에 카톡으로 오늘 표현이 가요{masked ? " · " + masked : ""}
+        ✓ 매일 {_kkHourLabel(hour, effCc)} 에 카톡으로 오늘 표현이 가요{effCc === "82" ? "" : " (현지 시간)"}{masked ? " · " + masked : ""}
       </div>
     );
   }
@@ -23861,12 +23921,13 @@ function KakaoQuickSet({ email, compact }) {
           style={{ flex: "1 1 130px", minWidth: 0, fontFamily: "inherit", fontSize: _fs(13), padding: "8px 10px", border: "1.2px solid var(--line)", borderRadius: 8, background: "var(--paper)" }} />
         <select className="settings-select" value={hour} onChange={e => setHour(e.target.value)} disabled={busy}
           style={{ fontFamily: "inherit", fontSize: _fs(13), padding: "8px 6px", borderRadius: 8 }}>
-          {KAKAO_HOURS.map(h => <option key={h} value={String(h)}>{String(h).padStart(2, "0")}:00</option>)}
+          {_kkHourList(effCc).map(h => <option key={h} value={String(h)}>{_kkHourLabel(h, effCc)}</option>)}
         </select>
         <button className="btn btn-primary" disabled={busy} onClick={save}
           style={{ fontSize: _fs(13), padding: "8px 14px" }}>{busy ? "저장 중…" : "켜기"}</button>
       </div>
       {msg ? <div style={{ fontSize: _fs(11.5), color: "var(--stamp-red)", fontWeight: 700, marginTop: 6 }}>{msg}</div> : null}
+      {effCc !== "82" && <div style={{ fontSize: _fs(11), color: "var(--ink-mute)", marginTop: 6 }}>{_kkTzNote(effCc)}</div>}
       {!compact && (
         <div style={{ fontSize: _fs(11), color: "var(--ink-mute)", marginTop: 6, lineHeight: 1.55 }}>
           하루 한 번, 그날 표현만 보내요. 나중에 <b>사원증 → 설정</b>에서 언제든 켜고 끌 수 있어요.

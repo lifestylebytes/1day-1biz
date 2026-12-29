@@ -724,7 +724,8 @@ function OnboardingApp() {
         try {
           const _ph = (phone || "").trim();
           if (_ph && kakaoOptIn && window.OD.setKakaoNotify) {
-            await window.OD.setKakaoNotify(email.trim().toLowerCase(), _ph, 9);
+            const _pm = /^\+(\d{1,4})-/.exec(_ph);   // 해외 번호면 그 나라 아침 9시에 가장 가까운 한국 정각
+            await window.OD.setKakaoNotify(email.trim().toLowerCase(), _ph, _pm && _pm[1] !== "82" ? _localMinToKstHour(540, _pm[1]) : 9);
           }
         } catch (_) {}
         if (verifiedCode && window.OD.incrementCodeUsage) {
@@ -3105,6 +3106,26 @@ function SignupVerifyScreen({ email, password, onVerified, onBack, stageIdx, tot
 // ============================================================
 // ★ 2026-12-24: 해외 번호 카톡 알림 스위치. 서버 준비(set_kakao_notify SQL + kakao-daily 배포)와 실제 발송 확인 뒤에 true 로 바꾼다.
 const _INTL_PHONE_LIVE = true;   // 2026-12-29 회원 화면에 열었다. 되돌리려면 false
+// ★ 2026-12-29: 해외 번호는 받을 시각을 그 번호 나라 시간으로 보여주고 고르게 한다. 서버(kakao_notify_hour)에는 예전처럼 한국 시간 0~23 으로 저장한다.
+//   시간대가 여러 개인 나라(미국/캐나다, 호주, 인도네시아)는 기기 시간대가 그 나라면 그것을, 아니면 대표 도시(뉴욕, 시드니, 자카르타)를 쓴다.
+//   서머타임이 바뀌면 현지 시각이 1시간 밀린다 (화면에는 바뀐 시각으로 보인다).
+const _TZ_BY_CC = { "82": "Asia/Seoul", "1": "America/New_York", "81": "Asia/Tokyo", "86": "Asia/Shanghai", "65": "Asia/Singapore", "61": "Australia/Sydney", "64": "Pacific/Auckland", "44": "Europe/London", "49": "Europe/Berlin", "33": "Europe/Paris", "31": "Europe/Amsterdam", "84": "Asia/Ho_Chi_Minh", "66": "Asia/Bangkok", "63": "Asia/Manila", "60": "Asia/Kuala_Lumpur", "62": "Asia/Jakarta", "852": "Asia/Hong_Kong", "886": "Asia/Taipei", "91": "Asia/Kolkata", "971": "Asia/Dubai" };
+const _TZ_MULTI = { "1": /^(America\/|US\/|Canada\/|Pacific\/Honolulu)/, "61": /^Australia\//, "62": /^Asia\/(Jakarta|Pontianak|Makassar|Jayapura)$/ };
+const _tzDevice = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Seoul"; } catch (e) { return "Asia/Seoul"; } };
+const _tzOfCc = (cc) => { const d = _tzDevice(); if (_TZ_MULTI[cc] && _TZ_MULTI[cc].test(d)) return d; return _TZ_BY_CC[cc] || d; };
+function _tzOffMin(tz) {   // UTC 와의 차이(분)
+  try {
+    const now = new Date(Math.floor(Date.now() / 60000) * 60000); const p = {};
+    new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" }).formatToParts(now).forEach(x => { p[x.type] = Number(x.value); });
+    return Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - now.getTime()) / 60000);
+  } catch (e) { return 540; }
+}
+const _kstHourToLocalMin = (h, cc) => (((Number(h) * 60 - 540 + _tzOffMin(_tzOfCc(cc))) % 1440) + 1440) % 1440;
+function _localMinToKstHour(min, cc) {   // 현지 시각(분)에 가장 가까운 한국 정각
+  let best = 0, bd = 9999;
+  for (let h = 0; h < 24; h++) { const d = Math.abs(_kstHourToLocalMin(h, cc) - min); const w = Math.min(d, 1440 - d); if (w < bd) { bd = w; best = h; } }
+  return best;
+}
 const PHONE_CC = [["82","한국 +82"],["1","미국/캐나다 +1"],["81","일본 +81"],["86","중국 +86"],["65","싱가포르 +65"],["61","호주 +61"],["64","뉴질랜드 +64"],["44","영국 +44"],["49","독일 +49"],["33","프랑스 +33"],["31","네덜란드 +31"],["84","베트남 +84"],["66","태국 +66"],["63","필리핀 +63"],["60","말레이시아 +60"],["62","인도네시아 +62"],["852","홍콩 +852"],["886","대만 +886"],["91","인도 +91"],["971","아랍에미리트 +971"]];
 function ApplicationScreen({ name, setName, email, setEmail, signupPw, setSignupPw, phone, setPhone, kakaoOptIn, setKakaoOptIn, motivation, setMotivation, foundVia, setFoundVia, inviteCode, setInviteCode, devMode, setDevMode, devCode, setDevCode, isDevValid, onSubmit, onDevStart, onDevPreview, onBack, submitting, submitError, stageIdx, totalStages }) {
   // 법적 동의 상태 (만 14세 + 약관 + 개인정보처리방침)
@@ -3321,7 +3342,7 @@ function ApplicationScreen({ name, setName, email, setEmail, signupPw, setSignup
               <div style={{ fontSize: 10.5, color: "var(--ink-mute)", marginTop: 4 }}>해외 번호는 아직 카톡 알림을 받을 수 없어요. 위 체크를 풀고 가입해주세요.</div>
             )}
             {_intlOn && !_isKr && (
-              <div style={{ fontSize: 10.5, color: "var(--ink-mute)", marginTop: 4 }}>카카오톡에 인증한 번호와 같아야 알림이 도착해요.</div>
+              <div style={{ fontSize: 10.5, color: "var(--ink-mute)", marginTop: 4 }}>카카오톡에 인증한 번호와 같아야 알림이 도착해요. 아침 9시는 번호 나라의 현지 시간이에요.</div>
             )}
             <div style={{ fontSize: 10.5, color: "var(--ink-mute)", marginTop: 4 }}>리마인더 발송에만 쓰고, 알림을 끄면 지워요.</div>
           </div>
