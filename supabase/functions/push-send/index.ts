@@ -57,46 +57,48 @@ function gatedDay(u: any, doneSet: Set<number>, today: string): number {
 type Ctx = { name: string; day: number; word: string; streak: number; idle: number | null; never: boolean; checkedIn: boolean; seed: number };
 type Msg = { kind: string; title: string; body: string };
 const pick = <T,>(arr: T[], seed: number): T => arr[Math.abs(seed) % arr.length];
+// 말투 (2026-12-29 버디님 요청): 외국계 회사의 호들갑스러운 동료가 보내는 느낌. 영어 감탄사를 조금 섞고 느낌표는 넉넉하게.
+//   죄책감을 주는 말("실망했어요" 류)은 쓰지 않는다.
 const STREAK_LINES: Record<number, string> = {
-  3: "슬슬 자리에 이름표 붙여도 되겠어요.",
-  7: "일주일 개근이면 팀장님이 눈여겨보기 시작해요.",
-  14: "2주 개근이에요. 탕비실 간식 위치를 아는 사람이 됐어요.",
-  30: "이 정도면 회사가 사원님한테 출근하는 중이에요.",
-  60: "두 달 개근이에요. 자리에 화분 하나 놔도 되겠어요.",
-  100: "100일이에요. 사내 전설이 되기 직전이에요.",
+  3: "OMG 3일이면 이제 진짜 우리 팀이에요!! 자리에 이름표 붙여요!",
+  7: "일주일 개근 실화예요?! 팀장님이 벌써 눈여겨보고 있어요!!",
+  14: "2주라니, so proud!! 이제 탕비실 간식 위치까지 아는 사람이에요.",
+  30: "No way, 30일!! 이 정도면 회사가 사원님한테 출근하는 거예요!!",
+  60: "두 달 개근, are you serious?! 자리에 화분 하나 놔도 되겠어요!",
+  100: "100일이에요!!! 사내 전설 되기 직전이에요, let's gooo!",
 };
 function progressMessage(c: Ctx): Msg {
   const tail = c.word ? `\n오늘 표현: ${c.word}` : "";
   const who = c.name ? c.name + "님, " : "";
-  if (c.checkedIn) return { kind: "checkedin", title: "☕ 출근 도장은 찍었어요", body: "남은 일정만 끝내면 퇴근이에요. 3분이면 돼요." };
-  if (c.day === 30 || c.day === 90) return { kind: "eval", title: "📋 오늘은 진급 평가 날이에요", body: `Day ${c.day} 일정을 끝내면 면담이 열려요.` + tail };
-  if (c.day === 29 || c.day === 89) return { kind: "eval-eve", title: "📋 내일이 진급 평가예요", body: "오늘 표현이 시험에 나올지도 몰라요." + tail };
-  if (c.never) return { kind: "first", title: "👋 첫 출근이 기다리고 있어요", body: who + "오늘은 표현 하나만 받아가면 퇴근이에요." + tail };
+  if (c.checkedIn) return { kind: "checkedin", title: "☕ 출근 도장 찍은 거 봤어요!", body: "남은 일정만 끝내면 퇴근이에요. Almost there, 3분이면 돼요!" };
+  if (c.day === 30 || c.day === 90) return { kind: "eval", title: "📋 오늘 진급 평가 날이에요!!", body: `Day ${c.day} 일정 끝내면 면담이 열려요. You got this!` + tail };
+  if (c.day === 29 || c.day === 89) return { kind: "eval-eve", title: "📋 내일 진급 평가예요, 떨려요?!", body: "오늘 표현이 시험에 나올지도 몰라요... 저만 아는 건데, shhh!" + tail };
+  if (c.never) return { kind: "first", title: "👋 첫 출근 날이에요, welcome!!", body: who + "오늘은 표현 하나만 받아가면 바로 퇴근이에요. Easy!" + tail };
   if (c.idle != null && c.idle >= 8) return pick<Msg>([
-    { kind: "long", title: "🪴 " + who + "오랜만이에요", body: "자리는 그대로 있고, 화분만 좀 자랐어요." + tail },
-    { kind: "long", title: "🪑 의자가 좀 식었어요", body: `Day ${c.day} 책상은 그대로예요. 오늘 다시 앉기만 하면 돼요.` },
+    { kind: "long", title: "🪴 " + who + "오랜만이에요!!", body: "I missed you!! 자리는 그대로고 화분만 엄청 자랐어요." + tail },
+    { kind: "long", title: "🪑 의자가 식었어요, come back!", body: `Day ${c.day} 책상 그대로 뒀어요. 오늘 앉기만 하면 돼요, that's it!` },
   ], c.seed);
   if (c.idle != null && c.idle >= 4) return pick<Msg>([
-    { kind: "gap", title: "📚 책상에 표현이 쌓였어요", body: "하나만 치워도 티 나요." + tail },
-    { kind: "gap", title: "📮 자리에 메모가 붙어 있어요", body: "사수가 남겼어요. \"천천히 와요, 표현은 안 도망가요.\"" },
+    { kind: "gap", title: "📚 책상에 표현이 쌓였어요!!", body: "근데 no worries, 하나만 치워도 완전 티 나요!" + tail },
+    { kind: "gap", title: "📮 자리에 포스트잇 붙여놨어요!", body: "\"천천히 와요, 표현은 안 도망가요!\" from 사수 💛" },
   ], c.seed);
   if (c.idle != null && c.idle >= 2) return pick<Msg>([
-    { kind: "missed", title: "☕ 어제 자리가 비어 있었어요", body: "커피는 제가 대신 마셨어요. 오늘은 같이 마셔요." + tail },
-    { kind: "missed", title: "👀 어제 안 보이던데요", body: "별일 없었죠? 오늘 표현 하나만 보고 가요." + tail },
+    { kind: "missed", title: "☕ 어제 자리가 비어 있었어요!", body: "커피 두 잔 샀는데 제가 다 마셨잖아요... 오늘은 같이 마셔요, okay?" + tail },
+    { kind: "missed", title: "👀 어제 어디 갔었어요?!", body: "별일 없었죠? I missed you! 오늘 표현 하나만 보고 가요." + tail },
   ], c.seed);
   if (c.streak >= 1) {
     const next = c.streak + 1;
-    if (STREAK_LINES[next]) return { kind: "streak-" + next, title: `🔥 오늘 찍으면 ${next}일 연속이에요`, body: STREAK_LINES[next] + tail };
+    if (STREAK_LINES[next]) return { kind: "streak-" + next, title: `🔥 오늘 찍으면 ${next}일 연속이에요!!`, body: STREAK_LINES[next] + tail };
     return pick<Msg>([
-      { kind: "streak", title: `🔥 ${c.streak}일 연속 출근 중`, body: `오늘 찍으면 ${next}일이에요. 퇴근 전에 도장만 찍고 가요.` + tail },
-      { kind: "streak", title: `🔥 ${c.streak}일 연속 출근 중`, body: "기록이 아까우니까 3분만 들렀다 가요." + tail },
-      { kind: "streak", title: `📌 ${next}일째 도장이 비어 있어요`, body: "사수가 자리 비었는지 슬쩍 보고 갔어요." + tail },
+      { kind: "streak", title: `🔥 Wait, ${c.streak}일 연속이에요?!`, body: `오늘 찍으면 ${next}일이에요!! 퇴근 전에 도장만 콕 찍고 가요, please!` + tail },
+      { kind: "streak", title: `🔥 ${c.streak}일 연속 출근 중!!`, body: "이 기록 너무 아깝잖아요... 3분만요, literally 3분!" + tail },
+      { kind: "streak", title: `📌 ${next}일째 도장이 비어 있어요!`, body: "사수가 자리 보고 \"어디 갔지?\" 했대요. 얼른 와요!!" + tail },
     ], c.seed);
   }
   return pick<Msg>([
-    { kind: "plain", title: "📋 책상에 표현 두고 갔어요", body: "사수가 오늘의 표현을 올려놨어요. 3분만 출근해요." + tail },
-    { kind: "plain", title: "🌙 오늘 출근 전이에요", body: "자기 전에 3분이면 충분해요." + tail },
-    { kind: "plain", title: "☕ 퇴근 전 3분 출근", body: "오늘의 비즈니스 표현 하나, 가볍게 챙겨가요." + tail },
+    { kind: "plain", title: "📋 책상에 표현 올려놨어요!", body: "오늘 거 진짜 자주 쓰는 표현이에요. 3분만 출근해요, please!" + tail },
+    { kind: "plain", title: "🌙 아직 출근 전이죠?!", body: "자기 전에 3분이면 충분해요. Quick one!" + tail },
+    { kind: "plain", title: "☕ 퇴근 전에 3분만요!", body: "오늘의 표현 하나만 챙겨가요. That's all!" + tail },
   ], c.seed);
 }
 
