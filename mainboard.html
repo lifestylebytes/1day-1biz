@@ -10166,6 +10166,38 @@ function HomePage({ setActive, openScene, openMemo, setViewingDay }) {
     setActiveItem(null);
   };
 
+  // ★ 2026-12-30 (개발 뷰, 회원 피드백 '아는 표현은 건너뛰고 싶어요'): [이미 알아요] 한 번으로 오늘 남은 일정을 끝낸다.
+  //   시추에이션은 사수 예문, 내 시추에이션은 '예시로 채우기' 문장으로 저장하고 일정 4개를 완료로 바꾼다 → 퇴근 후 SIDE PROJECT 가 열린다.
+  //   이미 직접 쓴 문장은 덮어쓰지 않는다. 미니 퀴즈는 풀지 않았으니 점수 기록을 만들지 않는다 (퀴즈 통계 · 점수 보너스 그대로).
+  //   tasks 의 _pass 는 '이렇게 넘긴 Day' 표시 (밑줄 키라 완주 계산과 무관). 직접 학습한 Day 와 구분할 때 쓴다.
+  const passKnownDay = () => {
+    if (!_isDevNext() || USER.isViewingPast || !today || today.day !== USER.currentDay) return;
+    if (_retNeedsQuizFirst(USER.email)) { setRetDebuff(_retDebuff(USER.email)); return; }   // 결근 복습 퀴즈가 먼저인 날은 그대로 먼저
+    let cur = {}; try { cur = JSON.parse(localStorage.getItem(taskKey) || "{}") || {}; } catch (e) {}
+    if (!cur.checkin) { showToast("⏳ 출근 도장부터 찍어주세요"); return; }
+    const now = new Date().toISOString();
+    try {
+      const k = JSON.parse(localStorage.getItem("__OD_KNOWN_WORDS") || "[]").filter(x => x.day !== today.day);
+      k.push({ day: today.day, word: today.word, at: now });
+      localStorage.setItem("__OD_KNOWN_WORDS", JSON.stringify(k));
+    } catch (e) {}
+    const had = _loadCompletion(today.day);
+    const sample = String(today.sampleAnswer || "").trim();
+    if (sample && !(had && String(had.sentence || "").trim())) {
+      _saveCompletion({ day: today.day, word: today.word, sentence: sample, feedback: _classifyMentorFeedback(sample, today), submittedAt: now });
+    }
+    const jr = _loadDailyJournal(today.day);
+    if (!(jr && String(jr.text || "").trim())) _saveDailyJournal(today.day, `다음 회의에서 ${today.word} 한 번 써먹어보기.`);
+    const next = { ...cur, _known: true, _pass: true };
+    const added = TODAY_SCHEDULE.filter(it => !cur[it.id]);
+    added.forEach(it => { next[it.id] = true; });
+    try { localStorage.setItem(taskKey, JSON.stringify(next)); localStorage.setItem(taskKey + "_ts", now); } catch (e) {}
+    setDoneTasks(next);
+    added.forEach(it => { const a = _odActOfTask(it); if (a) _odLogActivity(USER.currentDay, a.activity, { ...(a.detail || {}), pass: true }, now); });
+    if (window.OD?.enabled && window.OD.saveTaskProgress && USER.email) _odSaveTasks(USER.email, USER.currentDay, next);
+    _maybeFinaleToast(TODAY_SCHEDULE.length - 1);
+  };
+
   // 각 항목의 computed status
   const scheduleWithStatus = TODAY_SCHEDULE.map((item, i) => {
     if (doneTasks[item.id]) return { ...item, computed: "done" };
@@ -10441,6 +10473,7 @@ function HomePage({ setActive, openScene, openMemo, setViewingDay }) {
             onStartDay={() => handleScheduleClick(scheduleWithStatus[0], 0)}
             done={_sceneDone}
             scenarioDone={!!doneTasks.scenario}
+            onKnownPass={_isDevNext() && !USER.isViewingPast && today.day === USER.currentDay ? passKnownDay : null}
           />
           <div className={"schedule" + (_RET_ON() && !USER.isViewingPast && _nextRow ? " schedule-live" : "")} style={_lockedNext("schedule", _rdNow, USER.isViewingPast) ? { display: "none" } : undefined}>
             <div className="schedule-head">
@@ -14923,7 +14956,7 @@ function EvalCtaBox({ cta, onEval }) {
     </button>
   );
 }
-function SceneCard({ scenario, npc, onOpen, checkinDone, onStartDay, done, scenarioDone }) {
+function SceneCard({ scenario, npc, onOpen, checkinDone, onStartDay, done, scenarioDone, onKnownPass }) {
   // ★ 피드백 #15 후속 (정주혜): 출근(단어 받기) 전엔 '오늘 일정 시작하기'로 안내.
   //   하루의 첫 동선이 출근 → 단어 → 시추에이션 순서로 자연스럽게 잡히도록.
   const needCheckin = checkinDone === false && typeof onStartDay === "function";
@@ -14996,7 +15029,9 @@ function SceneCard({ scenario, npc, onOpen, checkinDone, onStartDay, done, scena
             ) : (
               <>
                 <button className="btn btn-primary" onClick={onOpen}>▶ 시작하러 가기</button>
-                <button className={"btn btn-ghost" + (known ? " scs-known" : "")} onClick={_markKnown} title={known ? "아는 표현으로 기록됐어요. 다시 누르면 해제돼요" : "아는 표현이면 설명 건너뛰고 바로 한 줄 써요"}>{known ? "✓ 이미 아는 표현 (해제)" : "✓ 이미 알아요"}</button>
+                {onKnownPass
+                  ? <button className="btn btn-ghost" data-testid="known-pass" onClick={onKnownPass} title="아는 표현이면 오늘 일정을 예문으로 채우고 바로 끝내요">✓ 이미 알아요</button>
+                  : <button className={"btn btn-ghost" + (known ? " scs-known" : "")} onClick={_markKnown} title={known ? "아는 표현으로 기록됐어요. 다시 누르면 해제돼요" : "아는 표현이면 설명 건너뛰고 바로 한 줄 써요"}>{known ? "✓ 이미 아는 표현 (해제)" : "✓ 이미 알아요"}</button>}
               </>
             )}
           </div>
