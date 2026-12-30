@@ -6669,6 +6669,11 @@ function _devDayPinned() {
   try { return !!(_isInternal && (JSON.parse(localStorage.getItem("__OD_USER") || "null") || {}).devDayOverride === true); } catch (e) { return false; }
 }
 // 그날 4개 일정을 전부 끝냈는지 (출근부·시추에이션 도장·사원증 출근부가 같은 기준을 쓴다)
+// ★ 2026-12-30: [이미 알아요] 로 넘긴 일정인가 (출근 · 시추에이션은 넘길 수 없다). 넘긴 일정은 EXP 가 없다.
+function _odIsPassed(tasks, id) {
+  if (!tasks || id === "checkin" || id === "scenario") return false;
+  return !!(id === "wrapup" ? tasks._pass_wrapup : tasks._pass_quiz);
+}
 function _odDayTasksDone(day) {
   try {
     const tasks = JSON.parse(localStorage.getItem("__OD_TASKS_DAY_" + day) || "{}");
@@ -10150,6 +10155,14 @@ function HomePage({ setActive, openScene, openMemo, setViewingDay }) {
   const completeActivity = () => {
     if (!activeItem) return;
     const { item, idx, replay } = activeItem;
+    // ★ 2026-12-30: [이미 알아요] 로 넘긴 일정을 직접 끝냈다 → 넘김 표시를 지우고 EXP 를 준다
+    if (doneTasks[item.id] && _odIsPassed(doneTasks, item.id)) {
+      _savePass({ ...doneTasks, [item.id === "wrapup" ? "_pass_wrapup" : "_pass_quiz"]: false });
+      { const _a = _odActOfTask(item); if (_a) _odLogActivity(USER.currentDay, _a.activity, _a.detail); }
+      showToast("👍 직접 끝냈어요. EXP 가 들어왔어요");
+      setActiveItem(null);
+      return;
+    }
     if (!replay && !doneTasks[item.id]) {
       const next = { ...doneTasks, [item.id]: true };
       setDoneTasks(next);
@@ -10164,6 +10177,52 @@ function HomePage({ setActive, openScene, openMemo, setViewingDay }) {
       showToast("👍 다시 풀어봤어요, 표현이 더 자연스러워질 거예요");
     }
     setActiveItem(null);
+  };
+
+  // ★ 2026-12-30 (개발 뷰, 회원 피드백 '아는 표현은 건너뛰고 싶어요'): [이미 알아요] 를 누르면
+  //   오늘의 시추에이션 문장은 직접 쓰고, 미니 퀴즈 · 내 시추에이션만 넘김으로 완료 처리한다. 문장까지 내면 SIDE PROJECT 가 열린다.
+  //   넘긴 일정은 tasks 의 _pass_quiz / _pass_wrapup 로 표시한다 (밑줄 키라 완주 계산과 무관). 표시가 있으면 EXP 를 안 준다 (_retReconcile).
+  //   넘긴 일정을 나중에 직접 하면 표시가 지워지고 그때 EXP 가 들어온다. 다시 누르면(해제) 넘긴 것만 되돌린다.
+  //   기기 간 복원은 true/false 값만 옮기므로 표시도 참/거짓으로 둔다. 해제는 서버에 false 를 보내야 되살아나지 않는다.
+  const _passOn = !!(doneTasks._pass_quiz || doneTasks._pass_wrapup);
+  const _isPassed = (id) => _odIsPassed(doneTasks, id);
+  const _savePass = (next) => {
+    setDoneTasks(next);
+    try { localStorage.setItem(taskKey, JSON.stringify(next)); localStorage.setItem(taskKey + "_ts", new Date().toISOString()); } catch (e) {}
+    if (window.OD?.enabled && window.OD.saveTaskProgress && USER.email) {
+      const em = USER.email, d = USER.currentDay;
+      window.__odPassSave = (window.__odPassSave || Promise.resolve()).then(() => _odSaveTasks(em, d, next)).catch(() => {});   // 누름 · 해제 순서대로 저장
+    }
+  };
+  const _setKnownWord = (on) => {
+    try {
+      const k = JSON.parse(localStorage.getItem("__OD_KNOWN_WORDS") || "[]").filter(x => x.day !== today.day);
+      if (on) k.push({ day: today.day, word: today.word, at: new Date().toISOString() });
+      localStorage.setItem("__OD_KNOWN_WORDS", JSON.stringify(k));
+    } catch (e) {}
+  };
+  const toggleKnownPass = () => {
+    if (!_isDevNext() || USER.isViewingPast || !today || today.day !== USER.currentDay) return;
+    let cur = {}; try { cur = JSON.parse(localStorage.getItem(taskKey) || "{}") || {}; } catch (e) {}
+    if (cur._pass_quiz || cur._pass_wrapup) {
+      const next = { ...cur, _known: false, _pass_quiz: false, _pass_wrapup: false };
+      TODAY_SCHEDULE.forEach(it => { if (_odIsPassed(cur, it.id)) next[it.id] = false; });
+      try { localStorage.removeItem("__OD_DONEAT_" + USER.currentDay); } catch (e) {}   // 완주가 풀렸으니 다시 끝낸 시각을 새로 남긴다
+      _setKnownWord(false); _savePass(next);
+      showToast("해제했어요. 미니 퀴즈부터 직접 이어서 해요");
+      return;
+    }
+    if (_retNeedsQuizFirst(USER.email)) { setRetDebuff(_retDebuff(USER.email)); return; }   // 결근 복습 퀴즈가 먼저인 날은 그대로 먼저
+    if (!cur.checkin) { showToast("⏳ 출근 도장부터 찍어주세요"); return; }
+    const next = { ...cur, _known: true };
+    TODAY_SCHEDULE.forEach(it => {
+      if (it.id === "checkin" || it.id === "scenario" || cur[it.id]) return;
+      next[it.id] = true; next[it.id === "wrapup" ? "_pass_wrapup" : "_pass_quiz"] = true;
+    });
+    _setKnownWord(true); _savePass(next);
+    if (cur.scenario) { _maybeFinaleToast(TODAY_SCHEDULE.length - 1); return; }   // 문장을 이미 낸 뒤에 누른 경우
+    try { sessionStorage.setItem("__OD_KNOWN_JUMP", String(today.day)); } catch (e) {}
+    openScene(today);
   };
 
   // 각 항목의 computed status
@@ -10441,6 +10500,8 @@ function HomePage({ setActive, openScene, openMemo, setViewingDay }) {
             onStartDay={() => handleScheduleClick(scheduleWithStatus[0], 0)}
             done={_sceneDone}
             scenarioDone={!!doneTasks.scenario}
+            onKnownPass={_isDevNext() && !USER.isViewingPast && today.day === USER.currentDay ? toggleKnownPass : null}
+            knownPassed={_passOn}
           />
           <div className={"schedule" + (_RET_ON() && !USER.isViewingPast && _nextRow ? " schedule-live" : "")} style={_lockedNext("schedule", _rdNow, USER.isViewingPast) ? { display: "none" } : undefined}>
             <div className="schedule-head">
@@ -10466,30 +10527,31 @@ function HomePage({ setActive, openScene, openMemo, setViewingDay }) {
               >
                 <span className="schedule-time">{row.time}</span>
                 <span>
-                  <span className="schedule-title" style={{ textDecoration: row.computed === "done" ? "line-through" : "none" }}>{row.title}</span>{RET_EXP_BY_SLOT[i] ? <RetExpTag exp={RET_EXP_BY_SLOT[i]} done={row.computed === "done"} bonus={(i === 2 && _retQzBonusOn()) ? RET_QZ_BONUS.perfect : 0} /> : null}
+                  <span className="schedule-title" style={{ textDecoration: row.computed === "done" ? "line-through" : "none" }}>{row.title}</span>{RET_EXP_BY_SLOT[i] && !(row.computed === "done" && _isPassed(row.id)) ? <RetExpTag exp={RET_EXP_BY_SLOT[i]} done={row.computed === "done"} bonus={(i === 2 && _retQzBonusOn()) ? RET_QZ_BONUS.perfect : 0} /> : null}
                   {/* ★ 2026-12-04 (개발 뷰, 회원 피드백 '글씨 줄이기'): 일정 설명 줄은 숨기고 마우스 올리면 보이게 */}
                   {row.note && (!_isClean() || row.computed === "now") ? <div className="schedule-note">{row.note}</div> : null}
                 </span>
                 <span className={"schedule-status " + row.computed}>
-                  {row.computed === "done" ? "✓ 완료" : row.computed === "now" ? "👉 지금" : "🔒 잠금"}
+                  {row.computed === "done" ? (_isPassed(row.id) ? "✓ 넘김" : "✓ 완료") : row.computed === "now" ? "👉 지금" : "🔒 잠금"}
+                  {row.computed === "done" && _isPassed(row.id) ? <small style={{ display: "block", fontSize: _fs(10.5), fontWeight: 700, color: "var(--ink-mute)", marginTop: 2 }}>직접 하면 +{RET_EXP_BY_SLOT[i]} EXP</small> : null}
                   {/* ★ 2026-09-23: 끝낸 미니 퀴즈 줄은 눌러서 다시 풀 수 있다는 걸 작은 글씨로 (라이브) */}
-                  {row.computed === "done" && row.type === "mini_quiz" && _RET_ON() ? <small style={{ display: "block", fontSize: _fs(10.5), fontWeight: 700, color: "var(--ink-mute)", marginTop: 2 }}>↻ 다시 풀기</small> : null}
+                  {row.computed === "done" && row.type === "mini_quiz" && !_isPassed(row.id) && _RET_ON() ? <small style={{ display: "block", fontSize: _fs(10.5), fontWeight: 700, color: "var(--ink-mute)", marginTop: 2 }}>↻ 다시 풀기</small> : null}
                 </span>
               </div>
             ))}
             {/* ★ 2026-09-18 (개발 뷰): 퇴근 후 SIDE PROJECT 는 오늘 일정의 5번째 줄 */}
             {_RET_ON() && _isHomeLive() && !USER.isViewingPast && today && (today.day <= 90 || _isQuizLive()) && (   /* ★ 2026-10-30 TF 기간도 퇴근 후 SIDE PROJECT (Review Quiz) */
-              (allTodayDone || !!doneTasks.wrapup)
+              (allTodayDone || (!!doneTasks.wrapup && !_passOn))
                 ? <OvertimeCard key={"ot-" + USER.currentDay} today={today} tomorrow={SCENARIOS.find(x => x.day === today.day + 1)} email={USER.email} catchUp={_catchUp} />
                 : <div className="ot-card ot-inrow ot-card-locked"><div className="ot-head" style={{ cursor: "default" }}>
                     <span className="schedule-time">퇴근 후</span>
-                    <span title={_isClean() ? "퇴근까지 끝내면 열려요" : undefined}><span className="schedule-title">🌙 퇴근 후 SIDE PROJECT</span><div className="schedule-note" style={{ color: "var(--ink-mute)", display: _isClean() ? "none" : undefined }}>퇴근까지 끝내면 열려요 · 복습 퀴즈 +{RET_EXP.rev5}~{RET_EXP.rev20} EXP · 내일 문장 +{RET_EXP.pre} EXP · 완료 시 복지 +{_otWpTxt()}</div></span>
+                    <span title={_isClean() ? "퇴근까지 끝내면 열려요" : undefined}><span className="schedule-title">🌙 퇴근 후 SIDE PROJECT</span>{_passOn ? <div className="schedule-note">오늘의 시추에이션 문장을 쓰면 열려요</div> : null}<div className="schedule-note" style={{ color: "var(--ink-mute)", display: _isClean() ? "none" : undefined }}>퇴근까지 끝내면 열려요 · 복습 퀴즈 +{RET_EXP.rev5}~{RET_EXP.rev20} EXP · 내일 문장 +{RET_EXP.pre} EXP · 완료 시 복지 +{_otWpTxt()}</div></span>
                     <b className="schedule-status">🔒 잠금</b></div></div>
             )}
           </div>
           {!USER.isViewingPast && !_RET_ON() && <OfficeTodayStrip />}
           {!_RET_ON() && _isHomeLive() && !USER.isViewingPast && today && (today.day <= 90 || _isQuizLive()) && (
-            (allTodayDone || !!doneTasks.wrapup)
+            (allTodayDone || (!!doneTasks.wrapup && !_passOn))
               ? <OvertimeCard key={"ot-" + USER.currentDay} today={today} tomorrow={SCENARIOS.find(x => x.day === today.day + 1)} email={USER.email} catchUp={_catchUp} />
               : <div className="ot-card ot-card-locked"><div className="ot-head" style={{ cursor: "default" }}>{_isQuizLive()
                   ? <span>🌙 퇴근 후 SIDE PROJECT <small>{_catchUp
@@ -11872,10 +11934,10 @@ function _retReconcile(opts) {
       const capped = anyDone && atDate && dayOfDate[atDate] !== day;   // 이 날짜의 EXP 는 이미 다른 Day 가 받았다
       if (capped) { if (_retTasksDone(t) && isToday) _retMarkToday(email); return; }
       ["checkin", "scenario", "wrapup"].forEach(k => {
-        if (!t[k] || !RET_EXP[k]) return;
+        if (!t[k] || !RET_EXP[k] || _odIsPassed(t, k)) return;   // 넘긴 일정은 EXP 없음
         _retAwardExp(email, "task:" + day + ":" + k, RET_EXP[k], { checkin: "출근", scenario: "오늘의 시추에이션", wrapup: "퇴근" }[k] + " · Day " + day, _retDayAt(day, ts, live), day, "task", { silent: silent || !isToday });
       });
-      if (_RET_SLOT3.some(k => t[k])) {
+      if (_RET_SLOT3.some(k => t[k]) && !t._pass_quiz) {
         _retAwardExp(email, "task:" + day + ":quiz", RET_EXP.mission, "미니 퀴즈 · Day " + day, _retDayAt(day, ts, live), day, "task", { silent: silent || !isToday });
         // ★ 2026-09-24: 점수 보너스 (첫 시도 기준, 시작일 전 기록엔 안 붙음 → 순위판 소급 변동 없음)
         try {
@@ -14923,7 +14985,7 @@ function EvalCtaBox({ cta, onEval }) {
     </button>
   );
 }
-function SceneCard({ scenario, npc, onOpen, checkinDone, onStartDay, done, scenarioDone }) {
+function SceneCard({ scenario, npc, onOpen, checkinDone, onStartDay, done, scenarioDone, onKnownPass, knownPassed }) {
   // ★ 피드백 #15 후속 (정주혜): 출근(단어 받기) 전엔 '오늘 일정 시작하기'로 안내.
   //   하루의 첫 동선이 출근 → 단어 → 시추에이션 순서로 자연스럽게 잡히도록.
   const needCheckin = checkinDone === false && typeof onStartDay === "function";
@@ -14951,6 +15013,8 @@ function SceneCard({ scenario, npc, onOpen, checkinDone, onStartDay, done, scena
       try { sessionStorage.setItem("__OD_KNOWN_JUMP", String(scenario.day)); } catch (e) {}
       onOpen();
     };
+    // ★ 2026-12-30 (개발 뷰): 누르면 문장만 직접 쓰고 나머지는 넘김, 다시 누르면 해제
+    const knownBtn = <button className={"btn btn-ghost" + (knownPassed ? " scs-known" : "")} data-testid="known-pass" onClick={onKnownPass} title={knownPassed ? "다시 누르면 해제돼요. 넘긴 일정을 직접 할 수 있어요" : "아는 표현이면 문장만 쓰고 나머지 일정은 넘겨요 (넘긴 일정은 EXP 없음)"}>{knownPassed ? "✓ 이미 아는 표현 (해제)" : "✓ 이미 알아요"}</button>;
     return (
       <div className="scene-card scene-card-simple">
         <div style={{ position: "absolute", top: 12, right: 12, zIndex: 2 }}>
@@ -14992,11 +15056,16 @@ function SceneCard({ scenario, npc, onOpen, checkinDone, onStartDay, done, scena
                 {!_isClean() && <span style={{ fontSize: _fs(11), color: "var(--ink-mute)" }}>출근 도장 + 오늘의 단어부터 받아요</span>}
               </>
             ) : done ? (
-              <button className="btn btn-ghost" onClick={onOpen}>✓ 오늘 문장 제출 완료 · 다시 보기</button>
+              <>
+                <button className="btn btn-ghost" onClick={onOpen}>✓ 오늘 문장 제출 완료 · 다시 보기</button>
+                {onKnownPass && knownPassed ? knownBtn : null}
+              </>
             ) : (
               <>
                 <button className="btn btn-primary" onClick={onOpen}>▶ 시작하러 가기</button>
-                <button className={"btn btn-ghost" + (known ? " scs-known" : "")} onClick={_markKnown} title={known ? "아는 표현으로 기록됐어요. 다시 누르면 해제돼요" : "아는 표현이면 설명 건너뛰고 바로 한 줄 써요"}>{known ? "✓ 이미 아는 표현 (해제)" : "✓ 이미 알아요"}</button>
+                {onKnownPass
+                  ? knownBtn
+                  : <button className={"btn btn-ghost" + (known ? " scs-known" : "")} onClick={_markKnown} title={known ? "아는 표현으로 기록됐어요. 다시 누르면 해제돼요" : "아는 표현이면 설명 건너뛰고 바로 한 줄 써요"}>{known ? "✓ 이미 아는 표현 (해제)" : "✓ 이미 알아요"}</button>}
               </>
             )}
           </div>
@@ -18673,6 +18742,11 @@ function SceneModal({ scenario, onClose }) {
         }
         // HomePage가 doneTasks를 다시 읽도록 알림
         window.dispatchEvent(new CustomEvent("od-tasks-changed", { detail: { day: scenario.day } }));
+        // ★ 2026-12-30: [이미 알아요] 로 나머지를 넘긴 날은 이 문장이 마지막 일정이다 → 퇴근 때와 같은 완주 신호
+        if ((tasks._pass_quiz || tasks._pass_wrapup) && _odDayTasksDone(scenario.day)) {
+          window.dispatchEvent(new Event("od-day-complete"));
+          if (Number(scenario.day) === 1) window.dispatchEvent(new Event("od-day-finale"));
+        }
       }
     } catch (e) {}
   }
